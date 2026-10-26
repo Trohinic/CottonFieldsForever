@@ -1,0 +1,50 @@
+/*was made by some internet gay whatever*/
+.has-tip {
+    position: relative;
+    display: inline-block;
+}
+
+
+    
+.has-tip .tip {
+    visibility: hidden;
+    align-items: stretch;
+    width: clamp(50px, 260%, 150px);
+    background-color: rgb(245, 245, 245);
+    color: #000000;
+    border-radius: 3px;
+    border: 1px solid rgb(165, 165, 165);
+    padding: 5px;
+    border-radius: 3px;
+    font-size: 14px;
+    font-weight: lighter;
+    position: absolute;
+    margin-top: 10px;
+    z-index: 1;
+    flex-direction: column;
+
+    offset: 100px 100px;
+}
+
+    /* Show the tooltip text when you mouse over the tooltip container */
+.has-tip:hover .tip {
+    visibility: visible;
+}
+
+.tip h1 {
+    font-size: 15px;
+}
+
+.tip-sub-text {
+    margin-left: 5px;
+    align-items: start;
+    margin-top: 3px;
+    color: gray;
+    gap: 10px
+
+}
+
+.tip-sub-text .icon {
+    height: 13px;
+    margin-left: 2px;
+}

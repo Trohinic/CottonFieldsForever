@@ -1,0 +1,40 @@
+
+WORK TEMPLATE
+
+    <div class="work-assigment" id="fields-work">
+        <img class="strenght-icon" src="icons/work_power/average.png">
+        <p class="name">Cock</p>
+        <input type="range">
+        <p class="amount">8/30</p>
+    </div>
+
+
+
+BUILDING TEMPLATE
+
+    <div class="building-project building-done has-tip" id="building-cotton-fields">
+        <input type="image" src="icons/buildings/fields/cotton.png"/>
+        <p>10</p>
+
+        <span class="tip"> 
+            <p>Cotton fields are cool!</p>
+            <div class="tip-sub-text">
+                <div> 1200 <img src="icons\cog.png" class="icon"> </div>
+                <p>10$</p>
+            </div>
+        </span>
+    </div>
+    
+
+
+
+MARKET ITEM
+
+    <div class="market-item">
+        <p class="name"><img src="icons/products/coffee.png" class="icon">FUCK</p>
+        <p class="cost">ME ¢</p>
+        <p class="change change-positive">I↑</p>
+        <div class="stored">LIKE<p class="income">COCKS</p></div>
+        
+        <input class="selling" type="range" min="0" max="200" step="50" value="100" list="values">
+    </div>

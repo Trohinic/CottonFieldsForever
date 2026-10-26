@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <link rel="stylesheet" href="styles/tooltip.css">
+    <link rel="stylesheet" href="styles/main.css">
+    <link rel="stylesheet" href="styles/header.css">
+    <link rel="stylesheet" href="styles/work.css">
+    <link rel="stylesheet" href="styles/policy.css">
+    <link rel="stylesheet" href="styles/building.css">
+    <link rel="stylesheet" href="styles/market.css">
+
+    <!-- ¢ ↑ ↓-->
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="icons\logo.png">
+    <title>Main</title>
+
+</head>
+
+<body>
+    <header>
+        <div id="current-date">
+            <img id="season-icon" src="icons\seasons\autumn.png">
+            <p class="value">%date</p>
+        </div>
+
+        <div id="plantation-stats">
+            <div id="money-stat" class="plantation-stat">
+                <img class="icon" src="icons\money.png">
+                <div class="stat-text">
+                    <p class="value">%money</p>
+                    <p class="sub-value">%income</p>
+                </div>
+            </div>
+
+            <div id="slaves-stat" class="plantation-stat">
+                <img class="icon" src="icons\slave.png">
+                <div class="stat-text">
+                    <div class="yet-another-div">
+                        <p class="value">%slaves</p>
+                        <p class="max-value">%max_slaves</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="slave-stats">
+            <div class="slave-stat" id="slave-power">
+                <img class="icon" src="icons\power.png">
+                <p class="value">%slave_power</p>
+
+            </div>
+            <div class="slave-stat" id="slave-stress">
+                <img class="icon" src="icons\stress.png">
+                <p class="value">%slave_stress</p>
+
+            </div>
+        </div>
+    </header>
+
+    <main>
+
+        <section id="work" class="window">
+            <div class="window-head">
+                <h1>Work</h1>
+            </div>
+			<hr>
+            <div class="window-body">
+
+            </div>
+        </section>
+
+        <section id="building" class="window">
+            <div class="window-head">
+                <h1>Buildings</h1>
+            </div>
+			<hr>
+            <div class="window-body">
+                <div id="farm-buildings"><!--place buildings here--></div>
+                <hr>
+                <div id="other-buildings"><!--place buildings here--></div>
+            </div>
+        </section>
+
+        <div id="desicions-window" class="window">
+			<div class="window-head">
+				<h1>Decisions</h1>
+			</div>
+			<hr>
+			<div class="window-body">
+			
+			</div>
+            
+        </div>
+
+       
+
+    </main>
+    <button id="next-month-button" onclick="nextMonth()">Next Month</button>
+
+
+
+</body>
+
+
+<!--  
+    ========= JAVASCRIPT IMPORTS ==========
+    god i hate this language
+-->
+<script src="script/SlaveMath.js"></script>
+<script src="script/Data.js"></script>
+<script src="script/Conditions.js"></script>
+<script src="script/Main.js"></script>
+
+
+
+
+
+</html>
