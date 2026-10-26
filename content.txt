@@ -1,48 +1,6 @@
 
 
 
-CONDITIONS 
-	any
-	all
-	not
-
-	-moneyAtLeast
-	-moneyBelow
-
-	-slavesAtLeast
-	-slavesBelow
-
-	-stressAtlest
-	-stressBelow
-
-	-yearIs
-	-yearAtLeast
-	-yearBelow
-
-	-graceAtLeast
-	-graceBelow
-
-	-seasonIs
-	-monthIs
-	
-	-hasBuilding
-	-buildingAmountAtLeast
-
-	-hasFlag
-	-hasStatus
-
-	eventStageIs
-
-	jobExists
-	
-	eventOccurred
-	eventNeverOccurred
-	monthsSinceEventAtLeast
-	
-
-	
-
-
 MODIFIERS - for every game month
 	jobCapacity - больше мест на работе
 	jobEfficiency - больше производства на работе
