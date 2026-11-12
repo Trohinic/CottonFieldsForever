@@ -3,32 +3,37 @@
 ## Code naming conventions
 - Variables and properties use snake_case
 - Functions and methods is camelCase
-- Classes and non-nested objects use PascalCase
-- Constants use UPPER_CASE (only numbers and strings) 
-- CSS classes and ids use kebab-case
+- Classes use PascalCase
+- Objects within another object use snake_case, otherwise - PascalCase
+- Constant numbers and strings use UPPER_CASE
+- CSS classes use kebab-case
+- CSS ids use Uppper-Kebab-Case
 
 ## Game data naming
-- buildings use snake_case
-- conditions use camelCase
-- effects use camelCase and start with a verb
-- modifiers use snake_case and start with a noun
+- conditions use camelCase and start with cond_ 
+- effects use camelCase and start with effct_ + a verb 
+- buildings use snake_case and start with bld_
+- modifiers use snake_case and start with modf_ + a noun
+- active statuses use snake_case and start with sts_
+- jobs use snake_case and start with job_
+- decisions use snake_case and start with decsn_
 
 ## Functions
 ```js
 // if function is more than 15 lines of code
 // use comments to indicate what the function does
+// not more than 4 lines of comments
 function shallLookLikeThis(arg1, arg2) {
 	// and then immediately code!
 }
 ```
 
 ## Variables on screen
-- While displaying numbers for players - use only integers
-- Procents and probabilities must be integer from 0 to 100 with %
+- While displaying numbers for players - use formatting in SlaveMath.js
+- Procents and probabilities for players must be integer from 0 to 100 with %
 - This should not affect calculations
-- Money use cents, but show dollars
-- The only exception is when money range from 0 to 99. Then display 1 digit after comma.
+- Money use cents, but formatted for players - SlaveMath.js format money
 
 ## Misc
 - Use " instead of '. Use ` only for formatted strings
-- put ";" at the end of lines if possible
+- don't put ";" at the end of lines if possible

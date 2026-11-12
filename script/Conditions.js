@@ -1,123 +1,100 @@
+﻿function monthNumberToName(num) {
+	const MONTHS = ["January", "February", "March", "April", "May", "June",
+		"July", "August", "September", "October", "November", "December"];
+	return MONTHS[num - 1];
+}
 
-const conditionHandler = {
-	/*  
-	{
-		type: "_",
-		amount:  %number%
+function monthNameToNumber(name) {
+	const MONTHS = ["January", "February", "March", "April", "May", "June",
+		"July", "August", "September", "October", "November", "December"];
+	return MONTHS.indexOf(name) + 1;
+}
+
+
+
+export const ConditionHandler = {
+	cond_any(condition, context) {
+		return condition.conditions.some(item => checkCondition(item, context))
+	},
+	cond_all(condition, context) {
+		return condition.conditions.every(item => checkCondition(item, context))
+	},
+	cond_not(condition, context) {
+		return !checkCondition(condition.condition, context)
+	},
+
+	cond_moneyAtLeast(condition, context) {
+		return context.state.money >= condition.amount
+	},
+	cond_moneyBelow(condition, context) {
+		return context.state.money < condition.amount
+	},
+	cond_slavesAtLeast(condition, context) {
+		return context.state.slaves >= condition.amount
+	},
+	cond_slavesBelow(condition, context) {
+		return context.state.slaves < condition.amount
+	},
+	cond_stressAtLeast(condition, context) {
+		return context.state.stress >= condition.amount
+	},
+	cond_stressBelow(condition, context) {
+		return context.state.stress < condition.amount
+	},
+	cond_graceAtLeast(condition, context) {
+		return context.state.grace >= condition.amount
+	},
+	cond_graceBelow(condition, context) {
+		return context.state.grace < condition.amount
+	},
+
+	cond_yearAtLeast(condition, context) {
+		return context.state.date.year >= condition.amount
+	},
+	cond_yearBelow(condition, context) {
+		return context.state.date.year < condition.amount
+	},
+	cond_yearIs(condition, context) {
+		return context.state.date.year === condition.amount
+	},
+	cond_monthIs(condition, context) {
+		return monthNumberToName(context.state.date.month) === condition.month
+	},
+	cond_seasonIs(condition, context) {
+		const season_names = ["Winter", "Spring", "Summer", "Autumn"]
+		return season_names[Math.floor((context.state.date.month % 12) / 3)] === condition.season
+	},
+
+	cond_hasBuilding(condition, context) {
+		return context.state.buildings.some(building => building.type === condition.building && building.amount > 0)
+	},
+	cond_hasBuildingAtLeast(condition, context) {
+		const building_amount = context.state.buildings
+			.filter(building => building.type === condition.building)
+			.reduce((amount, building) => amount + building.amount, 0)
+		return building_amount >= condition.amount
+	},
+	cond_hasFlag(condition, context) {
+		return context.state.flags[condition.flag] === true
+	},
+	cond_hasStatus(condition, context) {
+		return context.state.active_statuses.some(status => status.type === condition.status)
+	},
+	cond_jobExists(condition, context) {
+		return context.state.jobs.some(job => job.type === condition.job)
+	},
+	cond_eventStageIs(condition, context) {
+		return (context.state.event_history[condition.event] ?? null) === condition.stage
+	},
+	cond_eventOccurred(condition, context) {
+		return condition.event in context.state.event_history
+	},
+}
+
+export function checkCondition(condition, context) {
+	if (Array.isArray(condition)) return condition.every(item => checkCondition(item, context))
+	if (!condition || !Object.hasOwn(ConditionHandler, condition.type)) {
+		throw new Error(`Unknown condition type: ${condition?.type}. Context state: ${JSON.stringify(context)}`)
 	}
-	*/
-	moneyAtLeast(condition, contex) {
-		return contex.state.money >= condition.amount
-	},
-	moneyBelow(condition, contex) {
-		return contex.state.money < condition.amount
-	},
-
-	slavesAtLeast(condition, contex) {
-		return contex.state.slaves >= condition.amount
-	},
-	slavesBelow(condition, contex) {
-		return contex.state.slaves < condition.amount
-	},
-
-	stressAtLeast(condition, contex) {
-		return contex.state.stress >= condition.amount
-	},
-	stressBelow(condition, contex) {
-		return contex.state.stress < condition.amount
-	},
-
-	graceAtLeast(condition, contex) {
-		return contex.state.grace >= condition.amount
-	},
-	graceBelow(condition, contex) {
-		return contex.state.grace < condition.amount
-	},
-
-	yearAtLeast(condition, contex) {
-		return contex.state.date.year >= condition.amount
-	},
-	yearBelow(condition, contex) {
-		return contex.state.date.year < condition.amount
-	},
-	yearIs(condition, contex) {
-		return contex.state.date.year === condition.amount
-	},
-
-	/*
-	{
-		type: "seasonIs",
-		season:  %string%
-	}
-	*/
-	seasonIs(condition, contex) {
-		return getSeason(contex.state.date.month) === condition.season
-	},
-	/*
-	{
-		type: "monthIs",
-		month:  %string%
-	}
-	*/
-	monthIs(condition, contex) {
-		return contex.state.date.month == condition.month
-	},
-	/*
-	{
-		type: "hasBuilding",
-		building:  %string%
-	}
-	*/
-	hasBuilding(condition, contex) {
-		if (condition.building in contex.state.buildings) {
-			return contex.state.buildings[condition.building] > 0;
-		}
-	},
-	/*
-	{
-		type: "buildingAmountAtLeast",
-		building: %string%,
-		amount: %number%
-	}
-	*/
-	buildingAmountAtLeast(condition, contex) {
-		if (condition.building in contex.state.buildings) {
-			return contex.state.buildings[condition.building] >= condition.amount;
-		}
-	},
-	/*
-	{
-		type: "hasFlag",
-		flag: %string%,
-	}
-	*/
-	hasFlag(condition, contex) {
-		if (condition.flag in contex.state.flags) {
-			return contex.state.flags[condition.flag];
-		}
-	},
-	/*
-	{
-		type: "hasStatus",
-		status: %string%,
-	}
-	*/
-	hasStatus(condition, contex) {
-		if (condition.status in contex.state.activeStatuses) {
-			return contex.state.activeStatuses.some(status => status.type === contex.status)
-		}
-	},
-	/*
-	{
-		type: "eventStageIs",
-		event: %string%,
-		stage: %string%
-	}
-	*/
-	
-
-
-
-
-
+	return ConditionHandler[condition.type](condition, context)
 }

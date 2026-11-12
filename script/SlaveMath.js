@@ -17,7 +17,6 @@ const Random = {
 }
 
 function abs(arg) {
-
     return Math.abs(arg);
 }
 
@@ -26,44 +25,35 @@ function print(arg) {
     console.log(arg);
 }
 
+// makes numbers more pleasant to read
 function formatNumber(value) {
     let abs_value = abs(value)
-    if (abs_value < 1000) {
-        return value;
+	// 0-99.99 - 1 decimal places
+    if (abs_value < 100) {
+        return value.toFixed(1); // 12.34
     }
-    if (abs_value < 100000) {
-        return `${Math.floor(value / 100) / 10}k`; // 1.4k 10.5k
+	// 100 - 999.99 - 1 decimal place
+    if (abs_value < 100_000) {
+		return `${(value/1_000).toFixed(1)}k`; // 1.4k 10.5k
     }
-    if (abs_value < 1000000) {
-        return `${Math.floor(value / 1000)}k`;// 123k
+	// 100_000 - 999_999.99 - no decimal places
+    if (abs_value < 1_000_000) {
+        return `${value/1_000}k`; // 123k
     }
-    return `${Math.floor(value / 10000) / 100}m`; // 6.18m
+	// 1_000_000 and beyond - 2 decimal places
+    return `${(value/1_000_000).toFixed(2)}m`; // 6.18m
 }
 
+// money less that 100 - with ¢, money more than 100 - with $ and formatted
 function formatMoney(cents) {
     if (abs(cents) < 100) {
         return `${cents}¢`;
     }
-    return `${formatNumber(Math.floor(cents / 100))}$`;
-}
-
-function formatIncomeMoney(cents) {
-    if (abs(cents) < 100) {
-        return `${cents}`;
-    }
-    if (abs(cents) < 10000) {
-        return `${Math.floor(cents / 10) / 10}`;
-    }
-    return (Math.floor(cents / 100))
+    return `${formatNumber(cents / 100)}$`;
 }
 
 
 
-function getMonth(num) {
-    const MONTHS = ["January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"];
-    return MONTHS[num - 1];
-}
 
 function getSeason(num) {
 	if ((num == 1) || (num==2) || (num==12)) {
