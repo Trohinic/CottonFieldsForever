@@ -15,13 +15,11 @@
  * @property {{id: string, amount: number}[]} buildings Количество построенных зданий каждого вида.
  * @property {Object[]} decisions Экземпляры defined/dynamic решений: cooldown, uses, used_this_turn.
  * @property {Object[]} event_queue Упорядоченные записи {event_id} либо {event}; первая показана игроку.
- * @property {Object[]} active_statuses Экземпляры статусов с duration_turns и applied_turn.
+ * @property {Object[]} active_statuses Экземпляры статусов с оставшимся сроком turns_left; -1 означает бессрочность.
  * @property {string[]} flags Уникальные истинные флаги.
  * @property {Object<string, *>} data Произвольные сериализуемые данные контента.
  * @property {Object[]} event_history Записи {event_id|event, turn, option_id} после выбора игрока.
- * @property {Object<string, {cooldown: number, uses: number}>} event_runtime Ограничения событий по ID.
  * @property {{seed: number, value: number}} random_state Начальный сид и текущее состояние генератора.
- * @property {number} next_job_number Сохраняемый счётчик для уникальных ID динамических работ.
  * @property {string} phase player, resolving, events либо finished; ограничивает команды интерфейса.
  */
 
@@ -46,9 +44,7 @@ export const GameState = {
 	data: {},
 	event_history: [],
 
-	event_runtime: {},
 	// Нули заменяются инициализацией генератора при новой игре; Math.random в движке не используется.
 	random_state: { seed: 0, value: 0 },
-	next_job_number: 1,
 	phase: "player",
 }

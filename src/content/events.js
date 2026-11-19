@@ -17,6 +17,7 @@ export const EventExample = {
 		{
 			id: "opt_accept_loss",
 			name: "Accept the loss",
+			description: "Lose part of the income and gain God's Grace.",
 			conditions: [],
 			is_visible_conditions: [],
 			effects: [

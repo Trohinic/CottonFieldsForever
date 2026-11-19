@@ -1,6 +1,6 @@
 /**
  * Не более одного случайного события за месяц с базовым шансом 30%, FIFO-очередь и выбор игрока.
- * Эффекты могут добавлять дополнительные события, включая повторы. uses/cooldown меняются после выбора.
+ * Эффекты могут добавлять дополнительные события, включая повторы. uses/cooldown вычисляются по истории.
  * Очередь блокирует обычные команды. История записывается только после завершённого выбора.
  */
 
@@ -23,14 +23,15 @@ export function generateRandomEvent(state, turn_scope) {}
 export function enqueueEvent(state, event) {}
 
 /**
- * Возвращает первое событие и видимые варианты с доступностью; отсутствие безусловного ответа — ошибка контента.
+ * Возвращает первое событие и видимые варианты с name, description и доступностью;
+ * отсутствие безусловного ответа — ошибка контента.
  * @param {GameStateData} state Состояние для чтения.
  * @returns {Object|null} Модель окна или null.
  */
 export function getCurrentEvent(state) {}
 
 /**
- * Проверяет вариант первого события, применяет эффекты, записывает историю и ограничения, затем убирает исходную запись очереди.
+ * Проверяет вариант первого события, применяет эффекты, записывает историю, затем убирает исходную запись очереди.
  * @param {GameStateData} state Состояние.
  * @param {string} option_id ID выбранного ответа; очередь задаёт само событие.
  * @returns {void}
@@ -38,12 +39,13 @@ export function getCurrentEvent(state) {}
 export function chooseEventOption(state, option_id) {}
 
 /**
- * Уменьшает исходные cooldown событий не ниже нуля; новые таймеры месяца не тикают.
- * @param {GameStateData} state Состояние.
- * @param {Object} turn_scope Снимок ограничений начала месяца.
- * @returns {void}
+ * Вычисляет uses по числу завершённых событий с тем же ID и cooldown по дате последнего;
+ * при отсутствии записей оба значения равны нулю. История и состояние не изменяются.
+ * @param {GameStateData} state Состояние для чтения.
+ * @param {Object} event Определение события с id и base_cooldown.
+ * @returns {{uses: number, cooldown: number}} Производные ограничения события.
  */
-export function updateEventTimers(state, turn_scope) {}
+export function getEventUsage(state, event) {}
 
 /**
  * Точка формулы веса: базовый weight, grace, difficulty, теги good/neutral/negative и modf_eventWeight.

@@ -22,7 +22,7 @@ export const GameRules = {
 /** Черновые значения для будущих формул; не определяют стартовый контент и требуют настройки автором. */
 export const Balance = {
 	CONSTRUCTION_SLOTS: 1,
-	CONSTRUCTION_PRODUCTION_PER_SLAVE: 1,
+	BASE_PRODUCTION_PER_SLAVE: 1, // Единая база производства для всех работ.
 	SLAVE_UPKEEP: 0,
 	MAX_SLAVES: 0,
 	SLAVE_PURCHASE_COST: 0,

@@ -16,7 +16,7 @@
 - `dynamic`: полное определение хранится внутри состояния.
 - Общие поля определения: `id`, `name`, `description`, `tags`.
 - Здания и постоянные работы — defined. Временные работы — dynamic. Статусы, решения и события допускают оба формата.
-- `instance_id` отсутствует. Динамическая работа получает уникальный `id` из сохраняемого счётчика `next_job_number`, например `job_construction_cotton_field_1`.
+- `instance_id` отсутствует. ID временной работы задаёт автор. Для стройки ID содержит вид здания и номер от текущего amount + 1; номера, занятые активными работами, пропускаются. Например: `job_construction_cotton_field_1`. Уникальность требуется среди активных работ; освободившийся номер можно использовать повторно. Счётчик в GameState не нужен.
 - Построенные здания одного вида объединяются в запись `{ id, amount }`.
 - Префиксы: `job_`, `bld_`, `sts_`, `evnt_`, `dcsn_`. Поля работ используют `slave` и `per_slave_*`.
 
@@ -37,13 +37,11 @@
 | `buildings` | Записи `{ id, amount }`. |
 | `decisions` | Runtime-записи defined/dynamic решений. |
 | `event_queue` | FIFO-массив записей `{ event_id }` либо `{ event }`. |
-| `active_statuses` | Экземпляры статусов с оставшимся сроком и `applied_turn`. |
+| `active_statuses` | Экземпляры статусов с оставшимся сроком `turns_left`. |
 | `flags` | Массив уникальных строк; наличие означает истину. |
 | `data` | Произвольные JSON-совместимые факты контента. |
 | `event_history` | Завершённые выборы: `{ event_id, turn, option_id }` либо `{ event, turn, option_id }`. |
-| `event_runtime` | Объект по ID событий: `{ cooldown, uses }`, отдельно от истории. |
 | `random_state` | `{ seed, value }`: исходный сид и текущее состояние генератора. |
-| `next_job_number` | Следующий номер динамической работы, начальное значение 1. |
 | `phase` | `player`, `resolving`, `events` или `finished`. |
 
 Производные величины — вместимость работ, свободные рабы, максимум жилья, сложность, веса событий, доход-прогноз — вычисляются по запросу. В состоянии нет DOM, функций и определений defined-контента.
@@ -64,7 +62,7 @@
 
 ## Эффекты
 
-Эффект мгновенно изменяет состояние. Список выполняется строго по порядку, денежные изменения не переносятся в отдельные фазы.
+Эффект мгновенно изменяет состояние. В одном списке числовые эффекты группируются по конкретным показателям после разрешения тегов. Итог каждого показателя: (исходное значение + сумма add) × произведение multiply, независимо от порядка этих записей. Округление вниз и ограничения диапазона применяются только к итогу группы. Операции без mode, например добавление сущностей и случайные обёртки, выполняются после числовой группы в исходном порядке. Выбранная случайная ветвь и другие вложенные списки образуют отдельные группы; эффекты разных фаз месяца не объединяются.
 
 ```js
 const EffectsExample = [
@@ -79,7 +77,7 @@ const EffectsExample = [
 ]
 ```
 
-`add` прибавляет amount; `multiply` умножает показатель на amount. Итоговые целочисленные факты округляются вниз, затем ограничиваются границами показателя. Деньги могут оставаться отрицательными, slaves не ограничиваются вместимостью жилья.
+`add` вносит прибавку amount; `multiply` вносит множитель amount. Все прибавки группы учитываются раньше множителей. Итоговые целочисленные факты округляются вниз один раз, затем ограничиваются границами показателя. Деньги могут оставаться отрицательными, slaves не ограничиваются вместимостью жилья.
 
 `effct_randomChance` выбирает success/failure. `effct_randomList` выбирает один результат по положительным весам. Все броски используют только сохраняемый генератор.
 
@@ -96,6 +94,7 @@ const EffectsExample = [
 Отбор учитывает тип и один тег целевой сущности. Округление применяется к конечному целочисленному показателю, не к промежуточным коэффициентам или весам.
 
 Количество источников масштабирует модификатор:
+
 - add: `amount × count`;
 - multiply: `1 + (amount − 1) × count`.
 
@@ -108,10 +107,31 @@ const EffectsExample = [
 Постоянная работа существует в единственном экземпляре на ID:
 
 ```js
+const JobDefinitionExample = {
+    id: "job_cotton_field",
+    name: "Cotton Field",
+    description: "Picking cotton and selling it.",
+    tags: [
+        "field",
+        "cotton",
+        "permanent"
+    ],
+    mode: "permanent",
+    base_capacity: 0,
+    per_slave_effects: [
+        {
+            type: "effct_changeMoney",
+            mode: "add",
+            amount: 100
+        }
+    ],
+    per_slave_modifiers: []
+}
+
 const JobInstanceExample = {
     id: "job_cotton_field",
     mode: "permanent",
-    assigned_slaves: 10,
+    assigned_slaves: 10
 }
 ```
 
@@ -119,9 +139,39 @@ const JobInstanceExample = {
 
 `per_slave_effects` масштабируются обработчиком работ. Обычные аддитивные результаты зависят от базы, числа назначенных рабов и будущих формул эффективности. Для multiply масштабируется отклонение от единицы. Для случайного эффекта масштабируется только chance, с ограничением 0–100%; вложенные награды не умножаются повторно. Взвешенная обёртка randomList не масштабирует веса и результаты автоматически.
 
-Временная работа хранит полное определение: общие поля, mode = temporary, assigned_slaves, base_capacity, base_production, production_required, production_gained, per_slave_effects, per_slave_modifiers, on_complete_effects. base_capacity = -1 означает отсутствие собственного лимита.
+Временная работа хранит полное определение: общие поля, mode = temporary, assigned_slaves, base_capacity, production_required, production_gained, per_slave_effects, per_slave_modifiers, on_complete_effects. base_capacity = -1 означает отсутствие собственного лимита. Базовое производство одного раба одинаково для всех работ: Balance.BASE_PRODUCTION_PER_SLAVE; собственного поля base_production у работы нет.
 
 При достижении цели выполняются on_complete_effects, затем работа удаляется, а рабы освобождаются. При сокращении общей рабочей силы назначения снимаются с конца списка jobs. При уменьшении вместимости снимается превышение с соответствующей работы.
+
+Полный пример dynamic-временной работы (строительство). Отдельного defined-определения нет:
+
+```js
+const ConstructionJobInstanceExample = {
+    id: "job_construction_cotton_field_1",
+    name: "Cotton Field construction",
+    description: "Adds a cotton field after completion.",
+    tags: [
+        "construction",
+        "temporary"
+    ],
+    mode: "temporary",
+    assigned_slaves: 0,
+    base_capacity: -1,
+    production_required: 100,
+    production_gained: 0,
+    building_id: "bld_cotton_field",
+    paid_money: 1000,
+    per_slave_effects: [],
+    per_slave_modifiers: [],
+    on_complete_effects: [
+        {
+            type: "effct_addBuilding",
+            id: "bld_cotton_field",
+            amount: 1
+        }
+    ]
+}
+```
 
 ## Строительство и здания
 
@@ -129,34 +179,176 @@ const JobInstanceExample = {
 
 Проверка запуска: видимость, build_conditions, деньги, construction_slots, общий лимит и индивидуальный max_amount. Базовый общий лимит — 5; учитываются и готовые здания, и активные стройки. max_amount = -1 означает отсутствие индивидуального лимита.
 
-Определение здания содержит cost_money, cost_production, base_upkeep, max_amount, job_ids, modifiers, on_turn_effects, on_build_effects и условия видимости/постройки. on_build_effects выполняются при добавлении здания, месячные эффекты новых зданий — со следующего расчёта.
+Определение здания содержит cost_money, cost_production, upkeep_effects, max_amount, job_ids, modifiers, on_turn_effects, on_build_effects и условия видимости/постройки. on_build_effects выполняются при добавлении здания, месячные эффекты новых зданий — со следующего расчёта.
 
 Жильё даёт `modf_maxSlaves`, но превышение допустимо. Последствия перенаселения оставлены будущим формулам и событиям. Долг сам по себе не создаёт специального режима: недостаток денег запрещает покупки и строительство.
 
+Полный пример defined-здания и его экземпляра. Dynamic-здания в текущей модели не предусмотрены:
+
+```js
+const BuildingDefinitionExample = {
+    id: "bld_cotton_field",
+    name: "Cotton Field",
+    description: "Adds ten places to the shared cotton field job.",
+    tags: [
+        "field",
+        "cotton"
+    ],
+    is_visible_conditions: [],
+    build_conditions: [],
+    cost_money: 1000,
+    cost_production: 100,
+    upkeep_effects: [{ type: "effct_changeMoney", mode: "add", amount: -10 }],
+    max_amount: -1,
+    job_ids: [
+        "job_cotton_field"
+    ],
+    modifiers: [
+        {
+            type: "modf_jobCapacity",
+            tag: "cotton",
+            mode: "add",
+            amount: 10
+        }
+    ],
+    on_turn_effects: [],
+    on_build_effects: []
+}
+
+const BuildingInstanceExample = {
+    id: "bld_cotton_field",
+    amount: 3
+}
+```
+
+upkeep_effects — список эффектов содержания одного здания, применяемый в общей фазе содержания. getBuildingUpkeepEffects готовит общий список по исходным зданиям месяца с учётом их amount и modf_buildingUpkeep, не меняя определений. Для add масштабируется amount, для multiply — отклонение от единицы; для randomChance — только шанс с ограничением 0–100%, без повторного масштабирования наград. Нечисловые операции без масштабируемых полей не размножаются автоматически. Подготовленные эффекты всех зданий объединяются с денежным эффектом содержания рабов и передаются одним списком в applyEffects. Месячные on_turn_effects остаются отдельными от содержания; новые здания начинают платить содержание со следующего расчёта.
+
 ## Статусы
 
-Статус содержит is_visible, duration_turns, modifiers, on_turn_effects и on_expire_effects. duration_turns = -1 означает бессрочность.
+Статус содержит is_visible, turns_left, modifiers, on_turn_effects и on_expire_effects. turns_left = -1 означает бессрочность.
 
-Defined-экземпляр: `{ id, duration_turns, applied_turn }`. Dynamic-экземпляр хранит полное определение с теми же изменяемыми полями. Повторное добавление ID заменяет старый статус.
+Defined-экземпляр: `{ id, turns_left }`. Dynamic-экземпляр хранит полное определение с теми же изменяемыми полями. Повторное добавление ID заменяет старый статус новым объектом. turns_left — число оставшихся месяцев; 0 означает истечение, -1 — бессрочность. Все статусы с нулём удаляются с выполнением on_expire_effects и не действуют как источники. Временный снимок удерживает ссылки на исходные объекты, поэтому новые и заменённые статусы не теряют месяц сразу после добавления; отдельная дата применения не нужна.
 
 Порядок: игрок получает и видит статус → меняет назначения/решения → делает ход → статус влияет на месяц → срок уменьшается → при нуле выполняются on_expire_effects и удаление. Новый статус, добавленный или заменённый во время расчёта, начинает действовать со следующего месяца. Истечение старой версии не удаляет заменившую её новую.
+
+Полные примеры defined-статуса, его экземпляра и dynamic-статуса:
+
+```js
+const StatusDefinitionExample = {
+    id: "sts_drought",
+    name: "Drought",
+    description: "Reduces cotton field efficiency for the next month.",
+    tags: [
+        "weather",
+        "drought",
+        "negative"
+    ],
+    is_visible: true,
+    turns_left: 1,
+    modifiers: [
+        {
+            type: "modf_jobEfficiency",
+            tag: "cotton",
+            mode: "multiply",
+            amount: 0.8
+        }
+    ],
+    on_turn_effects: [],
+    on_expire_effects: []
+}
+
+const StatusInstanceExample = {
+    id: "sts_drought",
+    turns_left: 1
+}
+
+const DynamicStatusInstanceExample = {
+    id: "sts_local_drought",
+    name: "Local Drought",
+    description: "Reduces cotton field efficiency for the next month.",
+    tags: [
+        "weather",
+        "drought",
+        "negative"
+    ],
+    is_visible: true,
+    turns_left: 2,
+    modifiers: [
+        {
+            type: "modf_jobEfficiency",
+            tag: "cotton",
+            mode: "multiply",
+            amount: 0.8
+        }
+    ],
+    on_turn_effects: [],
+    on_expire_effects: []
+}
+```
 
 ## Решения
 
 Определение: id, name, description, tags, is_visible_conditions, take_conditions, base_cooldown, max_uses, take_effects. max_uses = -1 означает неограниченность.
 
-Defined-экземпляр:
+Полные примеры defined-решения, его экземпляра и dynamic-решения:
 
 ```js
+const DecisionDefinitionExample = {
+    id: "dcsn_inspect_fields",
+    name: "Inspect Fields",
+    description: "Inspect the plantation fields.",
+    tags: [
+        "field",
+        "inspection"
+    ],
+    is_visible_conditions: [],
+    take_conditions: [],
+    base_cooldown: 12,
+    max_uses: -1,
+    take_effects: [
+        {
+            type: "effct_setFlag",
+            flag: "fields_inspected",
+            value: true
+        }
+    ]
+}
+
 const DecisionInstanceExample = {
     id: "dcsn_inspect_fields",
     used_this_turn: false,
     cooldown: 0,
-    uses: 0,
+    uses: 0
+}
+
+const DynamicDecisionInstanceExample = {
+    id: "dcsn_inspect_after_storm",
+    name: "Inspect Fields After Storm",
+    description: "Inspect the plantation fields.",
+    tags: [
+        "field",
+        "inspection"
+    ],
+    is_visible_conditions: [],
+    take_conditions: [],
+    base_cooldown: 12,
+    max_uses: -1,
+    take_effects: [
+        {
+            type: "effct_setFlag",
+            flag: "fields_inspected",
+            value: true
+        }
+    ],
+    used_this_turn: false,
+    cooldown: 0,
+    uses: 0
 }
 ```
 
 Dynamic-решение хранит полное определение и эти runtime-поля. Для defined-решений runtime-записи создаются при инициализации каталогов без выбора стартовых зданий и работ.
+
+Видимость определяется только is_visible_conditions. При cooldown > 0 или used_this_turn = true решение остаётся в списке, но показывается тёмным и не нажимается. Модель содержит is_available, is_dimmed и reasons; доступность не является фильтром видимости.
 
 Применение требует выполненных условий, cooldown = 0, used_this_turn = false и не исчерпанного max_uses. После применения увеличивается uses, устанавливаются кулдаун и used_this_turn. На следующем переходе месяца старые кулдауны уменьшаются, used_this_turn сбрасывается. Новые таймеры, появившиеся внутри расчёта, сразу не уменьшаются.
 
@@ -168,9 +360,89 @@ Dynamic-решение хранит полное определение и эт�
 
 События от эффектов добавляются сверх случайного. Очередь FIFO, повторяющиеся записи допустимы. Пока очередь не разобрана, обычные команды и следующий месяц заблокированы. Сохранение и загрузка доступны через меню.
 
-Каждый вариант имеет id, name, необязательные conditions/is_visible_conditions и effects. У события обязателен хотя бы один ответ без условий доступности и видимости.
+Каждый вариант имеет id, name, description, необязательные conditions/is_visible_conditions и effects. У события обязателен хотя бы один ответ без условий доступности и видимости.
 
-Событие считается использованным после выбора: применяются эффекты, увеличивается uses, ставится cooldown и добавляется event_history. Для dynamic-события история сохраняет полное определение. Выбор относится к первой записи очереди, поэтому повторный ID события не требует instance_id.
+Событие считается использованным после выбора: применяются эффекты и добавляется запись event_history. Значения для условий и других сущностей вычисляются на основе event_history: uses — число завершённых событий с тем же ID; cooldown = max(0, base_cooldown − (turn − ход последнего такого события)). Если записей нет, оба значения равны нулю. Для поиска учитываются event_id defined-записи и event.id dynamic-записи. Сохранённая история остаётся полной; отдельного изменяемого состояния ограничений событий нет. Для dynamic-события история сохраняет полное определение. Выбор относится к первой записи очереди, поэтому повторный ID события не требует instance_id.
+
+Полные примеры defined-события, ссылки в очереди и dynamic-записи очереди:
+
+```js
+const EventDefinitionExample = {
+    id: "evnt_crop_failure",
+    name: "Crop Failure",
+    description: "Part of the crop has been lost.",
+    tags: [
+        "field",
+        "negative"
+    ],
+    weight: 10,
+    base_cooldown: 12,
+    max_uses: -1,
+    conditions: [],
+    options: [
+        {
+            id: "opt_accept_loss",
+            name: "Accept the loss",
+            description: "Lose part of the income and gain God's Grace.",
+            conditions: [],
+            is_visible_conditions: [],
+            effects: [
+                {
+                    type: "effct_changeMoney",
+                    mode: "add",
+                    amount: -100
+                },
+                {
+                    type: "effct_changeGrace",
+                    mode: "add",
+                    amount: 10
+                }
+            ]
+        }
+    ]
+}
+
+const EventInstanceExample = {
+    event_id: "evnt_crop_failure"
+}
+
+const DynamicEventInstanceExample = {
+    event: {
+        id: "evnt_local_crop_failure",
+        name: "Local Crop Failure",
+        description: "Part of the crop has been lost.",
+        tags: [
+            "field",
+            "negative"
+        ],
+        weight: 10,
+        base_cooldown: 0,
+        max_uses: 1,
+        conditions: [],
+        options: [
+            {
+                id: "opt_accept_loss",
+                name: "Accept the loss",
+                description: "Lose part of the income and gain God's Grace.",
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [
+                    {
+                        type: "effct_changeMoney",
+                        mode: "add",
+                        amount: -100
+                    },
+                    {
+                        type: "effct_changeGrace",
+                        mode: "add",
+                        amount: 10
+                    }
+                ]
+            }
+        ]
+    }
+}
+```
 
 ## Месячный переход
 
@@ -179,8 +451,8 @@ Dynamic-решение хранит полное определение и эт�
 3. Выполняются работы и растёт производство временных работ.
 4. Завершённые работы применяют эффекты.
 5. Выполняются месячные эффекты исходных зданий и статусов.
-6. Списывается содержание рабов и зданий; деньги могут стать отрицательными.
-7. Уменьшаются исходные кулдауны событий/решений, сбрасываются отметки решений.
+6. Общим списком применяются денежное содержание рабов и upkeep_effects исходных зданий; деньги могут стать отрицательными.
+7. Уменьшаются исходные кулдауны решений, сбрасываются отметки решений. Кулдауны событий вычисляются по истории и текущему ходу.
 8. У исходных статусов уменьшается срок, применяются эффекты истечения.
 9. Проверяется появление случайного события.
 10. Очередь обрабатывается по одному событию в фазе events.

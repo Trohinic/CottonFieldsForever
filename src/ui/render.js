@@ -2,6 +2,7 @@
 
 /**
  * Обновляет показатели, работы, здания, решения, статусы, окно события и состояние завершения игры.
+ * Недоступные решения сохраняет в списке и показывает тёмными по is_dimmed; нажатие запрещено.
  * @param {HTMLElement} root_element Корень приложения.
  * @param {Object} view Модель getGameView().
  * @returns {void}
@@ -10,6 +11,7 @@ export function renderGame(root_element, view) {}
 
 /**
  * Показывает первое событие как блокирующее окно либо скрывает окно при пустой очереди.
+ * Для каждого видимого ответа выводит name и description.
  * @param {HTMLElement} root_element Корень приложения.
  * @param {Object|null} event_view Событие с видимыми ответами и их доступностью.
  * @returns {void}

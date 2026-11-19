@@ -24,7 +24,6 @@ export const ConstructionJobExample = {
 	mode: "temporary",
 	assigned_slaves: 0,
 	base_capacity: -1, // Без собственного лимита; ограничение числом свободных рабов сохраняется.
-	base_production: 1, // Пример базового производства одного раба; подлежит настройке.
 	production_required: 100,
 	production_gained: 0,
 	building_id: "bld_cotton_field",

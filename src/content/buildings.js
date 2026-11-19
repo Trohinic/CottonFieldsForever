@@ -3,7 +3,7 @@
 /** Каталог defined-зданий по ID; наполняется автором позднее, примеры сюда не включены. */
 export const Buildings = {}
 
-/** Пример хлопкового поля. cost_money/cost_production — условные числа для формы данных, не утверждённый баланс. */
+/** Пример хлопкового поля. Цена, производство и содержание — условные числа для формы данных, не утверждённый баланс. */
 export const BuildingExample = {
 	id: "bld_cotton_field",
 	name: "Cotton Field",
@@ -13,7 +13,7 @@ export const BuildingExample = {
 	build_conditions: [],
 	cost_money: 1000,
 	cost_production: 100,
-	base_upkeep: 0,
+	upkeep_effects: [{ type: "effct_changeMoney", mode: "add", amount: -10 }],
 	max_amount: -1, // -1 означает отсутствие индивидуального лимита; общий лимит действует всегда.
 	job_ids: ["job_cotton_field"], // Общие работы, существующие при наличии хотя бы одного источника.
 	modifiers: [

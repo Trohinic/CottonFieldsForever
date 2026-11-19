@@ -17,7 +17,7 @@
 | `modf_constructionSpeed` | -              | Производство каждого раба на строительстве  |
 | `modf_constructionSlots` | -              | Количество одновременных строительных работ |
 | `modf_maxBuildings`      | Да             | Лимит построек с выбранными тегами          |
-| `modf_buildingUpkeep`    | Да             | Содержание построек с выбранными тегами     |
+| `modf_buildingUpkeep`    | Да             | Сила upkeep_effects построек с выбранными тегами     |
 | `modf_eventWeight`       | Да             | Вес событий с выбранными тегами             |
 | `modf_stressGain`        | -              | Величина получаемого рабами стресса         |
 | `modf_stressReduction`   | -              | Величина снижения стресса рабов             |

@@ -23,7 +23,8 @@ export function getBuildingOptions(state) {}
 export function checkConstruction(state, building_id) {}
 
 /**
- * Списывает цену и создаёт работу с уникальным job_id, building_id и paid_money; ID выдаёт next_job_number.
+ * Списывает цену и создаёт работу с job_id, building_id и paid_money.
+ * ID содержит вид здания и номер от amount + 1; занятые активными работами номера пропускаются.
  * @param {GameStateData} state Состояние.
  * @param {string} building_id ID здания.
  * @returns {void}
@@ -71,9 +72,10 @@ export function syncBuildingJobs(state) {}
 export function processBuildings(state, turn_scope) {}
 
 /**
- * Точка формулы содержания: базовая цена × количество и modf_buildingUpkeep.
+ * Готовит upkeep_effects исходных зданий с учётом amount и modf_buildingUpkeep, не меняя определения.
+ * Для add масштабирует amount, для multiply — отклонение от единицы, для randomChance — только шанс.
  * @param {GameStateData} state Состояние.
  * @param {EntityContext} [context] Контекст месяца.
- * @returns {number} Расход в центах, округлённый вниз.
+ * @returns {Object[]} Общий список подготовленных эффектов содержания, без применения и раннего округления.
  */
-export function calculateBuildingUpkeep(state, context) {}
+export function getBuildingUpkeepEffects(state, context) {}

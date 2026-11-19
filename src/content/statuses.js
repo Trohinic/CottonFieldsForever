@@ -10,7 +10,7 @@ export const StatusExample = {
 	description: "Reduces cotton field efficiency for the next month.",
 	tags: ["weather", "drought", "negative"],
 	is_visible: true,
-	duration_turns: 1, // -1 — бессрочно; экземпляр хранит оставшуюся длительность.
+	turns_left: 1, // -1 — бессрочно; экземпляр хранит оставшуюся длительность.
 	modifiers: [{ type: "modf_jobEfficiency", tag: "cotton", mode: "multiply", amount: 0.8 }],
 	on_turn_effects: [],
 	on_expire_effects: [],

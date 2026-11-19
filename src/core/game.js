@@ -18,12 +18,47 @@ export function initializeGame(seed) {}
 export function getGameView() {}
 
 /**
- * Выполняет разрешённую команду через системы; события блокируют обычные действия.
- * @param {string} command Имя: nextMonth, assignSlaves, startConstruction, cancelConstruction, takeDecision, chooseEventOption.
- * @param {Object} payload Аргументы выбранной команды.
+ * Переходит к следующему месяцу через turn_manager; разрешено только в фазе player.
  * @returns {void}
  */
-export function executeCommand(command, payload) {}
+export function nextMonth() {}
+
+/**
+ * Меняет назначение рабов через systems/jobs; проверяет фазу player и обновляет допустимые назначения.
+ * @param {string} job_id ID активной работы.
+ * @param {number} amount Новое целое количество назначенных рабов.
+ * @returns {void}
+ */
+export function assignSlaves(job_id, amount) {}
+
+/**
+ * Проверяет фазу player и запускает строительство через systems/buildings с проверкой цены и лимитов.
+ * @param {string} building_id ID определения здания.
+ * @returns {void}
+ */
+export function startConstruction(building_id) {}
+
+/**
+ * Проверяет фазу player и отменяет стройку с возвратом половины paid_money и освобождением рабов.
+ * @param {string} job_id ID активной строительной работы.
+ * @returns {void}
+ */
+export function cancelConstruction(job_id) {}
+
+/**
+ * Проверяет фазу player и доступность решения, затем передаёт выполнение systems/decisions.
+ * @param {string} decision_id ID defined- или dynamic-решения.
+ * @returns {void}
+ */
+export function takeDecision(decision_id) {}
+
+/**
+ * Проверяет фазу events и выбирает ответ первого события через systems/events;
+ * после опустошения очереди возвращает управление игроку через enterPlayerPhase.
+ * @param {string} option_id ID видимого доступного ответа текущего события.
+ * @returns {void}
+ */
+export function chooseEventOption(option_id) {}
 
 /**
  * Восстанавливает тот же объект GameState из выбранного слота и проверяет его структуру.

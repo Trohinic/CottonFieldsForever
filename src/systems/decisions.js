@@ -3,9 +3,10 @@
 /** @typedef {import("../core/game_state.js").GameStateData} GameStateData */
 
 /**
- * Возвращает видимые решения с проверкой условий, used_this_turn, cooldown и max_uses.
+ * Отбирает решения только по is_visible_conditions; доступность проверяет отдельно.
+ * Кулдаун и used_this_turn не скрывают решение: оно остаётся видимым, тёмным и неактивным.
  * @param {GameStateData} state Состояние для чтения.
- * @returns {Object[]} Модели решений с доступностью и причинами запрета.
+ * @returns {{decision: Object, is_available: boolean, is_dimmed: boolean, reasons: string[]}[]} Модели решений; is_dimmed отмечает недоступные действия.
  */
 export function getDecisionOptions(state) {}
 

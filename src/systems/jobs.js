@@ -24,7 +24,8 @@ export function assignSlaves(state, job_id, amount) {}
 export function reconcileAssignments(state) {}
 
 /**
- * Добавляет defined-ссылку или dynamic-работу; постоянная работа с тем же ID повторно не создаётся.
+ * Добавляет defined-ссылку или dynamic-работу с ID автора; постоянная работа с тем же ID повторно не создаётся.
+ * Совпадение ID новой временной работы с активной работой — ошибка.
  * @param {GameStateData} state Состояние.
  * @param {Object} job Ссылка {id} или полное определение.
  * @returns {void}
@@ -65,7 +66,8 @@ export function completeJobs(state, turn_scope) {}
 export function calculateJobCapacity(state, job, context) {}
 
 /**
- * Точка формулы: база × назначенные рабы × эффективность, для стройки также modf_constructionSpeed.
+ * Точка формулы: общая BASE_PRODUCTION_PER_SLAVE × назначенные рабы × эффективность;
+ * для стройки также modf_constructionSpeed. Собственного base_production у работы нет.
  * @param {GameStateData} state Состояние.
  * @param {Object} job Временная работа.
  * @param {EntityContext} [context] Контекст месяца.

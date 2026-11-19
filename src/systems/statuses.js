@@ -6,7 +6,7 @@
 /** @typedef {import("../core/game_state.js").GameStateData} GameStateData */
 
 /**
- * Добавляет или заменяет статус; сохраняет applied_turn для защиты новой версии от истечения старой.
+ * Добавляет статус или заменяет его новым объектом с тем же ID и новым turns_left.
  * @param {GameStateData} state Состояние.
  * @param {Object} status Ссылка {id} либо полное определение.
  * @returns {void}
@@ -30,9 +30,10 @@ export function removeStatuses(state, tag) {}
 export function processStatuses(state, turn_scope) {}
 
 /**
- * После месячных эффектов уменьшает сроки, кроме -1; при нуле применяет on_expire_effects и удаляет именно исходную версию.
+ * После месячных эффектов уменьшает turns_left только у исходных, не заменённых объектов; -1 не меняет.
+ * Затем для всех статусов с turns_left = 0 выполняет on_expire_effects и удаление.
  * @param {GameStateData} state Состояние.
- * @param {Object} turn_scope Снимок с applied_turn исходных статусов.
+ * @param {Object} turn_scope Снимок со ссылками на исходные объекты статусов; замены определяются сравнением ссылок.
  * @returns {void}
  */
 export function expireStatuses(state, turn_scope) {}

@@ -43,7 +43,8 @@ export function isGameFinished(state) {}
 export function calculateSlaveUpkeep(state, turn_scope) {}
 
 /**
- * Списывает содержание рабов и зданий одной фазой; деньги могут стать отрицательными.
+ * Собирает денежный эффект содержания рабов и getBuildingUpkeepEffects в общий список,
+ * затем применяет его через applyEffects; содержание зданий может менять разные показатели, деньги могут стать отрицательными.
  * @param {GameStateData} state Состояние.
  * @param {Object} turn_scope Источники расчётного месяца.
  * @returns {void}

@@ -1,5 +1,6 @@
 /**
- * Мгновенные изменения GameState и случайные обёртки; списки выполняются строго по порядку.
+ * Мгновенные изменения GameState и случайные обёртки. Для каждого числового показателя
+ * в списке сначала суммируются add, затем применяются multiply; порядок этих записей не влияет на результат.
  * Не масштабирует эффекты работ повторно. Зависимости для операций над сущностями передаёт core/game,
  * поэтому этот модуль не импортирует системы, которые сами применяют эффекты.
  */
@@ -18,7 +19,10 @@ export const EffectHandlers = {}
 export function configureEffectHandlers(handlers) {}
 
 /**
- * Применяет эффекты последовательно; после каждой мутации восстанавливает числовые границы и назначения.
+ * Группирует числовые эффекты по конкретным показателям после разрешения тегов:
+ * (исходное значение + сумма add) × произведение multiply. Округляет и ограничивает только итог.
+ * Затем выполняет операции без mode в исходном порядке; вложенные списки образуют отдельные группы.
+ * После завершённой числовой группы и операций над сущностями восстанавливает допустимые назначения.
  * @param {GameStateData} state Изменяемое состояние.
  * @param {Object[]} effects Список эффектов.
  * @param {EntityContext} [context] Источник и снимок месяца.
@@ -27,7 +31,9 @@ export function configureEffectHandlers(handlers) {}
 export function applyEffects(state, effects, context) {}
 
 /**
- * Выполняет один эффект; случайные ветви используют только state.random_state. Неизвестный type — ошибка.
+ * Выполняет один эффект; числовой передаёт в applyEffects как список из одного элемента.
+ * Случайная обёртка выбирает ветвь через state.random_state и передаёт выбранный список в applyEffects.
+ * Неизвестный type — ошибка.
  * @param {GameStateData} state Изменяемое состояние.
  * @param {Object} effect Эффект с полем type.
  * @param {EntityContext} [context] Контекст применения.
@@ -36,10 +42,10 @@ export function applyEffects(state, effects, context) {}
 export function applyEffect(state, effect, context) {}
 
 /**
- * Вычисляет add/multiply с округлением конечного результата вниз; границы задаёт обработчик показателя.
+ * Вычисляет (current_value + сумма add) × произведение multiply по одной группе показателя.
+ * Округляет только конечный результат вниз; границы задаёт обработчик показателя после расчёта.
  * @param {number} current_value Исходное значение.
- * @param {string} mode add или multiply.
- * @param {number} amount Величина изменения.
+ * @param {Object[]} effects Числовые эффекты add/multiply, относящиеся к одному конкретному показателю.
  * @returns {number} Целый результат.
  */
-export function calculateChangedValue(current_value, mode, amount) {}
+export function calculateChangedValue(current_value, effects) {}
