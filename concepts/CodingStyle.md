@@ -1,44 +1,54 @@
-# Coding Style
+# Стиль кода
 
-## Code naming conventions
+## Правила кода
 
-- Variables and properties use snake_case
-- Functions and methods is camelCase
-- Classes use PascalCase
-- Objects within another object use snake_case, otherwise - PascalCase
-- Constant numbers and strings use UPPER_CASE
-- CSS classes use kebab-case
-- CSS ids use Uppper-Kebab-Case
+- Не использовать JS классы, обойтись объектами
+- Минимальная валидация кода
+- Писать максимально понятно и очевдно. Соблюдать высокую читабельность кода
+- Не сокращать переменные
+- Избегать магических чисел
+- Если условие сложное (больше 7 операторов), дай ему название
 
-## Game data naming
+## Правила именования в коде
 
-- conditions use camelCase and start with cond\_
-- effects use camelCase and start with effct\_ + a verb
-- buildings use snake*case and start with bld*
-- modifiers use snake*case and start with mdfr* + a noun
-- active statuses use snake*case and start with sts*
-- jobs use snake*case and start with job*
-- decisions use snake*case and start with decsn*
+- Переменные и свойства используют snake_case
+- Функции и методы используют camelCase
+- Классы используют PascalCase
+- Объекты внутри другого объекта используют snake_case, в остальных случаях — PascalCase
+- Числовые и строковые константы используют UPPER_CASE
+- Классы CSS используют kebab-case
+- Идентификаторы CSS используют Upper-Kebab-Case
 
-## Functions
+## Именование игровых данных
+
+- Условия используют camelCase и начинаются с `cond_`
+- Эффекты используют camelCase и начинаются с `effct_`, за которым следует глагол
+- Здания используют snake_case и начинаются с `bld_`
+- Модификаторы используют snake_case и начинаются с `mdfr_`, за которым следует существительное
+- Активные статусы используют snake_case и начинаются с `sts_`
+- Работы используют snake_case и начинаются с `job_`
+- Решения используют snake_case и начинаются с `dcsn_`
+
+## Функции
 
 ```js
-// if function is more than 15 lines of code
-// use comments to indicate what the function does
-// not more than 4 lines of comments
+// Если функция содержит более 5 строк кода,
+// опишите в комментариях на русском, что она делает
+// и какие параметры принимает
 function shallLookLikeThis(arg1, arg2) {
-	// and then immediately code!
+	// А затем сразу код!
 }
 ```
 
-## Variables on screen
+## Отображение переменных на экране
 
-- While displaying numbers for players - use formatting in SlaveMath.js
-- Procents and probabilities for players must be integer from 0 to 100 with %
-- This should not affect calculations
-- Money use cents, but formatted for players - SlaveMath.js format money
+- При отображении чисел для игроков используйте форматирование из SlaveMath.js
+- Проценты и вероятности отображайте для игроков целыми числами от 0 до 100 со знаком %
+- Это не должно влиять на вычисления
+- Денежные суммы храните в центах, а для отображения игрокам используйте форматирование денег из SlaveMath.js
 
-## Misc
+## Прочее
 
-- Use " instead of '. Use ` only for formatted strings
-- don't put ";" at the end of lines if possible
+- Используйте " вместо '. Используйте ` только для форматируемых строк
+- По возможности не ставьте ";" в конце строк
+-
