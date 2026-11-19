@@ -1,1 +1,30 @@
-// глобальные константы и базовые значения
+/** Правила календаря, числовых границ и сохранений. Баланс отделён от правил игры. */
+
+/** Подтверждённые правила; месяцы нумеруются от 1, turn = 0 соответствует январю 1800. */
+export const GameRules = {
+	START_YEAR: 1800,
+	START_MONTH: 1,
+	END_YEAR: 1866,
+	END_MONTH: 1,
+	MONTHS_PER_YEAR: 12,
+	MIN_STRESS: 0,
+	MAX_STRESS: 100,
+	MIN_GRACE: -100,
+	MAX_GRACE: 100,
+	BASE_MAX_BUILDINGS: 5,
+	RANDOM_EVENT_CHANCE: 30,
+	CONSTRUCTION_REFUND_RATE: 0.5,
+	SAVE_VERSION: 1,
+	SAVE_KEY: "cotton_fields_forever_save",
+	AUTOSAVE_KEY: "cotton_fields_forever_autosave",
+}
+
+/** Черновые значения для будущих формул; не определяют стартовый контент и требуют настройки автором. */
+export const Balance = {
+	CONSTRUCTION_SLOTS: 1,
+	CONSTRUCTION_PRODUCTION_PER_SLAVE: 1,
+	SLAVE_UPKEEP: 0,
+	MAX_SLAVES: 0,
+	SLAVE_PURCHASE_COST: 0,
+	SLAVE_BIRTH_RATE: 0,
+}
