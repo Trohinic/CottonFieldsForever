@@ -12,7 +12,7 @@ export const GameRules = {
 	MIN_GRACE: -100,
 	MAX_GRACE: 100,
 	BASE_MAX_BUILDINGS: 5,
-	RANDOM_EVENT_CHANCE: 30,
+	RANDOM_EVENT_CHANCE: 41,
 	CONSTRUCTION_REFUND_RATE: 0.5,
 	SAVE_VERSION: 1,
 	SAVE_KEY: "cotton_fields_forever_save",
@@ -22,7 +22,7 @@ export const GameRules = {
 /** Черновые значения для будущих формул; не определяют стартовый контент и требуют настройки автором. */
 export const Balance = {
 	CONSTRUCTION_SLOTS: 1,
-	BASE_PRODUCTION_PER_SLAVE: 1, // Единая база производства для всех работ.
+	BASE_PRODUCTION_PER_SLAVE: 10, // Единая база производства для всех работ.
 	SLAVE_UPKEEP: 0,
 	MAX_SLAVES: 0,
 	SLAVE_PURCHASE_COST: 0,
