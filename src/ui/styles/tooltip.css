@@ -1,4 +1,4 @@
-/*was made by some internet gay whatever*/
+/* Подсказки старой разметки; новые окна используют .game-tooltip. */
 .has-tip {
     position: relative;
     display: inline-block;
@@ -48,3 +48,37 @@
     height: 13px;
     margin-left: 2px;
 }
+
+/* Общие правила подсказок и текстовых вставок, включая страницы с flex-reset. */
+.game-tooltip, .game-tooltip * { box-sizing: border-box; }
+.game-tooltip {
+    display: block;
+    position: fixed;
+    width: 310px;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+    overflow: auto;
+    padding: 12px;
+    border: 1px solid #65665e;
+    background: #ffffef;
+    color: #25251e;
+    font: 15px/1.45 Georgia, "Times New Roman", serif;
+    box-shadow: 3px 3px 0 #0002;
+    pointer-events: none;
+    user-select: text;
+}
+.game-tooltip.is-pinned { pointer-events: auto; border: 2px solid #283f32; padding: 11px; box-shadow: 3px 3px 0 #0005; }
+.game-tooltip .tooltip-heading { display: block; margin-bottom: 7px; font-size: 16px; }
+.game-tooltip .tooltip-description { display: block; white-space: pre-line; }
+.game-tooltip .tooltip-pin-progress { display: block; height: 3px; margin-top: 10px; background: #deded8; overflow: hidden; }
+.game-tooltip .tooltip-pin-progress span { display: block; height: 100%; background: #999b94; transform: scaleX(0); transform-origin: left; animation: tooltip-pin-fill var(--tooltip-pin-delay, 1000ms) linear forwards; }
+.game-tooltip.is-pinned .tooltip-pin-progress span { animation: none; transform: scaleX(1); }
+@keyframes tooltip-pin-fill { to { transform: scaleX(1); } }
+.concept-link, .game-tooltip .concept-link {
+    display: inline; padding: 0; margin: 0; border: 0; border-radius: 0;
+    background: transparent; color: #174bab; font: inherit;
+    text-decoration: underline; text-decoration-style: dotted; cursor: help;
+    user-select: text;
+}
+.inline-icon, .game-tooltip .inline-icon { display: inline-block; width: 18px; height: 18px; object-fit: contain; vertical-align: -3px; image-rendering: pixelated; }
+[data-tooltip]:focus-visible { outline: 2px solid #174bab; outline-offset: 3px; }

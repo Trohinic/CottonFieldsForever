@@ -1,32 +1,31 @@
 <!doctype html>
 <html lang="en">
 	<head>
-		<link rel="stylesheet" href="styles/tooltip.css" />
-		<link rel="stylesheet" href="styles/main.css" />
-		<link rel="stylesheet" href="styles/header.css" />
-		<link rel="stylesheet" href="styles/work.css" />
-		<link rel="stylesheet" href="styles/policy.css" />
-		<link rel="stylesheet" href="styles/building.css" />
-		<link rel="stylesheet" href="styles/market.css" />
+		<meta charset="UTF-8" />
+		<link rel="stylesheet" href="src/ui/styles/tooltip.css" />
+		<link rel="stylesheet" href="src/ui/styles/main.css" />
+		<link rel="stylesheet" href="src/ui/styles/header.css" />
+		<link rel="stylesheet" href="src/ui/styles/work.css" />
+		<link rel="stylesheet" href="src/ui/styles/desicions.css" />
+		<link rel="stylesheet" href="src/ui/styles/building.css" />
 
 		<!-- ¢ ↑ ↓-->
 
-		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<link rel="icon" type="image/x-icon" href="icons\logo.png" />
+		<link rel="icon" type="image/png" href="public/icons/logo.png" />
 		<title>Main</title>
 	</head>
 
 	<body>
 		<header>
 			<div id="current-date">
-				<img id="season-icon" src="icons\seasons\autumn.png" />
+				<img id="season-icon" src="public/icons/seasons/autumn.png" />
 				<p class="value">%date</p>
 			</div>
 
 			<div id="plantation-stats">
 				<div id="money-stat" class="plantation-stat">
-					<img class="icon" src="icons\money.png" />
+					<img class="icon" src="public/icons/money.png" />
 					<div class="stat-text">
 						<p class="value">%money</p>
 						<p class="sub-value">%income</p>
@@ -34,7 +33,7 @@
 				</div>
 
 				<div id="slaves-stat" class="plantation-stat">
-					<img class="icon" src="icons\slave.png" />
+					<img class="icon" src="public/icons/slave.png" />
 					<div class="stat-text">
 						<div class="yet-another-div">
 							<p class="value">%slaves</p>
@@ -46,11 +45,11 @@
 
 			<div id="slave-stats">
 				<div class="slave-stat" id="slave-power">
-					<img class="icon" src="icons\power.png" />
+					<img class="icon" src="public/icons/power.png" />
 					<p class="value">%slave_power</p>
 				</div>
 				<div class="slave-stat" id="slave-stress">
-					<img class="icon" src="icons\stress.png" />
+					<img class="icon" src="public/icons/stress.png" />
 					<p class="value">%slave_stress</p>
 				</div>
 			</div>
@@ -93,7 +92,7 @@
 WORK TEMPLATE
 
     <div class="work-assigment" id="fields-work">
-        <img class="strenght-icon" src="icons/work_power/average.png">
+        <img class="strenght-icon" src="public/icons/work_power/average.png">
         <p class="name">Cock</p>
         <input type="range">
         <p class="amount">8/30</p>
@@ -104,13 +103,13 @@ WORK TEMPLATE
 BUILDING TEMPLATE
 
     <div class="building-project building-done has-tip" id="building-cotton-fields">
-        <input type="image" src="icons/buildings/fields/cotton.png"/>
+        <input type="image" src="public/icons/buildings/fields/cotton.png"/>
         <p>10</p>
 
         <span class="tip"> 
             <p>Cotton fields are cool!</p>
             <div class="tip-sub-text">
-                <div> 1200 <img src="icons\cog.png" class="icon"> </div>
+                <div> 1200 <img src="public/icons/cog.png" class="icon"> </div>
                 <p>10$</p>
             </div>
         </span>
@@ -122,7 +121,7 @@ BUILDING TEMPLATE
 MARKET ITEM
 
     <div class="market-item">
-        <p class="name"><img src="icons/products/coffee.png" class="icon">FUCK</p>
+        <p class="name"><img src="public/icons/products/coffee.png" class="icon">FUCK</p>
         <p class="cost">ME ¢</p>
         <p class="change change-positive">I↑</p>
         <div class="stored">LIKE<p class="income">COCKS</p></div>
