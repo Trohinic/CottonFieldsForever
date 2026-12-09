@@ -1,7 +1,7 @@
 /** Вложенные тултипы: закрепление через 1 секунду, закрытие через 500 мс после ухода. */
 import { Concepts } from "./concepts.js"
 import { InterfaceDescriptions } from "./interface_descriptions.js"
-import { createRichText, createIcon } from "./rich_text.js"
+import { createRichText, createIconGroup } from "./rich_text.js"
 
 const PIN_DELAY = 1000
 const CLOSE_DELAY = 500
@@ -70,7 +70,7 @@ export function initializeTooltips(root, resolve_object = () => null) {
         panel.style.setProperty("--tooltip-pin-delay", `${PIN_DELAY}ms`)
         const heading = document.createElement("strong")
         heading.className = "tooltip-heading"
-        if (definition.icon) heading.append(createIcon(definition.icon), " ")
+        if (definition.icons || definition.icon) heading.append(createIconGroup(definition.icons ?? definition.icon), " ")
         heading.append(createRichText(definition.name))
         const body = document.createElement("div")
         body.className = "tooltip-description"

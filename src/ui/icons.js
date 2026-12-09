@@ -5,6 +5,8 @@ export const Icons = Object.fromEntries(Object.entries({
     money: "money.png", slave: "slave.png", power: "power.png", stress: "stress.png",
     cog: "cog.png", crate: "crate.png", feeding: "feeding.png", dog: "dog.png",
     servant: "servant.png", market: "market.png", logo: "logo.png",
+    arrow_down: "arrow_down.png", arrow_up: "arrow_up.png",
+    double_arrow_down: "double_arrow_down.png", double_arrow_up: "double_arrow_up.png",
     escape: "escape.png", steal: "steal.png", torture: "torture.png", dumbell: "dumbell.png",
     cotton: "products/cotton.png", corn: "products/corn.png", coffee: "products/coffee.png",
     tobacco: "products/tobacco.png", sugarcane: "products/sugarcane.png",

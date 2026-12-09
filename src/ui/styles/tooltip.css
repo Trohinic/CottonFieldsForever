@@ -81,4 +81,5 @@
     user-select: text;
 }
 .inline-icon, .game-tooltip .inline-icon { display: inline-block; width: 18px; height: 18px; object-fit: contain; vertical-align: -3px; image-rendering: pixelated; }
+.icon-group, .game-tooltip .icon-group { display: inline-flex; align-items: center; gap: 2px; vertical-align: -3px; flex-shrink: 0; }
 [data-tooltip]:focus-visible { outline: 2px solid #174bab; outline-offset: 3px; }

@@ -29,7 +29,7 @@ export const Decisions = [
 
 /** Примеры временного и бессрочного статусов. @type {Object[]} */
 export const Statuses = [
-    { id: "sts_drought", name: "Засуха", icon: "cotton", duration: "3 мес.", description: "Снижает <efficiency;эффективность> хлопковых полей в течение срока действия.\nОсталось: 3 месяца." },
+    { id: "sts_drought", name: "Засуха", icons: ["cotton", "arrow_down"], duration: "3 мес.", description: "Снижает <efficiency;эффективность> хлопковых полей в течение срока действия.\nОсталось: 3 месяца." },
     { id: "sts_order", name: "Установленный порядок", icon: "servant", duration: "∞", description: "Пример бессрочного статуса для просмотра интерфейса. Действует до удаления игровым эффектом." }
 ]
 

@@ -46,3 +46,17 @@ export function createIcon(name) {
     image.draggable = false
     return image
 }
+
+/**
+ * Объединяет несколько иконок в компактную группу, сохраняя порядок из данных.
+ * @param {string|string[]} names Одна иконка или список имён из словаря.
+ * @returns {HTMLSpanElement} Группа иконок.
+ */
+export function createIconGroup(names = []) {
+    const group = document.createElement("span")
+    group.className = "icon-group"
+    for (const name of Array.isArray(names) ? names : [names]) {
+        group.append(createIcon(name))
+    }
+    return group
+}

@@ -1,6 +1,6 @@
 /** Заполняет скетч примерами; назначения локальные, игровой GameState не изменяется. */
 import { Jobs, Buildings, Decisions, Statuses, DemoEvent } from "./data.js"
-import { createIcon, createRichText } from "../src/ui/rich_text.js"
+import { createIcon, createIconGroup, createRichText } from "../src/ui/rich_text.js"
 import { initializeTooltips } from "../src/ui/tooltips.js"
 
 const TOTAL_SLAVES = 10
@@ -98,7 +98,7 @@ for (const status of Statuses) {
     const button = element("button", "status")
     button.type = "button"
     button.setAttribute("aria-label", `${status.name}, ${status.duration}`)
-    button.append(createIcon(status.icon), element("span", "", status.duration))
+    button.append(createIconGroup(status.icons ?? status.icon), element("span", "", status.duration))
     attachTip(button, status)
     document.querySelector("#Statuses").append(button)
 }
