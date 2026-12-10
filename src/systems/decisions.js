@@ -35,9 +35,8 @@ export function addDecision(state, decision) {}
 export function removeDecisions(state, tag) {}
 
 /**
- * Уменьшает исходные cooldown не ниже нуля и сбрасывает used_this_turn; новые таймеры месяца не тикают.
+ * Уменьшает текущие cooldown не ниже нуля и сбрасывает used_this_turn.
  * @param {GameStateData} state Состояние.
- * @param {Object} turn_scope Снимок таймеров начала месяца.
  * @returns {void}
  */
-export function updateDecisionTimers(state, turn_scope) {}
+export function updateDecisionTimers(state) {}

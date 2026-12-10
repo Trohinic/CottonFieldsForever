@@ -41,20 +41,18 @@ export function addJob(state, job) {}
 export function removeJobs(state, tag) {}
 
 /**
- * Обрабатывает месячные эффекты и производство исходных работ; нулевые и удалённые работы пропускает.
+ * Обрабатывает месячные эффекты и производство текущих работ; нулевые и удалённые работы пропускает.
  * @param {GameStateData} state Состояние.
- * @param {Object} turn_scope Снимок начала месяца.
  * @returns {void}
  */
-export function processJobs(state, turn_scope) {}
+export function processJobs(state) {}
 
 /**
  * Применяет on_complete_effects достигших цели работ и удаляет их, освобождая рабов.
  * @param {GameStateData} state Состояние.
- * @param {Object} turn_scope Работы этого месячного расчёта.
  * @returns {void}
  */
-export function completeJobs(state, turn_scope) {}
+export function completeJobs(state) {}
 
 /**
  * Вычисляет вместимость; общая работа получает места от всех зданий через modf_jobCapacity.

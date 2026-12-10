@@ -23,7 +23,6 @@ export const Registry = {
  * @property {Object} [status] Текущий статус.
  * @property {Object} [event] Текущее событие.
  * @property {Object} [option] Текущий вариант ответа.
- * @property {Object} [turn_scope] Снимок источников месячного расчёта; отсутствует на ходу игрока.
  */
 
 /**

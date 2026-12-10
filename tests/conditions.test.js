@@ -131,7 +131,7 @@ test("ошибки и отсутствие изменений состояния
 		{ type: "cond_moneyBelow", amount: NaN }, { type: "cond_yearIs", year: 1800.5 },
 		{ type: "cond_any" }, { type: "cond_not", condition: [] }, { type: "cond_monthIs", month: "january" },
 		{ type: "cond_dataIs", key: "x" }]) assert.throws(() => checkCondition(state, condition))
-	const context = { source: { id: "test_source" }, turn_scope: { turn: 0 } }
+	const context = { source: { id: "test_source" } }
 	assert.throws(() => checkCondition(state, { type: "cond_moneyAtLeast", amount: null }, context), /test_source/)
 	const before = structuredClone({ state, context })
 	Object.freeze(state)

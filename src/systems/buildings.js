@@ -64,15 +64,14 @@ export function removeBuildings(state, tag) {}
 export function syncBuildingJobs(state) {}
 
 /**
- * Применяет on_turn_effects исходных зданий с учётом их количества, без тика новых зданий.
+ * Применяет on_turn_effects текущих зданий с учётом их количества.
  * @param {GameStateData} state Состояние.
- * @param {Object} turn_scope Снимок источников месяца.
  * @returns {void}
  */
-export function processBuildings(state, turn_scope) {}
+export function processBuildings(state) {}
 
 /**
- * Готовит upkeep_effects исходных зданий с учётом amount и modf_buildingUpkeep, не меняя определения.
+ * Готовит upkeep_effects текущих зданий с учётом amount и modf_buildingUpkeep, не меняя определения.
  * Для add масштабирует amount, для multiply — отклонение от единицы, для randomChance — только шанс.
  * @param {GameStateData} state Состояние.
  * @param {EntityContext} [context] Контекст месяца.

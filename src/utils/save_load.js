@@ -7,7 +7,7 @@
 /** @typedef {import("../core/game_state.js").GameStateData} GameStateData */
 
 /**
- * Сериализует {version, state}; не включает определения defined-контента, DOM и снимок расчёта.
+ * Сериализует {version, state}; не включает определения defined-контента, DOM и вычисляемые коэффициенты.
  * @param {GameStateData} state Состояние между законченными действиями; resolving сохранять нельзя.
  * @returns {string} JSON сохранения.
  */

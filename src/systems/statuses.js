@@ -1,6 +1,6 @@
 /**
  * Жизненный цикл defined/dynamic статусов. Повторный ID заменяет статус и его срок.
- * Статус сначала виден игроку, затем действует на следующий месячный расчёт и лишь после него истекает.
+ * Модификаторы действуют сразу; месячные эффекты и сроки используют текущее состояние своей фазы.
  */
 
 /** @typedef {import("../core/game_state.js").GameStateData} GameStateData */
@@ -22,18 +22,16 @@ export function addStatus(state, status) {}
 export function removeStatuses(state, tag) {}
 
 /**
- * Применяет on_turn_effects исходных статусов до уменьшения срока; новые и заменённые в расчёте статусы ждут следующего месяца.
+ * Применяет on_turn_effects текущих действующих статусов до уменьшения срока.
  * @param {GameStateData} state Состояние.
- * @param {Object} turn_scope Исходные статусы месяца.
  * @returns {void}
  */
-export function processStatuses(state, turn_scope) {}
+export function processStatuses(state) {}
 
 /**
- * После месячных эффектов уменьшает turns_left только у исходных, не заменённых объектов; -1 не меняет.
+ * После месячных эффектов уменьшает положительные turns_left текущих статусов; -1 не меняет.
  * Затем для всех статусов с turns_left = 0 выполняет on_expire_effects и удаление.
  * @param {GameStateData} state Состояние.
- * @param {Object} turn_scope Снимок со ссылками на исходные объекты статусов; замены определяются сравнением ссылок.
  * @returns {void}
  */
-export function expireStatuses(state, turn_scope) {}
+export function expireStatuses(state) {}

@@ -9,10 +9,9 @@
 /**
  * Отбирает события по условиям, cooldown и max_uses, делает один бросок 30% и взвешенный выбор; при отсутствии положительных весов ничего не добавляет.
  * @param {GameStateData} state Состояние и генератор случайности.
- * @param {Object} turn_scope Контекст месячного расчёта.
  * @returns {void}
  */
-export function generateRandomEvent(state, turn_scope) {}
+export function generateRandomEvent(state) {}
 
 /**
  * Добавляет запись {event_id} либо {event} в конец очереди; динамический event сохраняет определение целиком.
