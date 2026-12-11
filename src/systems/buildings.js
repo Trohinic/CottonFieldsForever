@@ -40,23 +40,6 @@ export function startConstruction(state, building_id) {}
 export function cancelConstruction(state, job_id) {}
 
 /**
- * Увеличивает amount одного экземпляра здания, синхронизирует общие работы и применяет on_build_effects.
- * @param {GameStateData} state Состояние.
- * @param {string} building_id ID определения.
- * @param {number} amount Положительное целое количество.
- * @returns {void}
- */
-export function addBuilding(state, building_id, amount) {}
-
-/**
- * Удаляет все здания по тегу, синхронизирует работы и освобождает лишние назначения; жильё не ограничивает slaves.
- * @param {GameStateData} state Состояние.
- * @param {string} tag Один тег либо all.
- * @returns {void}
- */
-export function removeBuildings(state, tag) {}
-
-/**
  * Обеспечивает по одной постоянной работе на ID, пока есть её здания-источники.
  * @param {GameStateData} state Состояние после изменения зданий.
  * @returns {void}
@@ -78,3 +61,26 @@ export function processBuildings(state) {}
  * @returns {Object[]} Общий список подготовленных эффектов содержания, без применения и раннего округления.
  */
 export function getBuildingUpkeepEffects(state, context) {}
+
+/**
+ * Добавляет готовые здания, синхронизирует работы и восстанавливает назначения.
+ * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
+ * @param {string} building_id ID defined-здания.
+ * @param {number} amount Количество экземпляров.
+ * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
+ * @returns {void}
+ */
+export function addBuilding(state, building_id, amount, context) {
+	throw new Error("addBuilding: операция ещё не реализована")
+}
+
+/**
+ * Удаляет здания по тегу без возврата денег, синхронизирует работы и назначения.
+ * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
+ * @param {string} tag Тег либо all.
+ * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
+ * @returns {void}
+ */
+export function removeBuildings(state, tag, context) {
+	throw new Error("removeBuildings: операция ещё не реализована")
+}

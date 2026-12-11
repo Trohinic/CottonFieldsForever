@@ -6,22 +6,6 @@
 /** @typedef {import("../core/game_state.js").GameStateData} GameStateData */
 
 /**
- * Добавляет статус или заменяет его новым объектом с тем же ID и новым turns_left.
- * @param {GameStateData} state Состояние.
- * @param {Object} status Ссылка {id} либо полное определение.
- * @returns {void}
- */
-export function addStatus(state, status) {}
-
-/**
- * Удаляет все статусы по тегу без on_expire_effects; те выполняются только при естественном истечении.
- * @param {GameStateData} state Состояние.
- * @param {string} tag Один тег либо all.
- * @returns {void}
- */
-export function removeStatuses(state, tag) {}
-
-/**
  * Применяет on_turn_effects текущих действующих статусов до уменьшения срока.
  * @param {GameStateData} state Состояние.
  * @returns {void}
@@ -35,3 +19,38 @@ export function processStatuses(state) {}
  * @returns {void}
  */
 export function expireStatuses(state) {}
+
+/**
+ * Добавляет или заменяет статус; переданный срок переопределяет срок определения.
+ * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
+ * @param {Object} status Ссылка {id} либо полное определение.
+ * @param {number|undefined} turns Переопределённый срок, -1 — бессрочно.
+ * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
+ * @returns {void}
+ */
+export function addStatus(state, status, turns, context) {
+	throw new Error("addStatus: операция ещё не реализована")
+}
+
+/**
+ * Удаляет статусы по тегу без эффектов истечения и восстанавливает назначения.
+ * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
+ * @param {string} tag Тег либо all.
+ * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
+ * @returns {void}
+ */
+export function removeStatuses(state, tag, context) {
+	throw new Error("removeStatuses: операция ещё не реализована")
+}
+
+/**
+ * Устанавливает срок статусов по тегу и восстанавливает назначения.
+ * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
+ * @param {string} tag Тег либо all.
+ * @param {number} turns_left Срок, -1 — бессрочно.
+ * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
+ * @returns {void}
+ */
+export function setStatusDuration(state, tag, turns_left, context) {
+	throw new Error("setStatusDuration: операция ещё не реализована")
+}

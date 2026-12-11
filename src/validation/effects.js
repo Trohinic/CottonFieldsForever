@@ -1,0 +1,170 @@
+/** Минимальная проверка контрактов эффектов и всех вложенных ветвей до исполнения. */
+
+import { getDefinition } from "../core/registry.js"
+import { isJsonValue } from "../utils/json.js"
+
+/** Обязательные поля известных типов; ссылки и вложенные списки проверяются отдельно. */
+const EffectFields = {
+	effct_changeMoney: { mode: "mode", amount: "number" },
+	effct_changeStress: { mode: "mode", amount: "number" },
+	effct_changeGrace: { mode: "mode", amount: "number" },
+	effct_changeSlaves: { mode: "mode", amount: "number" },
+	effct_changeJobProgress: { tag: "string", mode: "mode", amount: "number" },
+	effct_addBuilding: { id: "string", amount: "integer" },
+	effct_addJob: {},
+	effct_addStatus: {},
+	effct_addDecision: { decision: "object" },
+	effct_addEventToQueue: {},
+	effct_setStatusDuration: { tag: "string", turns_left: "integer" },
+	effct_setDecisionCooldown: { tag: "string", cooldown: "integer" },
+	effct_removeBuilding: { tag: "string" },
+	effct_removeJob: { tag: "string" },
+	effct_removeStatus: { tag: "string" },
+	effct_removeDecision: { tag: "string" },
+	effct_setFlag: { flag: "string", value: "boolean" },
+	effct_setData: { key: "string", value: "json" },
+	effct_randomChance: {
+		chance: "number",
+		success: "array",
+		failure: "array",
+	},
+	effct_randomList: { options: "array" },
+}
+
+/**
+ * Проверяет значение поля без преобразования типов.
+ * @param {*} value Значение.
+ * @param {string} expected_type Ожидаемый тип.
+ * @returns {boolean} Корректность.
+ */
+function matchesType(value, expected_type) {
+	if (expected_type === "number")
+		return typeof value === "number" && Number.isFinite(value)
+	if (expected_type === "integer") return Number.isSafeInteger(value)
+	if (expected_type === "mode") return value === "add" || value === "multiply"
+	if (expected_type === "array") return Array.isArray(value)
+	if (expected_type === "object")
+		return (
+			value !== null && typeof value === "object" && !Array.isArray(value)
+		)
+	if (expected_type === "json") return isJsonValue(value)
+	return typeof value === expected_type
+}
+
+/**
+ * Проверяет минимальную форму dynamic-определения; полные схемы принадлежат системам.
+ * @param {Object} definition Определение сущности.
+ * @returns {void}
+ */
+function validateDynamic(definition) {
+	if (
+		!matchesType(definition, "object") ||
+		typeof definition.id !== "string" ||
+		!Array.isArray(definition.tags) ||
+		!definition.tags.every((tag) => typeof tag === "string") ||
+		!isJsonValue(definition)
+	) {
+		throw new Error("Ожидалось JSON-определение сущности с id и tags")
+	}
+}
+
+/**
+ * Проверяет выбор между defined-ID и dynamic-определением.
+ * @param {Object} effect Эффект.
+ * @param {string} field Поле dynamic-определения.
+ * @param {string} kind Вид каталога.
+ * @returns {void}
+ */
+function validateReference(effect, field, kind) {
+	if (Object.hasOwn(effect, "id") === Object.hasOwn(effect, field))
+		throw new Error(`Необходимо ровно одно из id и ${field}`)
+	if (Object.hasOwn(effect, "id")) getDefinition(kind, effect.id)
+	else validateDynamic(effect[field])
+}
+
+/**
+ * Проверяет один эффект, рекурсивно обходя также невыбранные ветви.
+ * Игровые ограничения текущего состояния проверяет операция при исполнении.
+ * @param {Object} effect Эффект.
+ * @returns {void}
+ */
+export function validateEffect(effect) {
+	try {
+		if (!matchesType(effect, "object"))
+			throw new Error("Ожидался объект эффекта")
+		if (
+			typeof effect.type !== "string" ||
+			!Object.hasOwn(EffectFields, effect.type)
+		)
+			throw new Error("Неизвестный тип эффекта")
+		for (const [field, expected_type] of Object.entries(
+			EffectFields[effect.type],
+		)) {
+			if (
+				!Object.hasOwn(effect, field) ||
+				!matchesType(effect[field], expected_type)
+			)
+				throw new Error(
+					`Некорректное поле ${field}, ожидалось ${expected_type}`,
+				)
+		}
+		if (effect.type === "effct_addBuilding") {
+			getDefinition("building", effect.id)
+			if (effect.amount < 0)
+				throw new Error("amount не может быть отрицательным")
+		}
+		if (effect.type === "effct_addJob") {
+			validateReference(effect, "job", "job")
+			if (effect.job !== undefined && effect.job.mode !== "temporary")
+				throw new Error("Dynamic-работа должна иметь mode temporary")
+		}
+		if (effect.type === "effct_addStatus") {
+			validateReference(effect, "status", "active_status")
+			if (
+				Object.hasOwn(effect, "turns") &&
+				(!Number.isSafeInteger(effect.turns) || effect.turns < -1)
+			)
+				throw new Error("Некорректный срок turns")
+		}
+		if (effect.type === "effct_addDecision")
+			validateDynamic(effect.decision)
+		if (effect.type === "effct_addEventToQueue")
+			validateReference(effect, "event", "event")
+		if (effect.type === "effct_setStatusDuration" && effect.turns_left < -1)
+			throw new Error("turns_left должен быть не меньше -1")
+		if (effect.type === "effct_setDecisionCooldown" && effect.cooldown < 0)
+			throw new Error("cooldown не может быть отрицательным")
+		if (effect.type === "effct_randomChance") {
+			if (effect.chance < 0 || effect.chance > 100)
+				throw new Error("chance должен быть от 0 до 100")
+			validateEffectList(effect.success)
+			validateEffectList(effect.failure)
+		}
+		if (effect.type === "effct_randomList") {
+			for (const option of effect.options) {
+				if (
+					!matchesType(option, "object") ||
+					!matchesType(option.weight, "number")
+				)
+					throw new Error(
+						"Ожидалась ветвь с конечным числовым weight",
+					)
+				validateEffectList(option.effects)
+			}
+		}
+	} catch (error) {
+		throw new Error(`${effect?.type ?? "effect"}: ${error.message}`, {
+			cause: error,
+		})
+	}
+}
+
+/**
+ * Проверяет весь список до первого исполнения.
+ * @param {Object[]} effects Список эффектов.
+ * @returns {void}
+ */
+export function validateEffectList(effects) {
+	if (!Array.isArray(effects)) throw new Error("Ожидался массив эффектов")
+	for (const effect of effects) validateEffect(effect)
+}

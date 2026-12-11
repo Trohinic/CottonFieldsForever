@@ -17,30 +17,6 @@
 export function assignSlaves(state, job_id, amount) {}
 
 /**
- * Освобождает превышение вместимости, затем снимает избыток суммарных назначений с конца списка.
- * @param {GameStateData} state Состояние после изменения рабов, зданий или модификаторов.
- * @returns {void}
- */
-export function reconcileAssignments(state) {}
-
-/**
- * Добавляет defined-ссылку или dynamic-работу с ID автора; постоянная работа с тем же ID повторно не создаётся.
- * Совпадение ID новой временной работы с активной работой — ошибка.
- * @param {GameStateData} state Состояние.
- * @param {Object} job Ссылка {id} или полное определение.
- * @returns {void}
- */
-export function addJob(state, job) {}
-
-/**
- * Удаляет все подходящие работы и освобождает назначения; отмена стройки с возвратом денег — отдельная операция buildings.
- * @param {GameStateData} state Состояние.
- * @param {string} tag Один тег либо all.
- * @returns {void}
- */
-export function removeJobs(state, tag) {}
-
-/**
  * Обрабатывает месячные эффекты и производство текущих работ; нулевые и удалённые работы пропускает.
  * @param {GameStateData} state Состояние.
  * @returns {void}
@@ -82,3 +58,48 @@ export function calculateJobProduction(state, job, context) {}
  * @returns {Object} Подготовленный эффект без изменения определения.
  */
 export function scaleJobEffect(state, job, effect, context) {}
+
+/**
+ * Добавляет defined-ссылку либо dynamic-работу; повторный активный ID — ошибка.
+ * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
+ * @param {Object} job Ссылка {id} либо полное определение.
+ * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
+ * @returns {void}
+ */
+export function addJob(state, job, context) {
+	throw new Error("addJob: операция ещё не реализована")
+}
+
+/**
+ * Удаляет работы по тегу и освобождает назначения без возврата денег.
+ * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
+ * @param {string} tag Тег либо all.
+ * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
+ * @returns {void}
+ */
+export function removeJobs(state, tag, context) {
+	throw new Error("removeJobs: операция ещё не реализована")
+}
+
+/**
+ * Меняет прогресс временных работ по порядку jobs, округляет и ограничивает; немедленно завершает достигшие цели работы с их эффектами.
+ * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
+ * @param {string} tag Тег либо all.
+ * @param {string} mode add либо multiply.
+ * @param {number} amount Прибавка либо множитель.
+ * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
+ * @returns {void}
+ */
+export function changeJobProgress(state, tag, mode, amount, context) {
+	throw new Error("changeJobProgress: операция ещё не реализована")
+}
+
+/**
+ * Восстанавливает вместимость работ и снимает общий недостаток рабочих с конца jobs.
+ * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
+ * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
+ * @returns {void}
+ */
+export function reconcileAssignments(state, context) {
+	throw new Error("reconcileAssignments: операция ещё не реализована")
+}

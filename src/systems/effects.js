@@ -1,51 +1,153 @@
-/**
- * Мгновенные изменения GameState и случайные обёртки. Для каждого числового показателя
- * в списке сначала суммируются add, затем применяются multiply; порядок этих записей не влияет на результат.
- * Не масштабирует эффекты работ повторно. Зависимости для операций над сущностями передаёт core/game,
- * поэтому этот модуль не импортирует системы, которые сами применяют эффекты.
- */
+/** Последовательное выполнение заранее проверенных эффектов без масштабирования и отката. */
+
+import { GameRules } from "../core/constants.js"
+import { validateEffectList } from "../validation/effects.js"
+import { rollChance, chooseWeighted } from "../utils/random.js"
+import { addBuilding, removeBuildings } from "./buildings.js"
+import { addJob, removeJobs, changeJobProgress, reconcileAssignments } from "./jobs.js"
+import { addStatus, removeStatuses, setStatusDuration } from "./statuses.js"
+import { addDecision, removeDecisions, setDecisionCooldown } from "./decisions.js"
+import { enqueueEvent } from "./events.js"
 
 /** @typedef {import("../core/game_state.js").GameStateData} GameStateData */
 /** @typedef {import("../core/registry.js").EntityContext} EntityContext */
 
-/** Будущая таблица type → обработчик(state, effect, context); пустая до связывания в initializeGame. */
-export const EffectHandlers = {}
+/**
+ * Выполняет одну числовую операцию с округлением вниз и проверкой переполнения.
+ * @param {number} current_value Текущее значение.
+ * @param {Object} effect Числовой эффект.
+ * @returns {number} Целый результат до ограничения диапазоном показателя.
+ */
+function changeNumber(current_value, effect) {
+	const result = effect.mode === "add"
+		? current_value + effect.amount
+		: current_value * effect.amount
+	if (!Number.isFinite(result)) throw new Error("Числовая операция дала бесконечный результат")
+	return Math.floor(result)
+}
 
 /**
- * Подключает обработчики всех типов без циклических импортов; тела обработчиков будут добавлены позже.
- * @param {Object<string, Function>} handlers Таблица операций над ресурсами и сущностями.
+ * Готовые обработчики всех 20 типов: (state, effect, context) → void.
+ * Операции сущностей пока представлены интерфейсами, выбрасывающими ошибку.
+ * @type {Object<string, function(GameStateData, Object, EntityContext=): void>}
+ */
+export const EffectHandlers = {
+	effct_changeMoney(state, effect) {
+		state.money = changeNumber(state.money, effect)
+	},
+	effct_changeStress(state, effect) {
+		state.stress = Math.min(GameRules.MAX_STRESS, Math.max(GameRules.MIN_STRESS, changeNumber(state.stress, effect)))
+	},
+	effct_changeGrace(state, effect) {
+		state.grace = Math.min(GameRules.MAX_GRACE, Math.max(GameRules.MIN_GRACE, changeNumber(state.grace, effect)))
+	},
+	effct_changeSlaves(state, effect, context) {
+		state.slaves = Math.max(0, changeNumber(state.slaves, effect))
+		reconcileAssignments(state, context)
+	},
+	effct_changeJobProgress(state, effect, context) {
+		changeJobProgress(state, effect.tag, effect.mode, effect.amount, context)
+	},
+	effct_addBuilding(state, effect, context) {
+		addBuilding(state, effect.id, effect.amount, context)
+	},
+	effct_addJob(state, effect, context) {
+		addJob(state, effect.job ?? { id: effect.id }, context)
+	},
+	effct_addStatus(state, effect, context) {
+		addStatus(state, effect.status ?? { id: effect.id }, effect.turns, context)
+	},
+	effct_addDecision(state, effect, context) {
+		addDecision(state, effect.decision, context)
+	},
+	effct_addEventToQueue(state, effect, context) {
+		enqueueEvent(state, effect.event === undefined ? { event_id: effect.id } : { event: effect.event }, context)
+	},
+	effct_setStatusDuration(state, effect, context) {
+		setStatusDuration(state, effect.tag, effect.turns_left, context)
+	},
+	effct_setDecisionCooldown(state, effect, context) {
+		setDecisionCooldown(state, effect.tag, effect.cooldown, context)
+	},
+	effct_removeBuilding(state, effect, context) {
+		removeBuildings(state, effect.tag, context)
+	},
+	effct_removeJob(state, effect, context) {
+		removeJobs(state, effect.tag, context)
+	},
+	effct_removeStatus(state, effect, context) {
+		removeStatuses(state, effect.tag, context)
+	},
+	effct_removeDecision(state, effect, context) {
+		removeDecisions(state, effect.tag, context)
+	},
+	effct_setFlag(state, effect) {
+		if (effect.value) {
+			if (!state.flags.includes(effect.flag)) state.flags.push(effect.flag)
+		} else {
+			state.flags = state.flags.filter((flag) => flag !== effect.flag)
+		}
+	},
+	effct_setData(state, effect) {
+		Object.defineProperty(state.data, effect.key, {
+			value: structuredClone(effect.value),
+			writable: true,
+			enumerable: true,
+			configurable: true,
+		})
+	},
+	effct_randomChance(state, effect, context) {
+		const branch = rollChance(state.random_state, effect.chance) ? effect.success : effect.failure
+		executeEffects(state, branch, context)
+	},
+	effct_randomList(state, effect, context) {
+		const selected = chooseWeighted(state.random_state, effect.options)
+		if (selected !== null) executeEffects(state, selected.effects, context)
+	},
+}
+
+/**
+ * Исполняет проверенный список, включая вложенные ветви на месте обёртки.
+ * @param {GameStateData} state Изменяемое состояние.
+ * @param {Object[]} effects Проверенные эффекты.
+ * @param {EntityContext} [context] Источник эффектов.
  * @returns {void}
  */
-export function configureEffectHandlers(handlers) {}
+function executeEffects(state, effects, context) {
+	for (const effect of effects) {
+		try {
+			EffectHandlers[effect.type](state, effect, context)
+		} catch (error) {
+			throw new Error(`${effect.type}: ${error.message}`, { cause: error })
+		}
+	}
+}
 
 /**
- * Группирует числовые эффекты по конкретным показателям после разрешения тегов:
- * (исходное значение + сумма add) × произведение multiply. Округляет и ограничивает только итог.
- * Затем выполняет операции без mode в исходном порядке; вложенные списки образуют отдельные группы.
- * Восстановление допустимых назначений выполняет система продвижения хода.
+ * Проверяет весь список и все ветви до первого изменения, затем исполняет по порядку.
+ * Ошибки исполнения не откатывают уже выполненные изменения.
  * @param {GameStateData} state Изменяемое состояние.
  * @param {Object[]} effects Список эффектов.
  * @param {EntityContext} [context] Источник и текущие сущности.
  * @returns {void}
  */
-export function applyEffects(state, effects, context) {}
+export function applyEffects(state, effects, context) {
+	try {
+		validateEffectList(effects)
+		executeEffects(state, effects, context)
+	} catch (error) {
+		const source_id = context?.source?.id
+		throw new Error(`${source_id ? `Источник ${source_id}: ` : ""}${error.message}`, { cause: error })
+	}
+}
 
 /**
- * Выполняет один эффект; числовой передаёт в applyEffects как список из одного элемента.
- * Случайная обёртка выбирает ветвь через state.random_state и передаёт выбранный список в applyEffects.
- * Неизвестный type — ошибка.
+ * Проверяет и исполняет один эффект с теми же правилами, что и список.
  * @param {GameStateData} state Изменяемое состояние.
- * @param {Object} effect Эффект с полем type.
- * @param {EntityContext} [context] Контекст применения.
+ * @param {Object} effect Эффект.
+ * @param {EntityContext} [context] Источник и текущие сущности.
  * @returns {void}
  */
-export function applyEffect(state, effect, context) {}
-
-/**
- * Вычисляет (current_value + сумма add) × произведение multiply по одной группе показателя.
- * Округляет только конечный результат вниз; границы задаёт обработчик показателя после расчёта.
- * @param {number} current_value Исходное значение.
- * @param {Object[]} effects Числовые эффекты add/multiply, относящиеся к одному конкретному показателю.
- * @returns {number} Целый результат.
- */
-export function calculateChangedValue(current_value, effects) {}
+export function applyEffect(state, effect, context) {
+	applyEffects(state, [effect], context)
+}

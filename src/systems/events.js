@@ -14,14 +14,6 @@
 export function generateRandomEvent(state) {}
 
 /**
- * Добавляет запись {event_id} либо {event} в конец очереди; динамический event сохраняет определение целиком.
- * @param {GameStateData} state Состояние.
- * @param {Object} event Ссылка {id} либо полное определение.
- * @returns {void}
- */
-export function enqueueEvent(state, event) {}
-
-/**
  * Возвращает первое событие и видимые варианты с name, description и доступностью;
  * отсутствие безусловного ответа — ошибка контента.
  * @param {GameStateData} state Состояние для чтения.
@@ -60,3 +52,14 @@ export function calculateEventWeight(state, event) {}
  * @returns {number} Коэффициент сложности; формула будет задана автором.
  */
 export function calculateDifficulty(turn) {}
+
+/**
+ * Добавляет событие в очередь, минуя ограничения случайного отбора.
+ * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
+ * @param {Object} event Запись {event_id} либо {event}.
+ * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
+ * @returns {void}
+ */
+export function enqueueEvent(state, event, context) {
+	throw new Error("enqueueEvent: операция ещё не реализована")
+}
