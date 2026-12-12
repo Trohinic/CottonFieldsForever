@@ -77,10 +77,20 @@ test("sketch assets, assignments, rich text and nested tooltip lifecycle", { tim
         await command("Emulation.setDeviceMetricsOverride", { width: 1280, height: 1000, deviceScaleFactor: 1, mobile: false })
         await command("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/sketch/index.html` })
         for (let attempt = 0; attempt < 60; attempt++) {
-            if (await evaluate('document.querySelectorAll(".work-assigment").length === 4 && [...document.images].every(image => image.complete)')) break
+            if (await evaluate('document.querySelectorAll(".work-assigment").length === 8 && [...document.images].every(image => image.complete)')) break
             await delay(100)
         }
-        assert.equal(await evaluate('document.querySelectorAll(".work-assigment").length'), 4)
+        assert.equal(await evaluate('document.querySelectorAll(".work-assigment").length'), 8)
+        assert.deepEqual(await evaluate(`(async () => {
+            const { Jobs } = await import('../src/content/jobs.js')
+            return {
+                displayed: [...document.querySelectorAll('#Permanent-Work .name')].map(node => node.textContent),
+                expected: Object.values(Jobs).map(job => job.name)
+            }
+        })()`), {
+            displayed: ["Хлопковые поля", "Кофейные поля", "Табачные поля", "Арбузные поля", "Конюшни", "Кузня", "Надсмотрщики"],
+            expected: ["Хлопковые поля", "Кофейные поля", "Табачные поля", "Арбузные поля", "Конюшни", "Кузня", "Надсмотрщики"]
+        })
         assert.equal(await evaluate('document.querySelectorAll("header [data-free-count], .window-head [data-free-count]").length'), 0)
         assert.equal(await evaluate('document.querySelectorAll(".decision button .decision-details").length'), 3)
         assert.equal(await evaluate('[...document.images].every(image => image.naturalWidth > 0)'), true)
@@ -90,10 +100,20 @@ test("sketch assets, assignments, rich text and nested tooltip lifecycle", { tim
         assert.deepEqual(await evaluate(`(async () => { const {createRichText} = await import('../src/ui/rich_text.js'); const box = document.createElement('div'); box.append(createRichText('<stress> <stress;напряжение> @money <unknown> @unknown <img src=x onerror=alert(1)>')); return { links: [...box.querySelectorAll('button')].map(x=>x.textContent), icons: box.querySelectorAll('img').length, literal: box.textContent.includes('<img src=x onerror=alert(1)>') }; })()`), { links: ["Стресс", "напряжение"], icons: 1, literal: true })
         await hover('h1[data-tooltip="ui:work"]')
         assert.equal(await count(), 1)
+        assert.equal(await evaluate(`(() => {
+            const anchor = document.querySelector('h1[data-tooltip="ui:work"]').getBoundingClientRect()
+            const panel = document.querySelector('.game-tooltip').getBoundingClientRect()
+            return anchor.left + anchor.width / 2 < innerWidth / 2 && panel.left > anchor.right
+        })()`), true)
         assert.equal(await evaluate('document.querySelector(".game-tooltip").classList.contains("is-pinned")'), false)
         await command("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 })
         assert.equal(await count(), 0)
         await hover('[data-tooltip="ui:power"]')
+        assert.equal(await evaluate(`(() => {
+            const anchor = document.querySelector('[data-tooltip="ui:power"]').getBoundingClientRect()
+            const panel = document.querySelector('.game-tooltip').getBoundingClientRect()
+            return anchor.left + anchor.width / 2 >= innerWidth / 2 && panel.right < anchor.left
+        })()`), true)
         await delay(1100)
         assert.equal(await evaluate('document.querySelector(".game-tooltip").classList.contains("is-pinned")'), true)
         assert.equal(await evaluate('document.querySelector(".game-tooltip .tooltip-pin-progress") !== null'), true)

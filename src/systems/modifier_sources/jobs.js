@@ -11,6 +11,6 @@ import { createModifierSources } from "./common.js"
 export function getJobModifierSources(state) {
 	return state.jobs.flatMap((job) => {
 		const definition = resolveEntity("job", job)
-		return createModifierSources(definition.per_slave_modifiers, "job", job.id, job.assigned_slaves)
+		return createModifierSources(definition.per_slave_modifiers ?? [], "job", job.id, job.assigned_slaves)
 	})
 }

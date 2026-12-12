@@ -2,6 +2,7 @@
 
 import { getDefinition } from "../core/registry.js"
 import { isJsonValue } from "../utils/json.js"
+import { validateJobAddition, validateJobAssignment } from "./jobs.js"
 
 /** Обязательные поля известных типов; ссылки и вложенные списки проверяются отдельно. */
 const EffectFields = {
@@ -12,6 +13,7 @@ const EffectFields = {
 	effct_changeJobProgress: { tag: "string", mode: "mode", amount: "number" },
 	effct_addBuilding: { id: "string", amount: "integer" },
 	effct_addJob: {},
+	effct_assignFreeSlaves: { amount: "integer" },
 	effct_addStatus: {},
 	effct_addDecision: { decision: "object" },
 	effct_addEventToQueue: {},
@@ -115,9 +117,9 @@ export function validateEffect(effect) {
 		}
 		if (effect.type === "effct_addJob") {
 			validateReference(effect, "job", "job")
-			if (effect.job !== undefined && effect.job.mode !== "temporary")
-				throw new Error("Dynamic-работа должна иметь mode temporary")
+			validateJobAddition(effect.job ?? { id: effect.id })
 		}
+		if (effect.type === "effct_assignFreeSlaves") validateJobAssignment(effect, effect.amount)
 		if (effect.type === "effct_addStatus") {
 			validateReference(effect, "status", "active_status")
 			if (

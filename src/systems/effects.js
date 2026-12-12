@@ -4,9 +4,20 @@ import { GameRules } from "../core/constants.js"
 import { validateEffectList } from "../validation/effects.js"
 import { rollChance, chooseWeighted } from "../utils/random.js"
 import { addBuilding, removeBuildings } from "./buildings.js"
-import { addJob, removeJobs, changeJobProgress, reconcileAssignments } from "./jobs.js"
+import {
+	addJob,
+	removeJobs,
+	changeJobProgress,
+	reconcileAssignments,
+	assignFreeSlaves,
+} from "./jobs.js"
+import { calculateModifiedValue } from "./modifiers.js"
 import { addStatus, removeStatuses, setStatusDuration } from "./statuses.js"
-import { addDecision, removeDecisions, setDecisionCooldown } from "./decisions.js"
+import {
+	addDecision,
+	removeDecisions,
+	setDecisionCooldown,
+} from "./decisions.js"
 import { enqueueEvent } from "./events.js"
 
 /** @typedef {import("../core/game_state.js").GameStateData} GameStateData */
@@ -19,34 +30,62 @@ import { enqueueEvent } from "./events.js"
  * @returns {number} Целый результат до ограничения диапазоном показателя.
  */
 function changeNumber(current_value, effect) {
-	const result = effect.mode === "add"
-		? current_value + effect.amount
-		: current_value * effect.amount
-	if (!Number.isFinite(result)) throw new Error("Числовая операция дала бесконечный результат")
+	const result =
+		effect.mode === "add"
+			? current_value + effect.amount
+			: current_value * effect.amount
+	if (!Number.isFinite(result))
+		throw new Error("Числовая операция дала бесконечный результат")
 	return Math.floor(result)
 }
 
 /**
- * Готовые обработчики всех 20 типов: (state, effect, context) → void.
- * Операции сущностей пока представлены интерфейсами, выбрасывающими ошибку.
+ * Готовые обработчики всех 21 типов: (state, effect, context) → void.
+ * Операции зданий, статусов, решений и событий пока представлены интерфейсами.
  * @type {Object<string, function(GameStateData, Object, EntityContext=): void>}
  */
 export const EffectHandlers = {
 	effct_changeMoney(state, effect) {
 		state.money = changeNumber(state.money, effect)
 	},
-	effct_changeStress(state, effect) {
-		state.stress = Math.min(GameRules.MAX_STRESS, Math.max(GameRules.MIN_STRESS, changeNumber(state.stress, effect)))
+	effct_changeStress(state, effect, context) {
+		if (effect.amount === (effect.mode === "add" ? 0 : 1)) return
+		const increasing =
+			effect.mode === "add" ? effect.amount > 0 : effect.amount > 1
+		const modifier_type = increasing
+			? "modf_stressGain"
+			: "modf_stressReduction"
+		const factor = Math.max(
+			GameRules.MIN_STRESS_CHANGE_FACTOR,
+			calculateModifiedValue(context?.read_state ?? state, modifier_type),
+		)
+		const adjusted = { ...effect, amount: effect.amount * factor }
+		state.stress = Math.min(
+			GameRules.MAX_STRESS,
+			Math.max(
+				GameRules.MIN_STRESS,
+				changeNumber(state.stress, adjusted),
+			),
+		)
 	},
 	effct_changeGrace(state, effect) {
-		state.grace = Math.min(GameRules.MAX_GRACE, Math.max(GameRules.MIN_GRACE, changeNumber(state.grace, effect)))
+		state.grace = Math.min(
+			GameRules.MAX_GRACE,
+			Math.max(GameRules.MIN_GRACE, changeNumber(state.grace, effect)),
+		)
 	},
 	effct_changeSlaves(state, effect, context) {
 		state.slaves = Math.max(0, changeNumber(state.slaves, effect))
 		reconcileAssignments(state, context)
 	},
 	effct_changeJobProgress(state, effect, context) {
-		changeJobProgress(state, effect.tag, effect.mode, effect.amount, context)
+		changeJobProgress(
+			state,
+			effect.tag,
+			effect.mode,
+			effect.amount,
+			context,
+		)
 	},
 	effct_addBuilding(state, effect, context) {
 		addBuilding(state, effect.id, effect.amount, context)
@@ -54,14 +93,28 @@ export const EffectHandlers = {
 	effct_addJob(state, effect, context) {
 		addJob(state, effect.job ?? { id: effect.id }, context)
 	},
+	effct_assignFreeSlaves(state, effect) {
+		assignFreeSlaves(state, effect, effect.amount)
+	},
 	effct_addStatus(state, effect, context) {
-		addStatus(state, effect.status ?? { id: effect.id }, effect.turns, context)
+		addStatus(
+			state,
+			effect.status ?? { id: effect.id },
+			effect.turns,
+			context,
+		)
 	},
 	effct_addDecision(state, effect, context) {
 		addDecision(state, effect.decision, context)
 	},
 	effct_addEventToQueue(state, effect, context) {
-		enqueueEvent(state, effect.event === undefined ? { event_id: effect.id } : { event: effect.event }, context)
+		enqueueEvent(
+			state,
+			effect.event === undefined
+				? { event_id: effect.id }
+				: { event: effect.event },
+			context,
+		)
 	},
 	effct_setStatusDuration(state, effect, context) {
 		setStatusDuration(state, effect.tag, effect.turns_left, context)
@@ -83,7 +136,8 @@ export const EffectHandlers = {
 	},
 	effct_setFlag(state, effect) {
 		if (effect.value) {
-			if (!state.flags.includes(effect.flag)) state.flags.push(effect.flag)
+			if (!state.flags.includes(effect.flag))
+				state.flags.push(effect.flag)
 		} else {
 			state.flags = state.flags.filter((flag) => flag !== effect.flag)
 		}
@@ -97,7 +151,9 @@ export const EffectHandlers = {
 		})
 	},
 	effct_randomChance(state, effect, context) {
-		const branch = rollChance(state.random_state, effect.chance) ? effect.success : effect.failure
+		const branch = rollChance(state.random_state, effect.chance)
+			? effect.success
+			: effect.failure
 		executeEffects(state, branch, context)
 	},
 	effct_randomList(state, effect, context) {
@@ -115,10 +171,14 @@ export const EffectHandlers = {
  */
 function executeEffects(state, effects, context) {
 	for (const effect of effects) {
+		if (context?.stop_on_job_removal && !state.jobs.some((job) => job.id === context.job.id))
+			return
 		try {
 			EffectHandlers[effect.type](state, effect, context)
 		} catch (error) {
-			throw new Error(`${effect.type}: ${error.message}`, { cause: error })
+			throw new Error(`${effect.type}: ${error.message}`, {
+				cause: error,
+			})
 		}
 	}
 }
@@ -137,7 +197,10 @@ export function applyEffects(state, effects, context) {
 		executeEffects(state, effects, context)
 	} catch (error) {
 		const source_id = context?.source?.id
-		throw new Error(`${source_id ? `Источник ${source_id}: ` : ""}${error.message}`, { cause: error })
+		throw new Error(
+			`${source_id ? `Источник ${source_id}: ` : ""}${error.message}`,
+			{ cause: error },
+		)
 	}
 }
 

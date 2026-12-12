@@ -23,6 +23,8 @@ export const Registry = {
  * @property {Object} [status] Текущий статус.
  * @property {Object} [event] Текущее событие.
  * @property {Object} [option] Текущий вариант ответа.
+ * @property {Object} [read_state] Снимок для месячных формул; эффекты меняют основное состояние.
+ * @property {boolean} [stop_on_job_removal] Прекратить месячный список и вложенные ветви после удаления job.
  */
 
 /**

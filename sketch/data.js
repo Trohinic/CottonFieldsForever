@@ -1,10 +1,27 @@
 /** Демонстрационный контент по concepts; числа служат для просмотра, не задают баланс игры. */
 
-/** Работы из планируемого контента и пример временной стройки. @type {Object[]} */
+import { Jobs as JobDefinitions } from "../src/content/jobs.js"
+
+/** Иконки, вместимость и локальные назначения для демонстрации каталога. */
+const JobPreviews = {
+    job_cotton_field: { icon: "cotton", assigned_slaves: 4, capacity: 10 },
+    job_coffee_field: { icon: "coffee", assigned_slaves: 1, capacity: 10 },
+    job_tobacco_field: { icon: "tobacco", assigned_slaves: 0, capacity: 5 },
+    job_watermelon_field: { icon: "feeding", assigned_slaves: 0, capacity: 10 },
+    job_stables: { icon: "stables", assigned_slaves: 0, capacity: 1 },
+    job_forge: { icon: "cog", assigned_slaves: 0, capacity: 1 },
+    job_overseer: { icon: "servant", assigned_slaves: 1, capacity: 1 },
+}
+
+/** Все работы каталога с исходными названиями и описаниями, плюс пример временной стройки. @type {Object[]} */
 export const Jobs = [
-    { id: "job_cotton_field", name: "Хлопковые поля", icon: "cotton", description: "Сбор и продажа <cotton;хлопка>. Доход зависит от <efficiency;эффективности> назначенных рабов.", assigned_slaves: 4, capacity: 10 },
-    { id: "job_coffee_field", name: "Кофейные поля", icon: "coffee", description: "Каждый рабочий увеличивает скорость <construction;строительства> на 1 процентный пункт до масштабирования по <stress;стрессу>.", assigned_slaves: 1, capacity: 10 },
-    { id: "job_overseer", name: "Надсмотрщики", icon: "servant", description: "Каждый рабочий добавляет 3 @stress стресса в месяц и повышает <efficiency> остальных работ на 10 процентных пунктов до масштабирования по стрессу.", assigned_slaves: 1, capacity: 1 },
+    ...Object.values(JobDefinitions).map(job => ({
+        ...job,
+        icon: "cog",
+        assigned_slaves: 0,
+        capacity: 10,
+        ...JobPreviews[job.id],
+    })),
     { id: "job_construction_cotton_field_2", name: "Строительство полей", icon: "cog", description: "После завершения добавляет хлопковые поля. Требуется 100 @cog производства. Уплачено 10,00 @money. При отмене <construction;стройки> возвращается половина уплаченного.", assigned_slaves: 2, capacity: 10, production_gained: 35, production_required: 100 }
 ]
 

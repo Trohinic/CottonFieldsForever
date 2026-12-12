@@ -28,21 +28,15 @@ export function initializeTooltips(root, resolve_object = () => null) {
         }
     }
 
-    /** Размещает окно возле источника в пределах экрана. @param {Object} record Запись. @returns {void} */
+    /** Размещает окно справа от источника в левой половине экрана и слева — в правой. @param {Object} record Запись. @returns {void} */
     function positionPanel(record) {
         const anchor_box = record.anchor.getBoundingClientRect()
         const panel_box = record.panel.getBoundingClientRect()
-        let left = anchor_box.left
-        let top = anchor_box.bottom + TOOLTIP_GAP
-        if (record.depth > 0) {
-            left = anchor_box.right + TOOLTIP_GAP
-            top = anchor_box.top
-            if (left + panel_box.width > window.innerWidth - VIEWPORT_MARGIN) {
-                left = anchor_box.left - panel_box.width - TOOLTIP_GAP
-            }
-        } else if (top + panel_box.height > window.innerHeight - VIEWPORT_MARGIN) {
-            top = anchor_box.top - panel_box.height - TOOLTIP_GAP
-        }
+        const is_left_half = anchor_box.left + anchor_box.width / 2 < window.innerWidth / 2
+        const left = is_left_half
+            ? anchor_box.right + TOOLTIP_GAP
+            : anchor_box.left - panel_box.width - TOOLTIP_GAP
+        const top = anchor_box.top
         record.panel.style.left = `${Math.max(VIEWPORT_MARGIN, Math.min(left, window.innerWidth - panel_box.width - VIEWPORT_MARGIN))}px`
         record.panel.style.top = `${Math.max(VIEWPORT_MARGIN, Math.min(top, window.innerHeight - panel_box.height - VIEWPORT_MARGIN))}px`
     }

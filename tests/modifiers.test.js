@@ -75,7 +75,7 @@ function setBase(context, type, base) {
 	})
 }
 
-test("каталог покрывает все 14 типов концепта; базы бонусов нулевые", () => {
+test("каталог покрывает все 14 типов концепта; множители имеют нейтральную базу 1", () => {
 	const document = readFileSync(
 		new URL("../concepts/content/Modifiers.md", import.meta.url),
 		"utf8",
@@ -86,8 +86,9 @@ test("каталог покрывает все 14 типов концепта; �
 	assert.equal(types.length, 14)
 	assert.deepEqual(Object.keys(ModifierDefinitions).sort(), types.sort())
 	for (const type of types) {
-		assert.equal(ModifierDefinitions[type].default_base, 0)
-		assert.equal(calculateModifiedValue(createState(), type), 0)
+		const expected = ["modf_jobEfficiency", "modf_constructionSpeed", "modf_slaveUpkeep", "modf_stressGain", "modf_stressReduction"].includes(type) ? 1 : 0
+		assert.equal(ModifierDefinitions[type].default_base, expected)
+		assert.equal(calculateModifiedValue(createState(), type), expected)
 	}
 })
 
@@ -114,7 +115,8 @@ test("агрегация add, multiply и процентных пунктов н
 	assert.equal(calculateModifiedValue(state, "modf_slaveUpkeep"), 234)
 })
 
-test("при нулевой базе множители и проценты сами по себе не создают прибавку", () => {
+test("при нулевой базе множители и проценты сами по себе не создают прибавку", (context) => {
+	setBase(context, "modf_slaveUpkeep", 0)
 	const state = createState()
 	state.active_statuses.push(
 		createStatus([
@@ -180,6 +182,7 @@ test("здания, defined-статусы и defined/dynamic работы им�
 })
 
 test("all входит в каждую цель; несколько совпадающих тегов не дублируют бонус", (context) => {
+	setBase(context, "modf_jobEfficiency", 0)
 	registerDefinition(context, "job", {
 		id: "job_target",
 		tags: ["cotton", "field"],
@@ -291,7 +294,8 @@ test("цели событий поддерживают defined и dynamic фор
 	)
 })
 
-test("работа не получает свой бонус, но общий показатель all включает всех источников", () => {
+test("работа не получает свой бонус, но общий показатель all включает всех источников", (context) => {
+	setBase(context, "modf_jobEfficiency", 0)
 	const state = createState()
 	for (const id of ["job_first", "job_second"]) {
 		state.jobs.push({
@@ -340,7 +344,8 @@ test("истёкшие статусы и нулевые назначения н�
 	assert.equal(collectModifiers(state, "modf_maxSlaves").length, 2)
 })
 
-test("каждый запрос видит изменения назначений, добавление, удаление и замену источников", () => {
+test("каждый запрос видит изменения назначений, добавление, удаление и замену источников", (context) => {
+	setBase(context, "modf_constructionSpeed", 0)
 	const state = createState()
 	const modifier = { type: "modf_constructionSpeed", mode: "add", amount: 2 }
 	state.jobs.push({
@@ -361,7 +366,8 @@ test("каждый запрос видит изменения назначени
 	assert.equal(calculateModifiedValue(state, modifier.type), 10)
 })
 
-test("масштабирование сохраняет дроби и отрицательные множители без ограничений", () => {
+test("масштабирование сохраняет дроби и отрицательные множители без ограничений", (context) => {
+	setBase(context, "modf_stressGain", 0)
 	const modifier = { type: "modf_stressGain", mode: "multiply", amount: 0.4 }
 	assert.ok(Math.abs(scaleModifier(modifier, 2).amount + 0.2) < 1e-12)
 	assert.equal(scaleModifier(modifier, 0).amount, 1)
@@ -450,7 +456,8 @@ test("валидация отклоняет неверные типы, поля 
 	)
 })
 
-test("строковая цель выбирает свой тег и all без разрешения ID сущности", () => {
+test("строковая цель выбирает свой тег и all без разрешения ID сущности", (context) => {
+	setBase(context, "modf_jobEfficiency", 0)
 	const state = createState()
 	state.jobs.push({
 		id: "job_cotton", mode: "temporary", tags: ["cotton"], assigned_slaves: 2,

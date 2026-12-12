@@ -29,7 +29,7 @@ function money(mode, amount) {
 test("все типы документа доступны сразу после импорта", () => {
 	const documentation = readFileSync(new URL("../concepts/content/Effects.md", import.meta.url), "utf8")
 	const documented_types = [...new Set([...documentation.matchAll(/^\| `(effct_\w+)`/gm)].map((match) => match[1]))]
-	assert.equal(documented_types.length, 20)
+	assert.equal(documented_types.length, 21)
 	assert.deepEqual(Object.keys(EffectHandlers).sort(), documented_types.sort())
 	assert.ok(Object.values(EffectHandlers).every((handler) => typeof handler === "function"))
 })
@@ -163,26 +163,21 @@ test("операции сущностей явно останавливают в
 	assert.equal(state.money, 150)
 })
 
-test("каждый обработчик сущностей делегирует соответствующему интерфейсу", () => {
+test("нереализованные системы сущностей вызываются через соответствующие интерфейсы", () => {
 	Registry.building.bld_test = { id: "bld_test", tags: [] }
-	Registry.job.job_test = { id: "job_test", tags: [] }
 	Registry.active_status.sts_test = { id: "sts_test", tags: [] }
 	Registry.event.evnt_test = { id: "evnt_test", tags: [] }
 	try {
 		const effects = [
 			[{ type: "effct_addBuilding", id: "bld_test", amount: 2 }, "addBuilding"],
-			[{ type: "effct_addJob", id: "job_test" }, "addJob"],
-			[{ type: "effct_addJob", job: { id: "job_dynamic", tags: [], mode: "temporary" } }, "addJob"],
 			[{ type: "effct_addStatus", id: "sts_test", turns: 3 }, "addStatus"],
 			[{ type: "effct_addStatus", status: { id: "sts_dynamic", tags: [] } }, "addStatus"],
 			[{ type: "effct_addDecision", decision: { id: "dcsn_test", tags: [] } }, "addDecision"],
 			[{ type: "effct_addEventToQueue", id: "evnt_test" }, "enqueueEvent"],
 			[{ type: "effct_addEventToQueue", event: { id: "evnt_dynamic", tags: [] } }, "enqueueEvent"],
-			[{ type: "effct_changeJobProgress", tag: "all", mode: "add", amount: 2 }, "changeJobProgress"],
 			[{ type: "effct_setStatusDuration", tag: "all", turns_left: -1 }, "setStatusDuration"],
 			[{ type: "effct_setDecisionCooldown", tag: "all", cooldown: 0 }, "setDecisionCooldown"],
 			[{ type: "effct_removeBuilding", tag: "all" }, "removeBuildings"],
-			[{ type: "effct_removeJob", tag: "all" }, "removeJobs"],
 			[{ type: "effct_removeDecision", tag: "all" }, "removeDecisions"],
 		]
 		for (const [effect, operation] of effects) {
@@ -190,7 +185,6 @@ test("каждый обработчик сущностей делегирует 
 		}
 	} finally {
 		delete Registry.building.bld_test
-		delete Registry.job.job_test
 		delete Registry.active_status.sts_test
 		delete Registry.event.evnt_test
 	}
@@ -198,7 +192,7 @@ test("каждый обработчик сущностей делегирует 
 
 test("изменение числа рабов ограничивает число и вызывает восстановление назначений", () => {
 	const state = createState()
-	assert.throws(() => applyEffect(state, { type: "effct_changeSlaves", mode: "add", amount: -100 }), /reconcileAssignments/)
+	applyEffect(state, { type: "effct_changeSlaves", mode: "add", amount: -100 })
 	assert.equal(state.slaves, 0)
 })
 
