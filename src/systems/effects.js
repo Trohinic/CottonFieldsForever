@@ -12,7 +12,7 @@ import {
 	assignFreeSlaves,
 } from "./jobs.js"
 import { calculateModifiedValue } from "./modifiers.js"
-import { addStatus, removeStatuses, setStatusDuration, changeStatusDuration } from "./statuses.js"
+import { addStatus, removeStatuses, setStatusDuration, changeStatusDuration, changeStatusVisibility } from "./statuses.js"
 import {
 	addDecision,
 	removeDecisions,
@@ -42,7 +42,7 @@ function changeNumber(current_value, effect) {
 
 /**
  * Готовые обработчики известных типов: (state, effect, context) → void.
- * Операции jobs и buildings реализованы; статусы, решения и события пока представлены интерфейсами.
+ * Операции jobs, buildings и statuses реализованы; решения и события пока представлены интерфейсами.
  * @type {Object<string, function(GameStateData, Object, EntityContext=): void>}
  */
 export const EffectHandlers = {
@@ -91,6 +91,9 @@ export const EffectHandlers = {
 	effct_changeStatusDuration(state, effect, context) {
 		changeStatusDuration(state, effect, effect.mode, effect.amount, context)
 	},
+	effct_changeStatusVisibility(state, effect) {
+		changeStatusVisibility(state, effect, effect.visibility)
+	},
 	effct_changeDecisionCooldown(state, effect) {
 		changeDecisionCooldown(state, effect, effect.mode, effect.amount)
 	},
@@ -124,7 +127,7 @@ export const EffectHandlers = {
 		)
 	},
 	effct_setStatusDuration(state, effect, context) {
-		setStatusDuration(state, effect.tag, effect.turns_left, context)
+		setStatusDuration(state, effect, effect.turns_left, context)
 	},
 	effct_setDecisionCooldown(state, effect, context) {
 		setDecisionCooldown(state, effect.tag, effect.cooldown, context)
@@ -136,7 +139,7 @@ export const EffectHandlers = {
 		removeJobs(state, effect.tag, context)
 	},
 	effct_removeStatus(state, effect, context) {
-		removeStatuses(state, effect.tag, context)
+		removeStatuses(state, effect, context)
 	},
 	effct_removeDecision(state, effect, context) {
 		removeDecisions(state, effect.tag, context)
@@ -179,6 +182,8 @@ export const EffectHandlers = {
 function executeEffects(state, effects, context) {
 	for (const effect of effects) {
 		if (context?.stop_on_job_removal && !state.jobs.some((job) => job.id === context.job.id))
+			return
+		if (context?.stop_on_status_removal && !state.active_statuses.includes(context.status))
 			return
 		try {
 			EffectHandlers[effect.type](state, effect, context)

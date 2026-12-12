@@ -73,7 +73,7 @@ function register(context, kind, definition) {
 }
 
 /**
- * Добавляет dynamic-статус для формул, без вызова ещё не реализованной системы статусов.
+ * Добавляет минимальную dynamic-запись для проверки формул отдельно от системы статусов.
  * @param {Object} state Состояние.
  * @param {Object[]} modifiers Модификаторы.
  * @returns {void}

@@ -6,6 +6,7 @@ import { isJsonValue } from "../utils/json.js"
 import { validateJobAddition, validateJobAssignment } from "./jobs.js"
 import { validateEntityIcons } from "./icons.js"
 import { validateBuildingDefinition } from "./buildings.js"
+import { validateStatusAddition } from "./statuses.js"
 
 /** Обязательные поля известных типов; ссылки и вложенные списки проверяются отдельно. */
 const EffectFields = {
@@ -15,6 +16,7 @@ const EffectFields = {
 	effct_changeSlaves: { mode: "mode", amount: "number" },
 	effct_changeJobProgress: { mode: "mode", amount: "number" },
 	effct_changeStatusDuration: { mode: "mode", amount: "number" },
+	effct_changeStatusVisibility: { visibility: "boolean" },
 	effct_changeDecisionCooldown: { mode: "mode", amount: "number" },
 	effct_addBuilding: { id: "string", amount: "integer" },
 	effct_addJob: {},
@@ -22,11 +24,11 @@ const EffectFields = {
 	effct_addStatus: {},
 	effct_addDecision: { decision: "object" },
 	effct_addEventToQueue: {},
-	effct_setStatusDuration: { tag: "tag", turns_left: "integer" },
+	effct_setStatusDuration: { turns_left: "integer" },
 	effct_setDecisionCooldown: { tag: "tag", cooldown: "integer" },
 	effct_removeBuilding: { tag: "tag" },
 	effct_removeJob: { tag: "tag" },
-	effct_removeStatus: { tag: "tag" },
+	effct_removeStatus: {},
 	effct_removeDecision: { tag: "tag" },
 	effct_setFlag: { flag: "string", value: "boolean" },
 	effct_setData: { key: "string", value: "json" },
@@ -118,6 +120,7 @@ export function validateEffect(effect) {
 				)
 		}
 		if (["effct_changeJobProgress", "effct_changeStatusDuration", "effct_changeDecisionCooldown"].includes(effect.type)) validateEntitySelector(effect)
+		if (["effct_setStatusDuration", "effct_removeStatus", "effct_changeStatusVisibility"].includes(effect.type)) validateEntitySelector(effect)
 		if (effect.type === "effct_addBuilding") {
 			validateBuildingDefinition(getDefinition("building", effect.id))
 			if (effect.amount < 0)
@@ -130,9 +133,10 @@ export function validateEffect(effect) {
 		if (effect.type === "effct_assignFreeSlaves") validateJobAssignment(effect, effect.amount)
 		if (effect.type === "effct_addStatus") {
 			validateReference(effect, "status", "active_status")
+			validateStatusAddition(effect.status ?? { id: effect.id }, effect.turns)
 			if (
 				Object.hasOwn(effect, "turns") &&
-				(!Number.isSafeInteger(effect.turns) || effect.turns < -1)
+				(!Number.isSafeInteger(effect.turns) || effect.turns < -1 || effect.turns === 0)
 			)
 				throw new Error("Некорректный срок turns")
 		}

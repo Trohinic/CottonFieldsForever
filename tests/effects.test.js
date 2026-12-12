@@ -31,7 +31,7 @@ function money(mode, amount) {
 test("все типы документа доступны сразу после импорта", () => {
 	const documentation = readFileSync(new URL("../concepts/content/Effects.md", import.meta.url), "utf8")
 	const documented_types = [...new Set([...documentation.matchAll(/^\| `(effct_\w+)`/gm)].map((match) => match[1]))]
-	assert.equal(documented_types.length, 23)
+	assert.equal(documented_types.length, 24)
 	assert.deepEqual(Object.keys(EffectHandlers).sort(), documented_types.sort())
 	assert.ok(Object.values(EffectHandlers).every((handler) => typeof handler === "function"))
 })
@@ -159,24 +159,20 @@ test("операции сущностей явно останавливают в
 	state.money = 100
 	assert.throws(() => applyEffects(state, [
 		money("add", 50),
-		{ type: "effct_removeStatus", tag: "all" },
+		{ type: "effct_removeDecision", tag: "all" },
 		money("multiply", 2),
-	]), /effct_removeStatus.*removeStatuses.*не реализована/)
+	]), /effct_removeDecision.*removeDecisions.*не реализована/)
 	assert.equal(state.money, 150)
 })
 
 test("нереализованные системы сущностей вызываются через соответствующие интерфейсы", () => {
 	Registry.building.bld_test = { id: "bld_test", tags: [] }
-	Registry.active_status.sts_test = { id: "sts_test", tags: [] }
 	Registry.event.evnt_test = { id: "evnt_test", tags: [] }
 	try {
 		const effects = [
-			[{ type: "effct_addStatus", id: "sts_test", turns: 3 }, "addStatus"],
-			[{ type: "effct_addStatus", status: { id: "sts_dynamic", tags: [] } }, "addStatus"],
 			[{ type: "effct_addDecision", decision: { id: "dcsn_test", tags: [] } }, "addDecision"],
 			[{ type: "effct_addEventToQueue", id: "evnt_test" }, "enqueueEvent"],
 			[{ type: "effct_addEventToQueue", event: { id: "evnt_dynamic", tags: [] } }, "enqueueEvent"],
-			[{ type: "effct_setStatusDuration", tag: "all", turns_left: -1 }, "setStatusDuration"],
 			[{ type: "effct_setDecisionCooldown", tag: "all", cooldown: 0 }, "setDecisionCooldown"],
 			[{ type: "effct_removeDecision", tag: "all" }, "removeDecisions"],
 		]
@@ -185,7 +181,6 @@ test("нереализованные системы сущностей вызы�
 		}
 	} finally {
 		delete Registry.building.bld_test
-		delete Registry.active_status.sts_test
 		delete Registry.event.evnt_test
 	}
 })

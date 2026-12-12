@@ -20,7 +20,7 @@
 | `buildings` | Записи готовых зданий | Одно хлопковое поле и одна хижина; [Buildings.md](content/Buildings.md) |
 | `decisions` | Runtime-записи решений | Создаются для defined-каталога; [Decisions.md](Decisions.md) |
 | `event_queue` | FIFO-записи событий | `[]`; [Events.md](Events.md) |
-| `active_statuses` | Runtime-записи статусов | `[]`; [Statuses.md](Statuses.md) |
+| `active_statuses` | Независимые runtime-записи статусов, новые первыми; одинаковые ID допустимы | `[]`; [Statuses.md](Statuses.md) |
 | `flags` | Массив уникальных строк; наличие означает истину | `[]` |
 | `data` | Объект произвольных JSON-совместимых фактов контента | `{}` |
 | `event_history` | Полная история завершённых выборов | `[]`; [Events.md](Events.md) |

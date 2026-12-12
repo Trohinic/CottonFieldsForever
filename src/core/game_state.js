@@ -16,7 +16,7 @@
  * @property {{id: string, amount: number}[]} buildings Количество построенных зданий каждого вида.
  * @property {Object[]} decisions Экземпляры defined/dynamic решений: cooldown, uses, used_this_turn.
  * @property {Object[]} event_queue Упорядоченные записи {event_id} либо {event}; первая показана игроку.
- * @property {Object[]} active_statuses Экземпляры статусов с оставшимся сроком turns_left; -1 означает бессрочность.
+ * @property {Object[]} active_statuses Независимые экземпляры статусов, новые первыми; ID могут повторяться, turns_left = -1 означает бессрочность.
  * @property {string[]} flags Уникальные истинные флаги.
  * @property {Object<string, *>} data Произвольные сериализуемые данные контента.
  * @property {Object[]} event_history Записи {event_id|event, turn, option_id} после выбора игрока.

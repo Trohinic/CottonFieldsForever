@@ -1,7 +1,7 @@
 /**
  * Шаги месячного расчёта и переходы player / compute / events по concepts/OneTurn.md.
  * Целевой frame — полная копия GameState; расчёты читают снимок, эффекты меняют GameState.
- * prepareTurn, шаги buildings и jobs используют полный frame; остальные шаги пока заготовки.
+ * prepareTurn, шаги buildings, jobs и statuses используют полный frame; остальные шаги пока заготовки.
  * Конец игры определяется по дате без отдельной фазы finished.
  */
 
@@ -17,6 +17,7 @@ import {
 	completeJobs as completeSelectedJobs,
 } from "../systems/jobs.js"
 import { applyEffects } from "../systems/effects.js"
+import { prepareStatusTurn, tickStatusDurations, processStatuses, expireStatuses as expireSelectedStatuses } from "../systems/statuses.js"
 import {
 	processBuildings,
 	getBuildingUpkeepEffects,
@@ -39,19 +40,23 @@ export function handleNextMonthClick() {}
 export function prepareTurn(gameState) {
 	reconcileAssignments(gameState)
 	gameState.phase = "compute"
-	return structuredClone(gameState)
+	const frame = structuredClone(gameState)
+	prepareStatusTurn(gameState, frame)
+	return frame
 }
 
 /**
- * Шаг 2. Уменьшает сроки только исходных статусов в GameState и обрабатывает истечение.
+ * Шаг 2. Уменьшает сроки только исходных статусов в GameState без обработки истечения.
  * frame остаётся прежним: статус со сроком 1 полностью работает в этом месяце.
- * Истечение старой версии не удаляет её замену; новые статусы сразу не теряют срок.
- * Заготовка согласованного шага.
+ * Новые экземпляры, включая одинаковые ID, сразу не теряют срок.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
  * @param {GameStateData} frame Полная копия состояния начала месяца для чтения.
  * @returns {void}
  */
-export function tickStatuses(gameState, frame) {}
+export function tickStatuses(gameState, frame) {
+	validateTurn(frame)
+	tickStatusDurations(gameState, { read_state: frame })
+}
 
 /**
  * Шаг 3. Уменьшает положительные кулдауны решений из frame и сбрасывает used_this_turn.
@@ -77,13 +82,15 @@ export function processBuildingTurnEffects(gameState, frame) {
 
 /**
  * Шаг 5. Выполняет on_turn_effects исходных активных статусов из frame.
- * Включает истёкшие на шаге 2 статусы; эффекты меняют GameState.
- * Заготовка согласованного шага.
+ * Включает обнулённые на шаге 2 экземпляры; принудительно удалённые пропускает.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
  * @param {GameStateData} frame Полная копия состояния начала месяца для чтения.
  * @returns {void}
  */
-export function processStatusTurnEffects(gameState, frame) {}
+export function processStatusTurnEffects(gameState, frame) {
+	validateTurn(frame)
+	processStatuses(gameState, { read_state: frame })
+}
 
 /**
  * Шаг 6. Рассчитывает эффекты исходных работ по frame и применяет к GameState.
@@ -168,7 +175,19 @@ export function processBuildingUpkeep(gameState, frame) {
 export function processSlaveUpkeep(gameState, frame) {}
 
 /**
- * Шаг 11. Увеличивает turn на 1 в GameState и frame.
+ * Шаг 11. После содержания выполняет эффекты истечения нулевых статусов и удаляет их.
+ * Списки читают общий frame; новые экземпляры с тем же ID сохраняются.
+ * @param {GameStateData} gameState Основное состояние.
+ * @param {GameStateData} frame Общий снимок месяца.
+ * @returns {void}
+ */
+export function expireStatuses(gameState, frame) {
+	validateTurn(frame)
+	expireSelectedStatuses(gameState, { read_state: frame })
+}
+
+/**
+ * Шаг 12. Увеличивает turn на 1 в GameState и frame.
  * Кулдауны событий вычисляются из истории относительно turn и отдельно не уменьшаются.
  * Заготовка согласованного шага.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
@@ -178,7 +197,7 @@ export function processSlaveUpkeep(gameState, frame) {}
 export function incrementTurn(gameState, frame) {}
 
 /**
- * Шаг 12. После удаления frame выбирает не более одного случайного события.
+ * Шаг 13. После удаления frame выбирает не более одного случайного события.
  * Читает актуальный GameState и добавляет событие в конец очереди.
  * На календарной границе января 1866 случайное событие не создаётся.
  * Заготовка согласованного шага.
@@ -188,7 +207,7 @@ export function incrementTurn(gameState, frame) {}
 export function enqueueRandomEvent(gameState) {}
 
 /**
- * Шаг 13. Обновляет интерфейс по итоговому GameState перед открытием событий.
+ * Шаг 14. Обновляет интерфейс по итоговому GameState перед открытием событий.
  * Точка подключения готовой модели и рендера; frame больше не используется.
  * Заготовка согласованного шага.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
@@ -197,7 +216,7 @@ export function enqueueRandomEvent(gameState) {}
 export function updateInterface(gameState) {}
 
 /**
- * Шаг 14. При непустой очереди переводит игру в events.
+ * Шаг 15. При непустой очереди переводит игру в events.
  * Остаётся в events, пока есть события, включая добавленные ответами.
  * Ответы читают и меняют актуальный GameState; до выбора обработка ждёт игрока.
  * При опустошении очереди вызывает enterPlayerPhase; пустая очередь не требует events.
@@ -216,7 +235,8 @@ function validateTurn(frame) {
 	if (
 		frame?.phase !== "compute" ||
 		!Array.isArray(frame.jobs) ||
-		!Array.isArray(frame.buildings)
+		!Array.isArray(frame.buildings) ||
+		!Array.isArray(frame.active_statuses)
 	) {
 		throw new Error(
 			"Передайте полный снимок prepareTurn до месячных эффектов",
@@ -225,7 +245,7 @@ function validateTurn(frame) {
 }
 
 /**
- * Организует шаги 1–14 из player после проверки календарной границы.
+ * Организует шаги 1–15 из player после проверки календарной границы.
  * После смены даты освобождает frame до enqueueRandomEvent; затем обновляет UI и очередь.
  * Заготовка: полный месячный цикл ещё не подключён.
  * @param {GameStateData} gameState Основное состояние для применения изменений.

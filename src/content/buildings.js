@@ -6,7 +6,8 @@ export const Buildings = {
 		id: "bld_cotton_field",
 		icon: ["cotton_field"],
 		name: "Хлопковые поля",
-		description: "Добавляет 10 мест к общей работе «Хлопковые поля».",
+		description:
+			"Основной источник дохода плантации. \n\n Добавляет 10 мест к общей работе «Хлопковые поля»",
 		tags: ["field", "cotton"],
 		is_visible_conditions: [],
 		construction_conditions: [],
@@ -36,9 +37,10 @@ export const Buildings = {
 		id: "bld_corn_field",
 		icon: ["corn_field"],
 		name: "Кукурузные поля",
-		description: "Добавляет 10 мест к общей работе «Кукурузные поля».",
+		description:
+			"Желтое золото. На самом деле любое золото желтое, но это ещё можно есть \n\nДобавляет 10 мест к общей работе «Кукурузные поля»",
 		tags: ["field", "corn"],
-		is_visible_conditions: [],
+		is_visible_conditions: [{ type: "cond_hasFlag", flag: "corn_master" }],
 		construction_conditions: [],
 		cost_money: 10000,
 		cost_production: 2000,
@@ -66,7 +68,8 @@ export const Buildings = {
 		id: "bld_coffee_field",
 		icon: ["coffee_field"],
 		name: "Кофейные поля",
-		description: "Добавляет 10 мест к общей работе «Кофейные поля».",
+		description:
+			"Источни энергии, горькости и проблем со сноим. \n\n Добавляет 10 мест к общей работе «Кофейные поля».",
 		tags: ["field", "coffee"],
 		is_visible_conditions: [],
 		construction_conditions: [],

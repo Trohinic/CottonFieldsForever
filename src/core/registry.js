@@ -27,6 +27,7 @@ export const Registry = {
  * @property {Object} [option] Текущий вариант ответа.
  * @property {Object} [read_state] Снимок для месячных формул; эффекты меняют основное состояние.
  * @property {boolean} [stop_on_job_removal] Прекратить месячный список и вложенные ветви после удаления job.
+ * @property {boolean} [stop_on_status_removal] Прекратить месячный список и вложенные ветви после удаления конкретного экземпляра status.
  */
 
 /**

@@ -12,6 +12,6 @@ export function getStatusModifierSources(state) {
 	return state.active_statuses.flatMap((status) => {
 		if (status.turns_left === 0) return []
 		const definition = resolveEntity("active_status", status)
-		return createModifierSources(definition.modifiers, "active_status", status.id, 1)
+		return createModifierSources(definition.modifiers === undefined ? [] : definition.modifiers, "active_status", status.id, 1)
 	})
 }

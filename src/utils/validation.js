@@ -19,7 +19,7 @@ export function validateDefinition(entity_kind, definition, content_registry) {}
 export function validatePrimitives(definition, content_registry) {}
 
 /**
- * Проверяет JSON-совместимость, границы фактов, уникальность ID, ссылки, очередь, фазу и состояние генератора перед загрузкой.
+ * Проверяет JSON-совместимость, границы фактов, уникальность ID (кроме статусов), ссылки, очередь, фазу и состояние генератора перед загрузкой.
  * @param {Object} saved_state Прочитанное состояние.
  * @param {Object} content_registry Каталоги текущего контента.
  * @returns {void}

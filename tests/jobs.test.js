@@ -74,7 +74,7 @@ function register(context, kind, definition) {
 }
 
 /**
- * Добавляет dynamic-статус для формул, без вызова ещё не реализованной системы статусов.
+ * Добавляет минимальную dynamic-запись для проверки формул отдельно от системы статусов.
  * @param {Object} state Состояние.
  * @param {Object[]} modifiers Модификаторы.
  * @returns {void}
@@ -307,8 +307,8 @@ test("повторный вход в завершение защищён, бон
 
 test("ошибка завершения не откатывает исполненное, защита снимается после исключения", () => {
 	const state = createState()
-	const job = addTemporary(state, "job", { on_complete_effects: [money(10), { type: "effct_removeStatus", tag: "all" }, money(999)] })
-	assert.throws(() => changeJobProgress(state, "test", "add", 100), /job.*removeStatuses/)
+	const job = addTemporary(state, "job", { on_complete_effects: [money(10), { type: "effct_removeDecision", tag: "all" }, money(999)] })
+	assert.throws(() => changeJobProgress(state, "test", "add", 100), /job.*removeDecisions/)
 	assert.equal(state.money, GameState.money + 10)
 	assert.equal(job.production_gained, 100)
 	job.on_complete_effects = []
