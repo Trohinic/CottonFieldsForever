@@ -20,7 +20,7 @@
  * @property {Object<string, *>} data Произвольные сериализуемые данные контента.
  * @property {Object[]} event_history Записи {event_id|event, turn, option_id} после выбора игрока.
  * @property {{seed: number, value: number}} random_state Начальный сид и текущее состояние генератора.
- * @property {string} phase player, resolving, events либо finished; ограничивает команды интерфейса.
+ * @property {string} phase player, compute либо events; окончание игры определяется по дате.
  */
 
 /**
