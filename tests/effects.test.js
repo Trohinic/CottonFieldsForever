@@ -12,6 +12,8 @@ import { initializeRandom, nextRandom, rollChance, chooseWeighted } from "../src
 /** Создаёт независимое состояние. @returns {Object} Состояние теста. */
 function createState() {
 	const state = structuredClone(GameState)
+	state.jobs = []
+	state.buildings = []
 	initializeRandom(state.random_state, 1)
 	return state
 }
@@ -169,7 +171,6 @@ test("нереализованные системы сущностей вызы�
 	Registry.event.evnt_test = { id: "evnt_test", tags: [] }
 	try {
 		const effects = [
-			[{ type: "effct_addBuilding", id: "bld_test", amount: 2 }, "addBuilding"],
 			[{ type: "effct_addStatus", id: "sts_test", turns: 3 }, "addStatus"],
 			[{ type: "effct_addStatus", status: { id: "sts_dynamic", tags: [] } }, "addStatus"],
 			[{ type: "effct_addDecision", decision: { id: "dcsn_test", tags: [] } }, "addDecision"],
@@ -177,7 +178,6 @@ test("нереализованные системы сущностей вызы�
 			[{ type: "effct_addEventToQueue", event: { id: "evnt_dynamic", tags: [] } }, "enqueueEvent"],
 			[{ type: "effct_setStatusDuration", tag: "all", turns_left: -1 }, "setStatusDuration"],
 			[{ type: "effct_setDecisionCooldown", tag: "all", cooldown: 0 }, "setDecisionCooldown"],
-			[{ type: "effct_removeBuilding", tag: "all" }, "removeBuildings"],
 			[{ type: "effct_removeDecision", tag: "all" }, "removeDecisions"],
 		]
 		for (const [effect, operation] of effects) {

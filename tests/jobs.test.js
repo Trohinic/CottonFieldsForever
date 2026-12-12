@@ -20,6 +20,8 @@ import {
 /** Создаёт независимое состояние при полной базовой эффективности. @returns {Object} Состояние. */
 function createState() {
 	const state = structuredClone(GameState)
+	state.jobs = []
+	state.buildings = []
 	state.stress = 30
 	initializeRandom(state.random_state, 1)
 	return state
@@ -107,13 +109,13 @@ test("применение производства проверяет ID, ре�
 	assert.equal(job.production_gained, 0)
 })
 
-test("каталог содержит семь валидных работ, места дают здания, старт пуст", () => {
-	assert.deepEqual(Object.keys(Jobs), ["job_cotton_field", "job_coffee_field", "job_tobacco_field", "job_watermelon_field", "job_stables", "job_forge", "job_overseer"])
+test("каталог содержит восемь валидных работ, места дают здания, старт без назначений", () => {
+	assert.deepEqual(Object.keys(Jobs), ["job_cotton_field", "job_corn_field", "job_coffee_field", "job_tobacco_field", "job_watermelon_field", "job_stables", "job_forge", "job_overseer"])
 	for (const job of Object.values(Jobs)) {
 		validateJobDefinition(job, "permanent")
 		assert.equal(job.base_capacity, 0)
 	}
-	assert.deepEqual(GameState.jobs, [])
+	assert.deepEqual(GameState.jobs, [{ id: "job_cotton_field", mode: "permanent", assigned_slaves: 0 }])
 })
 
 test("defined-ссылка, dynamic-копия, начальные поля и уникальность ID", () => {

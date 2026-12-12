@@ -15,8 +15,8 @@
 | `slaves` | integer ≥ 0 | `10` |
 | `stress` | integer, 0–100 | `20` |
 | `grace` | integer, −100–100 | `-20` |
-| `jobs` | Runtime-записи работ | `[]`; [Jobs.md](Jobs.md) |
-| `buildings` | Записи готовых зданий | `[]`; [Buildings.md](Buildings.md) |
+| `jobs` | Runtime-записи работ | Хлопковые поля, 0 назначений; [Jobs.md](content/Jobs.md) |
+| `buildings` | Записи готовых зданий | Одно хлопковое поле и одна хижина; [Buildings.md](content/Buildings.md) |
 | `decisions` | Runtime-записи решений | Создаются для defined-каталога; [Decisions.md](Decisions.md) |
 | `event_queue` | FIFO-записи событий | `[]`; [Events.md](Events.md) |
 | `active_statuses` | Runtime-записи статусов | `[]`; [Statuses.md](Statuses.md) |
@@ -26,7 +26,7 @@
 | `random_state` | `{ seed, value }`; исходный сид и текущее состояние генератора | Инициализируется генератором; [Saves.md](Saves.md) |
 | `phase` | `player`, `compute`, `events` | `player` |
 
-Числовые начальные значения сохранены из исходной модели. Автор самостоятельно задаёт дальнейший баланс и стартовый контент; новые значения здесь не утверждаются. Каталог jobs содержит семь постоянных работ, но стартовые здания и работы остаются пустыми до отдельного решения автора.
+Начальные ресурсы сохранены из исходной модели. Утверждены одно хлопковое поле и одна хижина, соответствующая работа без назначений. Каталог содержит восемь постоянных работ; остальные открываются зданиями. Дальнейший баланс задаёт автор.
 
 ## Пример структуры
 
@@ -37,8 +37,11 @@ const GameStateExample = {
     slaves: 10,
     stress: 20,
     grace: -20,
-    jobs: [],
-    buildings: [],
+    jobs: [{ id: "job_cotton_field", mode: "permanent", assigned_slaves: 0 }],
+    buildings: [
+        { id: "bld_cotton_field", amount: 1 },
+        { id: "bld_slave_shack", amount: 1 }
+    ],
     decisions: [],
     event_queue: [],
     active_statuses: [],

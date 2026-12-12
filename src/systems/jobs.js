@@ -7,7 +7,7 @@ import {
 	validateJobInteger,
 	validateJobAssignment,
 } from "../validation/jobs.js"
-import { validateEffect } from "../validation/effects.js"
+import { scaleEffect } from "./effect_scaling.js"
 import { calculateModifiedValue } from "./modifiers.js"
 import { applyEffects } from "./effects.js"
 
@@ -163,28 +163,9 @@ export function calculateJobProduction(state, job) {
  * @returns {Object} Независимая подготовленная копия.
  */
 export function scaleJobEffect(state, job, effect) {
-	validateEffect(effect)
 	validateJobInteger(job.assigned_slaves, "assigned_slaves")
-	const scaled = structuredClone(effect)
 	const scale = job.assigned_slaves * calculateJobEfficiency(state, job)
-	const numeric_types = [
-		"effct_changeMoney",
-		"effct_changeStress",
-		"effct_changeGrace",
-		"effct_changeSlaves",
-		"effct_changeJobProgress",
-	]
-	if (numeric_types.includes(effect.type)) {
-		scaled.amount =
-			effect.mode === "multiply"
-				? 1 + (effect.amount - 1) * scale
-				: effect.amount * scale
-		if (!Number.isFinite(scaled.amount))
-			throw new Error(`Работа ${job.id}: переполнение масштаба эффекта`)
-	} else if (effect.type === "effct_randomChance") {
-		scaled.chance = Math.min(100, Math.max(0, effect.chance * scale))
-	}
-	return scaled
+	return scaleEffect(effect, scale)
 }
 
 /**
@@ -201,7 +182,7 @@ export function getJobEffects(state, job) {
 }
 
 /**
- * Прибавляет заранее рассчитанное производство и немедленно проверяет завершение.
+ * Прибавляет производство; в compute завершение выполняет отдельный проход.
  * @param {Object} state Изменяемое состояние.
  * @param {string} job_id ID активной временной работы.
  * @param {number} amount Неотрицательное целое производство.
@@ -213,7 +194,7 @@ export function addJobProduction(state, job_id, amount, context) {
 	const job = getActiveJob(state, job_id)
 	if (job.mode !== "temporary") throw new Error("Производство получает только временная работа")
 	job.production_gained = addProgress(job.production_gained, "add", amount)
-	completeJob(state, job, context)
+	if (state.phase !== "compute") completeJob(state, job, context)
 }
 
 /**
@@ -250,10 +231,11 @@ function completeJob(state, job, context) {
  * Завершает уже достигшие цели работы, не начисляя производство.
  * @param {Object} state Основное состояние.
  * @param {Object} [context] Контекст эффектов.
+ * @param {string[]} [job_ids] Выбранные исходные ID; по умолчанию все текущие работы.
  * @returns {void}
  */
-export function completeJobs(state, context) {
-	for (const id of state.jobs.map((job) => job.id)) {
+export function completeJobs(state, context, job_ids = state.jobs.map((job) => job.id)) {
+	for (const id of job_ids) {
 		const job = state.jobs.find((entry) => entry.id === id)
 		if (job) completeJob(state, job, context)
 	}
@@ -353,7 +335,7 @@ export function changeJobProgress(state, tag, mode, amount, context) {
 		const job = state.jobs.find((entry) => entry.id === id)
 		if (!job || job.mode !== "temporary") continue
 		job.production_gained = addProgress(job.production_gained, mode, amount)
-		completeJob(state, job, context)
+		if (state.phase !== "compute") completeJob(state, job, context)
 	}
 }
 

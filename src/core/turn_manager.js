@@ -1,8 +1,7 @@
 /**
  * Шаги месячного расчёта и переходы player / compute / events по concepts/OneTurn.md.
  * Целевой frame — полная копия GameState; расчёты читают снимок, эффекты меняют GameState.
- * Новые шаги представлены заготовками. Работающие prepareTurn и функции jobs сохраняют
- * прежний контракт { read_state, jobs }; места перехода отмечены «ПОМЕНЯТЬ ПОЗЖЕ».
+ * prepareTurn, шаги buildings и jobs используют полный frame; остальные шаги пока заготовки.
  * Конец игры определяется по дате без отдельной фазы finished.
  */
 
@@ -14,8 +13,10 @@ import {
 	getJobEffects,
 	calculateJobProduction,
 	addJobProduction,
+	completeJobs as completeSelectedJobs,
 } from "../systems/jobs.js"
 import { applyEffects } from "../systems/effects.js"
+import { processBuildings, getBuildingUpkeepEffects } from "../systems/buildings.js"
 
 /**
  * Шаг 0. Обрабатывает кнопку «Следующий месяц» через публичную команду игры.
@@ -26,26 +27,15 @@ import { applyEffects } from "../systems/effects.js"
 export function handleNextMonthClick() {}
 
 /**
- * Шаг 1. Восстанавливает назначения и подготавливает данные месяца.
- * Целевой контракт: перейти в compute и вернуть frame — полную независимую копию GameState.
- * ПОМЕНЯТЬ ПОЗЖЕ: пока сохранены прежние расчёты и результат { read_state, jobs };
- * переход фазы ещё не подключён. Не пересоздавать снимок между шагами.
- * @param {GameStateData} gameState Основное состояние для применения изменений.
- * @returns {Object} Подготовленные данные месяца по прежнему контракту.
+ * Шаг 1. Восстанавливает назначения, переводит игру в compute и создаёт полный frame.
+ * Снимок не пересоздаётся между шагами и не содержит общих изменяемых ссылок.
+ * @param {GameStateData} gameState Основное состояние.
+ * @returns {GameStateData} Независимая копия начала расчёта.
  */
 export function prepareTurn(gameState) {
 	reconcileAssignments(gameState)
-	const read_state = structuredClone(gameState)
-	const jobs = read_state.jobs.map((job) => ({
-		id: job.id,
-		source: resolveEntity("job", job),
-		effects: getJobEffects(read_state, job),
-		production:
-			job.mode === "temporary"
-				? calculateJobProduction(read_state, job)
-				: 0,
-	}))
-	return { read_state, jobs }
+	gameState.phase = "compute"
+	return structuredClone(gameState)
 }
 
 /**
@@ -71,13 +61,15 @@ export function resetDecisions(gameState, frame) {}
 
 /**
  * Шаг 4. Выполняет on_turn_effects исходных зданий с количеством и данными из frame.
- * Эффекты меняют GameState; отсутствующие здания пропускаются.
- * Заготовка согласованного шага.
+ * Исходные количества действуют даже после удаления зданий из GameState.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
  * @param {GameStateData} frame Полная копия состояния начала месяца для чтения.
  * @returns {void}
  */
-export function processBuildingTurnEffects(gameState, frame) {}
+export function processBuildingTurnEffects(gameState, frame) {
+	validateTurn(frame)
+	processBuildings(gameState, { read_state: frame })
+}
 
 /**
  * Шаг 5. Выполняет on_turn_effects исходных активных статусов из frame.
@@ -90,45 +82,39 @@ export function processBuildingTurnEffects(gameState, frame) {}
 export function processStatusTurnEffects(gameState, frame) {}
 
 /**
- * Шаг 6. Применяет per_slave_effects исходных работ к GameState.
- * Целевой контракт: вся информация для расчёта читается из полного frame.
- * ПОМЕНЯТЬ ПОЗЖЕ: пока frame — прежний контекст { read_state, jobs } с готовыми действиями.
- * Удалённые ID пропускаются; удаление источника останавливает его список.
- * @param {GameStateData} gameState Основное состояние для применения изменений.
- * @param {Object} frame Прежний контекст prepareTurn; позднее — полный снимок.
+ * Шаг 6. Рассчитывает эффекты исходных работ по frame и применяет к GameState.
+ * Отсутствующие ID пропускает; после удаления источника прекращает его список.
+ * @param {GameStateData} gameState Основное состояние.
+ * @param {GameStateData} frame Общий снимок месяца.
  * @returns {void}
  */
 export function processJobEffects(gameState, frame) {
 	validateTurn(frame)
-	for (const entry of frame.jobs) {
-		const job = gameState.jobs.find((job) => job.id === entry.id)
+	for (const source_job of frame.jobs) {
+		const job = gameState.jobs.find((entry) => entry.id === source_job.id)
 		if (!job) continue
-		applyEffects(gameState, entry.effects, {
-			source: entry.source,
+		applyEffects(gameState, getJobEffects(frame, source_job), {
+			source: resolveEntity("job", source_job),
 			job,
-			read_state: frame.read_state,
+			read_state: frame,
 			stop_on_job_removal: true,
 		})
 	}
 }
 
 /**
- * Шаг 7. Начисляет производство исходным работам отдельно от завершения.
- * ПОМЕНЯТЬ ПОЗЖЕ: пока frame — прежний контекст { read_state, jobs },
- * а addJobProduction ещё немедленно завершает работу. При переходе на новый
- * контракт этот шаг только начисляет производство; завершение выполняет шаг 8.
- * @param {GameStateData} gameState Основное состояние для применения изменений.
- * @param {Object} frame Прежний контекст prepareTurn; позднее — полный снимок.
+ * Шаг 7. Начисляет производство исходным временным работам по frame.
+ * Завершение отложено до отдельного шага после начисления всем.
+ * @param {GameStateData} gameState Основное состояние в фазе compute.
+ * @param {GameStateData} frame Общий снимок месяца.
  * @returns {void}
  */
 export function processJobProduction(gameState, frame) {
 	validateTurn(frame)
-	for (const entry of frame.jobs) {
-		const job = gameState.jobs.find((job) => job.id === entry.id)
-		if (!job || job.mode !== "temporary") continue
-		addJobProduction(gameState, job.id, entry.production, {
-			read_state: frame.read_state,
-		})
+	for (const source_job of frame.jobs) {
+		const job = gameState.jobs.find((entry) => entry.id === source_job.id)
+		if (!job || job.mode !== "temporary" || source_job.mode !== "temporary") continue
+		addJobProduction(gameState, job.id, calculateJobProduction(frame, source_job), { read_state: frame })
 	}
 }
 
@@ -137,22 +123,27 @@ export function processJobProduction(gameState, frame) {
  * Выполняет on_complete_effects с чтением frame, затем удаляет каждую завершённую работу
  * и освобождает назначения. Отдельный общий проход удаления не нужен.
  * В player и events завершение по-прежнему немедленное в системе jobs.
- * Заготовка согласованного шага.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
  * @param {GameStateData} frame Полная копия состояния начала месяца для чтения.
  * @returns {void}
  */
-export function completeJobs(gameState, frame) {}
+export function completeJobs(gameState, frame) {
+	validateTurn(frame)
+	const job_ids = frame.jobs.filter((job) => job.mode === "temporary").map((job) => job.id)
+	completeSelectedJobs(gameState, { read_state: frame }, job_ids)
+}
 
 /**
  * Шаг 9. Применяет upkeep_effects исходных зданий к GameState.
  * Количество зданий и данные расчёта берёт из frame; новые здания пока не оплачиваются.
- * Заготовка согласованного шага.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
  * @param {GameStateData} frame Полная копия состояния начала месяца для чтения.
  * @returns {void}
  */
-export function processBuildingUpkeep(gameState, frame) {}
+export function processBuildingUpkeep(gameState, frame) {
+	validateTurn(frame)
+	applyEffects(gameState, getBuildingUpkeepEffects(frame), { read_state: frame })
+}
 
 /**
  * Шаг 10. Рассчитывает содержание рабов по численности и модификаторам из frame.
@@ -205,15 +196,14 @@ export function updateInterface(gameState) {}
 export function processEventQueue(gameState) {}
 
 /**
- * Проверяет прежний контекст месячных функций jobs.
- * ПОМЕНЯТЬ ПОЗЖЕ: при переходе на полный frame убрать прежнюю оболочку.
+ * Проверяет наличие полного снимка compute перед месячными шагами.
  * @param {Object} frame Подготовленные данные месяца.
  * @returns {void}
  */
 function validateTurn(frame) {
-	if (!frame?.read_state || !Array.isArray(frame.jobs)) {
+	if (frame?.phase !== "compute" || !Array.isArray(frame.jobs) || !Array.isArray(frame.buildings)) {
 		throw new Error(
-			"Передайте общий снимок и расчёты prepareTurn до месячных эффектов",
+			"Передайте полный снимок prepareTurn до месячных эффектов",
 		)
 	}
 }

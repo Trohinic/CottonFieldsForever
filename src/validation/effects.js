@@ -4,6 +4,7 @@ import { getDefinition } from "../core/registry.js"
 import { isJsonValue } from "../utils/json.js"
 import { validateJobAddition, validateJobAssignment } from "./jobs.js"
 import { validateEntityIcons } from "./icons.js"
+import { validateBuildingDefinition } from "./buildings.js"
 
 /** Обязательные поля известных типов; ссылки и вложенные списки проверяются отдельно. */
 const EffectFields = {
@@ -113,7 +114,7 @@ export function validateEffect(effect) {
 				)
 		}
 		if (effect.type === "effct_addBuilding") {
-			getDefinition("building", effect.id)
+			validateBuildingDefinition(getDefinition("building", effect.id))
 			if (effect.amount < 0)
 				throw new Error("amount не может быть отрицательным")
 		}

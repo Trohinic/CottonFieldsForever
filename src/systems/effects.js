@@ -41,7 +41,7 @@ function changeNumber(current_value, effect) {
 
 /**
  * Готовые обработчики всех 21 типов: (state, effect, context) → void.
- * Операции зданий, статусов, решений и событий пока представлены интерфейсами.
+ * Операции jobs и buildings реализованы; статусы, решения и события пока представлены интерфейсами.
  * @type {Object<string, function(GameStateData, Object, EntityContext=): void>}
  */
 export const EffectHandlers = {

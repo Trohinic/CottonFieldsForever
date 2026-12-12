@@ -34,8 +34,11 @@ export const GameState = {
 	stress: 20,
 	grace: -20,
 
-	jobs: [],
-	buildings: [],
+	jobs: [{ id: "job_cotton_field", mode: "permanent", assigned_slaves: 0 }],
+	buildings: [
+		{ id: "bld_cotton_field", amount: 1 },
+		{ id: "bld_slave_shack", amount: 1 },
+	],
 	decisions: [],
 	event_queue: [],
 	active_statuses: [],

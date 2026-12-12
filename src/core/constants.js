@@ -21,12 +21,12 @@ export const GameRules = {
 	AUTOSAVE_KEY: "cotton_fields_forever_autosave",
 }
 
-/** Черновые значения для будущих формул; не определяют стартовый контент и требуют настройки автором. */
+/** Базы слотов, производства и жилья утверждены; остальные значения требуют настройки автором. */
 export const Balance = {
 	CONSTRUCTION_SLOTS: 1,
 	BASE_PRODUCTION_PER_SLAVE: 10, // Единая база производства для всех работ.
 	SLAVE_UPKEEP: 0,
-	MAX_SLAVES: 0,
+	BASE_MAX_SLAVES: 20,
 	SLAVE_PURCHASE_COST: 0,
 	SLAVE_BIRTH_RATE: 0,
 }

@@ -2,6 +2,7 @@
 
 /** Пути изображений по ключам. @type {Object<string, string>} */
 export const IconPaths = {
+	unknown: "unknown.png",
 	money: "money.png",
 	slave: "slave.png",
 	power: "power.png",

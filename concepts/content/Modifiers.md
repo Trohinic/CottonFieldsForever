@@ -32,7 +32,7 @@ const OverseerModifierExample = {
 
 `add_procent` задаётся процентными пунктами: 10 означает +10%, −20 означает −20%. Пустые суммы равны 0, пустое произведение — 1. Пример: `(100 + 20) × 1.5 × (100 + 10 + 20) / 100 = 234`.
 
-`base` — база из `ModifierDefinitions` в `src/content/modifiers.js`, также экспортируемого из `src/systems/modifiers.js`. Для `modf_jobEfficiency`, `modf_constructionSpeed`, `modf_slaveUpkeep`, `modf_stressGain` и `modf_stressReduction` база равна `1`: результат является готовым множителем. Для остальных типов база равна `0`. Общий максимум зданий задаётся отдельно и равен 5; параметры `Balance` не меняются.
+`base` — база из `ModifierDefinitions` в `src/content/modifiers.js`, также экспортируемого из `src/systems/modifiers.js`. Для `modf_jobEfficiency`, `modf_constructionSpeed`, `modf_slaveUpkeep`, `modf_buildingUpkeep`, `modf_eventWeight`, `modf_graceDecline`, `modf_stressGain` и `modf_stressReduction` база равна `1`: результат является готовым множителем. Для остальных типов база равна `0`. Общий максимум зданий задаётся отдельно и равен 5; параметры `Balance` не меняются.
 
 `calculateModifiedValue(state, modifier_type, target?)` не принимает внешнюю базу. При нулевой базе отдельные `multiply` и `add_procent` дают нулевой результат, пока нет прибавок `add`. Это намеренное поведение общей формулы.
 
@@ -72,14 +72,15 @@ const OverseerModifierExample = {
 | `modf_slaveBirthRate` | Нет | Вероятность рождения; [Economy.md](Economy.md) |
 | `modf_constructionSpeed` | Нет | Производство одного раба на строительстве; [Jobs.md](Jobs.md) |
 | `modf_constructionSlots` | Нет | Число одновременных строек; [Buildings.md](Buildings.md) |
-| `modf_maxBuildings` | Да | Общий и групповые лимиты зданий; [Buildings.md](Buildings.md) |
+| `modf_farmSize` | Нет | Общий лимит плантации; [Buildings.md](Buildings.md) |
+| `modf_maxBuildings` | Да | Индивидуальный лимит вида здания; [Buildings.md](Buildings.md) |
 | `modf_buildingUpkeep` | Да | Масштаб `upkeep_effects` здания; [Buildings.md](Buildings.md) |
 | `modf_eventWeight` | Да | Вес события; [Events.md](Events.md) |
 | `modf_stressGain` | Нет | Получаемый стресс; [Economy.md](Economy.md) |
 | `modf_stressReduction` | Нет | Величина снижения стресса; [Economy.md](Economy.md) |
 | `modf_graceDecline` | Нет | Величина уменьшения благодати; [Economy.md](Economy.md) |
 
-`tag: "all"` у типа с отбором распространяет модификатор на все цели, в том числе при расчёте отдельной группы зданий. Без `target` учитываются только бонусы с `tag: "all"`; для типов без отбора цель не используется. Модификатор с несколькими совпадениями тегов учитывается один раз.
+`tag: "all"` у типа с отбором распространяет модификатор на все цели, в том числе при расчёте лимита конкретного вида здания. Без `target` учитываются только бонусы с `tag: "all"`; для типов без отбора цель не используется. Модификатор с несколькими совпадениями тегов учитывается один раз.
 
 Цель передаётся строковым тегом, готовым определением с `tags` либо runtime-ссылкой. Строка `"field"` равнозначна `{ tags: ["field"] }`: учитываются бонусы с этим тегом и с `all`. Строка `"all"` выбирает только бонусы с `all`. Строка не является ID сущности; собственного источника у неё нет, поэтому исключение собственного бонуса работы применяется только к цели-сущности. Runtime-ссылка разрешается через `resolveEntity` по виду из каталога (`target_kind`); совпадение проверяет `hasTag`. Общий показатель эффективности интерфейса вызывается без цели и учитывает только `all`.
 

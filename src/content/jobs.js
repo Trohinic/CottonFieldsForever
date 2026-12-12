@@ -1,6 +1,6 @@
 /** Каталог общих постоянных работ. Работы открываются зданиями; места дают modf_jobCapacity. */
 
-/** Семь работ плантации; начальное состояние автоматически не заполняется. */
+/** Восемь работ плантации; общие работы открываются зданиями. */
 export const Jobs = {
 	job_cotton_field: {
 		id: "job_cotton_field",
@@ -9,6 +9,20 @@ export const Jobs = {
 		description:
 			"Зное солнце... пора собирать хлопок. \n\n Каждый назначенный раб базово производит 1 @money / мес",
 		tags: ["field", "cotton", "permanent"],
+		mode: "permanent",
+		base_capacity: 0,
+		per_slave_effects: [
+			{ type: "effct_changeMoney", mode: "add", amount: 100 },
+		],
+		per_slave_modifiers: [],
+	},
+	job_corn_field: {
+		id: "job_corn_field",
+		icon: ["corn"],
+		name: "Кукурузные поля",
+		description:
+			"Кукуруза всему голова \n\n Каждый назначенный раб базово производит 1 @money / мес.",
+		tags: ["field", "corn", "permanent"],
 		mode: "permanent",
 		base_capacity: 0,
 		per_slave_effects: [

@@ -20,6 +20,8 @@ import {
 /** Создаёт независимое состояние при полной базовой эффективности. @returns {Object} Состояние. */
 function createState() {
 	const state = structuredClone(GameState)
+	state.jobs = []
+	state.buildings = []
 	state.stress = 30
 	initializeRandom(state.random_state, 1)
 	return state
@@ -80,13 +82,14 @@ function addModifiers(state, modifiers) {
 	state.active_statuses.push({ id: "sts_test", tags: [], turns_left: -1, modifiers })
 }
 
-import { prepareTurn, processJobEffects, processJobProduction } from "../src/core/turn_manager.js"
+import { prepareTurn, processJobEffects, processJobProduction, completeJobs as completeTurnJobs } from "../src/core/turn_manager.js"
 
 test("нулевые назначения и эффективность пропускают даже случайные ветви и операции сущностей", () => {
 	const state = createState()
 	addTemporary(state, "job", { per_slave_effects: [{ type: "effct_randomChance", chance: 0, success: [], failure: [money(100)] }] }, 0)
+	const frame = prepareTurn(state)
 	const previous = structuredClone(state)
-	processJobEffects(state, prepareTurn(state))
+	processJobEffects(state, frame)
 	assert.deepEqual(state, previous)
 	assignSlaves(state, "job", 1)
 	state.stress = 0
@@ -103,14 +106,14 @@ test("обе фазы используют один снимок: стресс �
 		{ type: "effct_assignFreeSlaves", id: "job", amount: -1 },
 	] })
 	const month = prepareTurn(state)
-	const snapshot = structuredClone(month.read_state)
+	const snapshot = structuredClone(month)
 	processJobEffects(state, month)
 	processJobProduction(state, month)
 	assert.equal(state.stress, 15)
 	assert.equal(state.money, GameState.money + 100)
 	assert.equal(job.assigned_slaves, 10)
 	assert.equal(job.production_gained, 10)
-	assert.deepEqual(month.read_state, snapshot)
+	assert.deepEqual(month, snapshot)
 	assert.throws(() => processJobEffects(state), /снимок/)
 	assert.throws(() => processJobProduction(state), /снимок/)
 })
@@ -162,7 +165,7 @@ test("удаление источника останавливает его сп
 	assert.deepEqual(state.jobs, [])
 })
 
-test("завершившаяся в фазе эффектов работа не получает обычного производства", () => {
+test("завершение в compute отложено до начисления производства всем", () => {
 	const state = createState()
 	const job = addTemporary(state, "job", { per_slave_effects: [
 		{ type: "effct_changeJobProgress", tag: "test", mode: "add", amount: 100 }, money(999),
@@ -170,8 +173,12 @@ test("завершившаяся в фазе эффектов работа не 
 	const month = prepareTurn(state)
 	processJobEffects(state, month)
 	processJobProduction(state, month)
-	assert.equal(job.production_gained, 100)
-	assert.equal(state.money, GameState.money + 10)
+	assert.equal(job.production_gained, 110)
+	assert.equal(state.money, GameState.money + 999)
+	assert.ok(state.jobs.includes(job))
+	completeTurnJobs(state, month)
+	assert.equal(state.money, GameState.money + 1009)
+	assert.deepEqual(state.jobs, [])
 })
 
 test("работа с повторно использованным ID обрабатывается как та же работа", () => {
@@ -200,11 +207,13 @@ test("обычное производство завершает работу, �
 	assert.equal(job.production_gained, 10)
 	processJobProduction(state, prepareTurn(state))
 	assert.equal(job.production_gained, 20)
+	assert.ok(state.jobs.includes(job))
+	completeTurnJobs(state, month)
 	assert.deepEqual(state.jobs, [])
 	assert.equal(state.money, GameState.money + 10)
 })
 
-test("семь работ каталога дают согласованный доход, стресс и процентные бонусы", (context) => {
+test("восемь работ каталога дают согласованный доход, стресс и процентные бонусы", (context) => {
 	const state = createState()
 	register(context, "building", { id: "bld_test", tags: [], job_ids: Object.keys(Jobs), modifiers: [
 		{ type: "modf_jobCapacity", tag: "all", mode: "add", amount: 10 },
@@ -218,7 +227,7 @@ test("семь работ каталога дают согласованный �
 	assert.equal(calculateModifiedValue(state, "modf_constructionSpeed"), 1.01)
 	assert.equal(calculateModifiedValue(state, "modf_slaveUpkeep"), 0.99)
 	processJobEffects(state, prepareTurn(state))
-	assert.equal(state.money, GameState.money + 140)
+	assert.equal(state.money, GameState.money + 280)
 	assert.equal(state.stress, 31)
 	assert.deepEqual(Jobs, previous_catalog)
 })
@@ -250,6 +259,6 @@ test("случайные награды исполняются один раз �
 	processJobEffects(state, month)
 	assert.equal(state.money, GameState.money + 10)
 	assert.notDeepEqual(state.random_state, previous_random)
-	assert.deepEqual(month.read_state.random_state, previous_random)
+	assert.deepEqual(month.random_state, previous_random)
 })
 

@@ -75,7 +75,7 @@ function setBase(context, type, base) {
 	})
 }
 
-test("каталог покрывает все 14 типов концепта; множители имеют нейтральную базу 1", () => {
+test("каталог покрывает все 15 типов концепта; множители имеют нейтральную базу 1", () => {
 	const document = readFileSync(
 		new URL("../concepts/content/Modifiers.md", import.meta.url),
 		"utf8",
@@ -83,7 +83,7 @@ test("каталог покрывает все 14 типов концепта; �
 	const types = [...document.matchAll(/^\| `(modf_\w+)`/gm)].map(
 		(match) => match[1],
 	)
-	assert.equal(types.length, 14)
+	assert.equal(types.length, 15)
 	assert.deepEqual(Object.keys(ModifierDefinitions).sort(), types.sort())
 	for (const type of types) {
 		const expected = ["modf_jobEfficiency", "modf_constructionSpeed", "modf_slaveUpkeep", "modf_stressGain", "modf_stressReduction", "modf_eventWeight", "modf_buildingUpkeep", "modf_graceDecline"].includes(type) ? 1 : 0

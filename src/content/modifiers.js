@@ -21,6 +21,7 @@ export const ModifierDefinitions = {
 	modf_slaveBirthRate: { default_base: 0, requires_tag: false },
 	modf_constructionSpeed: { default_base: 1, requires_tag: false },
 	modf_constructionSlots: { default_base: 0, requires_tag: false },
+	modf_farmSize: { default_base: 0, requires_tag: false },
 	modf_maxBuildings: {
 		default_base: 0,
 		requires_tag: true,
