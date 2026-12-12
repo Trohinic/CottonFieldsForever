@@ -1,6 +1,6 @@
 /** Заполняет скетч примерами; назначения локальные, игровой GameState не изменяется. */
 import { Jobs, Buildings, Decisions, Statuses, DemoEvent } from "./data.js"
-import { createIcon, createIconGroup, createRichText } from "../src/ui/rich_text.js"
+import { createIconGroup, createRichText } from "../src/ui/rich_text.js"
 import { initializeTooltips } from "../src/ui/tooltips.js"
 
 const TOTAL_SLAVES = 10
@@ -32,7 +32,7 @@ function updateAssignments() {
 for (const job of Jobs) {
     const row = element("div", "work-assigment")
     const name = element("span", "name")
-    name.append(createIcon(job.icon), document.createTextNode(job.name))
+    name.append(createIconGroup(job.icon), document.createTextNode(job.name))
     attachTip(name, job)
     const slider = element("input")
     slider.type = "range"
@@ -76,7 +76,7 @@ for (const building of Buildings) {
     button.setAttribute("aria-label", building.name)
     if (building.unavailable) button.setAttribute("aria-disabled", "true")
     attachTip(button, building)
-    button.append(createIcon(building.icon), element("span", "building-count", building.state === "building" ? "1 + 1" : String(building.amount)))
+    button.append(createIconGroup(building.icon), element("span", "building-count", building.state === "building" ? "1 + 1" : String(building.amount)))
     item.append(button)
     document.querySelector(building.group === "farm" ? "#farm-buildings" : "#other-buildings").append(item)
 }
@@ -87,7 +87,8 @@ for (const decision of Decisions) {
     button.type = "button"
     if (decision.unavailable) button.setAttribute("aria-disabled", "true")
     attachTip(button, decision)
-    const name = element("span", "decision-name", decision.name)
+    const name = element("span", "decision-name")
+    name.append(createIconGroup(decision.icon), document.createTextNode(decision.name))
     const note = element("span", "decision-details", decision.note)
     button.append(name, note)
     item.append(button)
@@ -98,7 +99,7 @@ for (const status of Statuses) {
     const button = element("button", "status")
     button.type = "button"
     button.setAttribute("aria-label", `${status.name}, ${status.duration}`)
-    button.append(createIconGroup(status.icons ?? status.icon), element("span", "", status.duration))
+    button.append(createIconGroup(status.icon), element("span", "", status.duration))
     attachTip(button, status)
     document.querySelector("#Statuses").append(button)
 }
@@ -117,13 +118,14 @@ function openDemoEvent() {
     const overlay = document.querySelector("#Event-Overlay")
     if (!overlay.hidden) return
     resetTooltips()
-    document.querySelector("#Event-Title").textContent = DemoEvent.name
+    document.querySelector("#Event-Title").replaceChildren(createIconGroup(DemoEvent.icon), document.createTextNode(DemoEvent.name))
     document.querySelector("#Event-Description").replaceChildren(createRichText(DemoEvent.description))
     const list = document.querySelector("#Event-Options")
     list.replaceChildren()
     for (const option of DemoEvent.options) {
         const item = element("li")
-        const button = element("button", "event-option", option.name)
+        const button = element("button", "event-option")
+        button.append(createIconGroup(option.icon), document.createTextNode(option.name))
         button.type = "button"
         attachTip(button, option)
         button.addEventListener("click", closeDemoEvent)

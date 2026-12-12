@@ -6,6 +6,7 @@ export const Buildings = {}
 /** Пример хлопкового поля. Цена, производство и содержание — условные числа для формы данных, не утверждённый баланс. */
 export const BuildingExample = {
 	id: "bld_cotton_field",
+	icon: ["cotton_field"],
 	name: "Cotton Field",
 	description: "Adds ten places to the shared cotton field job.",
 	tags: ["field", "cotton"],

@@ -1,6 +1,7 @@
 /** Безопасное преобразование игрового текста в DOM: понятия и иконки, без исполнения HTML. */
 import { Concepts } from "./concepts.js"
 import { Icons } from "./icons.js"
+import { validateIconList } from "../validation/icons.js"
 
 /**
  * Создаёт фрагмент текста; неизвестные и некорректные вставки сохраняет буквально.
@@ -49,13 +50,14 @@ export function createIcon(name) {
 
 /**
  * Объединяет несколько иконок в компактную группу, сохраняя порядок из данных.
- * @param {string|string[]} names Одна иконка или список имён из словаря.
+ * @param {string[]} [names=[]] Упорядоченный массив имён из словаря.
  * @returns {HTMLSpanElement} Группа иконок.
  */
 export function createIconGroup(names = []) {
+    validateIconList(names)
     const group = document.createElement("span")
     group.className = "icon-group"
-    for (const name of Array.isArray(names) ? names : [names]) {
+    for (const name of names) {
         group.append(createIcon(name))
     }
     return group

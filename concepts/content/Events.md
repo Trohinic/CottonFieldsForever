@@ -19,6 +19,7 @@
 | Поле ответа | Тип | Значение |
 | --- | --- | --- |
 | `id` | string | ID ответа внутри события |
+| `icon` | string[], необязательное | Иконки перед названием в порядке массива; по умолчанию `[]` |
 | `name` | string | Название на русском |
 | `description` | string | Описание на русском |
 | `conditions` | condition[], необязательное | Условия доступности; отсутствие означает отсутствие ограничений |
@@ -32,6 +33,7 @@
 ```js
 const EventDefinitionExample = {
     id: "evnt_crop_failure",
+    icon: [],
     name: "Неурожай",
     description: "Часть урожая потеряна.",
     tags: [
@@ -45,6 +47,7 @@ const EventDefinitionExample = {
     options: [
         {
             id: "opt_accept_loss",
+            icon: [],
             name: "Смириться с потерями",
             description: "Потерять часть дохода и получить божью благодать.",
             conditions: [],
@@ -72,6 +75,7 @@ const EventInstanceExample = {
 const DynamicEventInstanceExample = {
     event: {
         id: "evnt_local_crop_failure",
+        icon: [],
         name: "Местный неурожай",
         description: "Часть урожая потеряна.",
         tags: [
@@ -85,6 +89,7 @@ const DynamicEventInstanceExample = {
         options: [
             {
                 id: "opt_accept_loss",
+                icon: [],
                 name: "Смириться с потерями",
                 description: "Потерять часть дохода и получить божью благодать.",
                 conditions: [],

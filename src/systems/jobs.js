@@ -272,6 +272,7 @@ export function addJob(state, job) {
 	const instance =
 		job.mode === "temporary"
 			? {
+					icon: [],
 					base_capacity: -1,
 					production_gained: 0,
 					paid_money: 0,

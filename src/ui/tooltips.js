@@ -64,7 +64,7 @@ export function initializeTooltips(root, resolve_object = () => null) {
         panel.style.setProperty("--tooltip-pin-delay", `${PIN_DELAY}ms`)
         const heading = document.createElement("strong")
         heading.className = "tooltip-heading"
-        if (definition.icons || definition.icon) heading.append(createIconGroup(definition.icons ?? definition.icon), " ")
+        if (definition.icon?.length) heading.append(createIconGroup(definition.icon), " ")
         heading.append(createRichText(definition.name))
         const body = document.createElement("div")
         body.className = "tooltip-description"

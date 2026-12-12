@@ -26,6 +26,7 @@
 ```js
 const BuildingDefinitionExample = {
     id: "bld_cotton_field",
+    icon: [],
     name: "Хлопковые поля",
     description: "Добавляет десять мест к общей работе на хлопковых полях.",
     tags: [

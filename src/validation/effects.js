@@ -3,6 +3,7 @@
 import { getDefinition } from "../core/registry.js"
 import { isJsonValue } from "../utils/json.js"
 import { validateJobAddition, validateJobAssignment } from "./jobs.js"
+import { validateEntityIcons } from "./icons.js"
 
 /** Обязательные поля известных типов; ссылки и вложенные списки проверяются отдельно. */
 const EffectFields = {
@@ -68,6 +69,7 @@ function validateDynamic(definition) {
 	) {
 		throw new Error("Ожидалось JSON-определение сущности с id и tags")
 	}
+	validateEntityIcons(definition)
 }
 
 /**

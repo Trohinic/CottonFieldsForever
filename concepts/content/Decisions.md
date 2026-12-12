@@ -29,6 +29,7 @@ Defined-запись содержит `id` и runtime-поля. Dynamic-запи
 ```js
 const DecisionDefinitionExample = {
     id: "dcsn_inspect_fields",
+    icon: [],
     name: "Осмотреть поля",
     description: "Осмотреть поля плантации.",
     tags: [
@@ -57,6 +58,7 @@ const DecisionInstanceExample = {
 
 const DynamicDecisionInstanceExample = {
     id: "dcsn_inspect_after_storm",
+    icon: [],
     name: "Осмотреть поля после бури",
     description: "Осмотреть поля плантации.",
     tags: [

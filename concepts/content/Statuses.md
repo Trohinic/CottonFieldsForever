@@ -23,6 +23,7 @@ Defined-runtime-запись: `{ id, turns_left }`. Dynamic-запись хра�
 ```js
 const StatusDefinitionExample = {
     id: "sts_drought",
+    icon: [],
     name: "Засуха",
     description: "Снижает эффективность хлопковых полей в течение срока действия.",
     tags: [
@@ -51,6 +52,7 @@ const StatusInstanceExample = {
 
 const DynamicStatusInstanceExample = {
     id: "sts_local_drought",
+    icon: [],
     name: "Местная засуха",
     description: "Снижает эффективность хлопковых полей в течение срока действия.",
     tags: [

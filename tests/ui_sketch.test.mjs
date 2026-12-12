@@ -81,6 +81,19 @@ test("sketch assets, assignments, rich text and nested tooltip lifecycle", { tim
             await delay(100)
         }
         assert.equal(await evaluate('document.querySelectorAll(".work-assigment").length'), 8)
+        const job_icons = await evaluate(`(async () => {
+            const { Jobs } = await import('../src/content/jobs.js')
+            return {
+                displayed: [...document.querySelectorAll('#Permanent-Work .name')].map(node => [...node.querySelectorAll('img')].map(image => image.alt.slice(1))),
+                expected: Object.values(Jobs).map(job => job.icon ?? [])
+            }
+        })()`)
+        assert.deepEqual(job_icons.displayed, job_icons.expected)
+        assert.deepEqual(await evaluate(`(async () => {
+            const { createIconGroup } = await import('../src/ui/rich_text.js')
+            return [createIconGroup().childElementCount, createIconGroup([]).childElementCount, [...createIconGroup(['cotton', 'arrow_down']).children].map(image => image.alt)]
+        })()`), [0, 0, ['@cotton', '@arrow_down']])
+        assert.equal(await evaluate('document.querySelector(".decision-name .icon-group").childElementCount'), 0)
         assert.deepEqual(await evaluate(`(async () => {
             const { Jobs } = await import('../src/content/jobs.js')
             return {
@@ -146,10 +159,19 @@ test("sketch assets, assignments, rich text and nested tooltip lifecycle", { tim
         assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true)
         const mobile = await command("Page.captureScreenshot", { format: "png", captureBeyondViewport: true })
         await writeFile(join(tmpdir(), "cotton-sketch-mobile.png"), Buffer.from(mobile.data, "base64"))
+        await evaluate(`(async () => {
+            const { DemoEvent } = await import('../sketch/data.js')
+            DemoEvent.icon = ['cotton', 'arrow_down']
+            DemoEvent.options[0].icon = ['money']
+            delete DemoEvent.options[1].icon
+        })()`)
         await evaluate('document.querySelector("#next-month-button").click()')
         assert.equal(await evaluate('document.querySelector("#Event-Overlay").hidden'), false)
         assert.equal(await evaluate('document.querySelector("#Sketch-App").inert'), true)
         assert.equal(await evaluate('document.querySelector("#Event-Title").textContent'), "Неурожай")
+        assert.deepEqual(await evaluate('[...document.querySelectorAll("#Event-Title img")].map(image => image.alt)'), ['@cotton', '@arrow_down'])
+        assert.deepEqual(await evaluate('[...document.querySelectorAll("#Event-Options li:first-child img")].map(image => image.alt)'), ['@money'])
+        assert.equal(await evaluate('document.querySelectorAll("#Event-Options li:nth-child(2) img").length'), 0)
         assert.equal(await evaluate('document.querySelectorAll("#Event-Options button").length'), 3)
         await hover('#Event-Options button')
         assert.equal(await count(), 1)

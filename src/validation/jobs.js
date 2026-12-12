@@ -4,6 +4,7 @@ import { getDefinition } from "../core/registry.js"
 import { isJsonValue } from "../utils/json.js"
 import { validateEffectList } from "./effects.js"
 import { validateModifierList } from "./modifiers.js"
+import { validateEntityIcons } from "./icons.js"
 
 /**
  * Проверяет безопасное целое с заданной нижней границей.
@@ -32,6 +33,7 @@ export function validateJobDefinition(job, expected_mode) {
 		for (const field of ["id", "name", "description"]) {
 			if (typeof job[field] !== "string" || (field === "id" && !job[field])) throw new Error(`${field}: ожидалась строка`)
 		}
+		validateEntityIcons(job)
 		if (!Array.isArray(job.tags) || !job.tags.every((tag) => typeof tag === "string")) throw new Error("tags: ожидался массив строк")
 		if (!["permanent", "temporary"].includes(expected_mode) || job.mode !== expected_mode) throw new Error(`mode: ожидалось ${expected_mode}`)
 		validateJobInteger(Object.hasOwn(job, "base_capacity") ? job.base_capacity : -1, "base_capacity", -1)

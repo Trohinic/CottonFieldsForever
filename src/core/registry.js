@@ -5,6 +5,7 @@ import { Jobs } from "../content/jobs.js"
 import { Statuses } from "../content/statuses.js"
 import { Decisions } from "../content/decisions.js"
 import { Events } from "../content/events.js"
+import { validateEntityIcons } from "../validation/icons.js"
 
 /** Каталоги по виду сущности; ключи вложенных объектов — ID определений. */
 export const Registry = {
@@ -40,7 +41,9 @@ export function getDefinition(entity_kind, entity_id) {
 	if (typeof entity_id !== "string" || !Object.hasOwn(Registry[entity_kind], entity_id)) {
 		throw new Error(`Неизвестный ID ${entity_kind}: ${entity_id}`)
 	}
-	return Registry[entity_kind][entity_id]
+	const definition = Registry[entity_kind][entity_id]
+	validateEntityIcons(definition)
+	return definition
 }
 
 /**
@@ -67,6 +70,7 @@ export function resolveEntity(entity_kind, instance) {
 		if (!definition || typeof definition.id !== "string" || !Array.isArray(definition.tags)) {
 			throw new Error("Некорректное dynamic-определение события")
 		}
+		validateEntityIcons(definition)
 		return definition
 	}
 	if (entity_kind === "job" && !["permanent", "temporary"].includes(instance.mode)) {
@@ -79,6 +83,7 @@ export function resolveEntity(entity_kind, instance) {
 		if (typeof instance.id !== "string" || !Array.isArray(instance.tags)) {
 			throw new Error(`Некорректное dynamic-определение ${entity_kind}`)
 		}
+		validateEntityIcons(instance)
 		return instance
 	}
 	return getDefinition(entity_kind, instance.id)

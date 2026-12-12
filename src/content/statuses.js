@@ -6,6 +6,7 @@ export const Statuses = {}
 /** Пример однократного месячного статуса; числовая сила условная. Тот же формат допустим для dynamic-статуса. */
 export const StatusExample = {
 	id: "sts_drought",
+	icon: ["cotton", "arrow_down"],
 	name: "Drought",
 	description: "Reduces cotton field efficiency for the next month.",
 	tags: ["weather", "drought", "negative"],

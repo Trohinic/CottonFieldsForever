@@ -4,6 +4,7 @@
 export const Jobs = {
 	job_cotton_field: {
 		id: "job_cotton_field",
+		icon: ["cotton"],
 		name: "Хлопковые поля",
 		description:
 			"Зное солнце... пора собирать хлопок. \n\n Каждый назначенный раб базово производит 1 @money / мес",
@@ -17,9 +18,10 @@ export const Jobs = {
 	},
 	job_coffee_field: {
 		id: "job_coffee_field",
+		icon: ["coffee"],
 		name: "Кофейные поля",
 		description:
-			"Просто чёрного кофе мне! \n\n Каждый назначенный раб увеличивает скорость <construction;строительства> @cog@arrow_up на 1%",
+			"Просто чёрного кофе мне! \n\n Каждый назначенный раб увеличивает скорость <construction;строительства> @construction@arrow_up на 1%",
 		tags: ["field", "coffee", "permanent"],
 		mode: "permanent",
 		base_capacity: 0,
@@ -30,6 +32,7 @@ export const Jobs = {
 	},
 	job_tobacco_field: {
 		id: "job_tobacco_field",
+		icon: ["tobacco"],
 		name: "Табачные поля",
 		description:
 			"Ничто так не расслабляет, как старый добрый табак \n\n Каждый назначенный раб снижает <stress;стресс> @stress@arrow_down на 1 в месяц",
@@ -43,6 +46,7 @@ export const Jobs = {
 	},
 	job_watermelon_field: {
 		id: "job_watermelon_field",
+		icon: ["watermelon"],
 		name: "Арбузные поля",
 		description:
 			"Вкусные и сочные арбузы, утоляют голод и жажду \n\n Каждый назначенный раб уменьшает содержание рабов @feeding@arrow_up на 1%",
@@ -56,6 +60,7 @@ export const Jobs = {
 	},
 	job_stables: {
 		id: "job_stables",
+		icon: ["stables"],
 		name: "Конюшни",
 		description:
 			"Тпру! Игого! Фрр! \n\n Каждый назначенный раб увеличивает <efficiency;эффективность> @power@arrow_up других работ на 10%",
@@ -74,6 +79,7 @@ export const Jobs = {
 	},
 	job_forge: {
 		id: "job_forge",
+		icon: ["anvil"],
 		name: "Кузня",
 		description:
 			"Куй железо пока горячо! \n\n Каждый назначенный раб увеличивает <efficiency;эффективность> @power@arrow_up других работ на 20%",
@@ -92,6 +98,7 @@ export const Jobs = {
 	},
 	job_overseer: {
 		id: "job_overseer",
+		icon: ["servant"],
 		name: "Надсмотрщики",
 		description:
 			"Пристально и жестоко следят за выполнением работ \n\n Каждый назначенный раб добавляет 3 <stress;стресса> @stress@arrow_up в месяц и и увеличивает <efficiency;эффективность> @power@arrow_up других работ на 10%",

@@ -6,6 +6,7 @@ export const Decisions = {}
 /** Пример структуры решения; флаг иллюстрирует эффект, кулдаун — формат данных, стартовый контент не задаётся. */
 export const DecisionExample = {
 	id: "dcsn_inspect_fields",
+	icon: [],
 	name: "Inspect Fields",
 	description: "Inspect the plantation fields.",
 	tags: ["field", "inspection"],

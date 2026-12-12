@@ -11,7 +11,7 @@ export function renderGame(root_element, view) {}
 
 /**
  * Показывает первое событие как блокирующее окно либо скрывает окно при пустой очереди.
- * Для каждого видимого ответа выводит name и description.
+ * Для события и каждого видимого ответа выводит массив icon перед name, затем description; отсутствие icon означает [].
  * @param {HTMLElement} root_element Корень приложения.
  * @param {Object|null} event_view Событие с видимыми ответами и их доступностью.
  * @returns {void}

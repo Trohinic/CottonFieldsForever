@@ -28,6 +28,7 @@
 ```js
 const JobDefinitionExample = {
     id: "job_cotton_field",
+    icon: [],
     name: "Хлопковые поля",
     description: "Сбор и продажа хлопка.",
     tags: [
@@ -55,6 +56,7 @@ const JobInstanceExample = {
 
 const ConstructionJobInstanceExample = {
     id: "job_construction_cotton_field_1",
+    icon: [],
     name: "Строительство хлопковых полей",
     description: "После завершения добавляет хлопковые поля.",
     tags: [

@@ -86,7 +86,7 @@ test("каталог покрывает все 14 типов концепта; �
 	assert.equal(types.length, 14)
 	assert.deepEqual(Object.keys(ModifierDefinitions).sort(), types.sort())
 	for (const type of types) {
-		const expected = ["modf_jobEfficiency", "modf_constructionSpeed", "modf_slaveUpkeep", "modf_stressGain", "modf_stressReduction"].includes(type) ? 1 : 0
+		const expected = ["modf_jobEfficiency", "modf_constructionSpeed", "modf_slaveUpkeep", "modf_stressGain", "modf_stressReduction", "modf_eventWeight", "modf_buildingUpkeep", "modf_graceDecline"].includes(type) ? 1 : 0
 		assert.equal(ModifierDefinitions[type].default_base, expected)
 		assert.equal(calculateModifiedValue(createState(), type), expected)
 	}
@@ -257,6 +257,7 @@ test("групповой бонус зданий включает all; runtime-�
 })
 
 test("цели событий поддерживают defined и dynamic формат очереди", (context) => {
+	setBase(context, "modf_eventWeight", 0)
 	registerDefinition(context, "event", {
 		id: "evnt_target",
 		tags: ["negative"],
