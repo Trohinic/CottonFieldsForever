@@ -188,7 +188,7 @@ export function checkCondition(state, condition, context) {
 /**
  * Находит самое недавнее завершённое событие для условий истории; не зависит от системы генерации событий.
  * @param {GameStateData} state Состояние для чтения.
- * @param {{event_id?: string, tag?: string}} selector Ровно один критерий; all — любой тег.
+ * @param {{event_id?: string, tag?: string|string[]}} selector Ровно один критерий; all — любой тег.
  * @returns {Object|null} Последняя запись или null.
  */
 export function findLatestEvent(state, selector) {

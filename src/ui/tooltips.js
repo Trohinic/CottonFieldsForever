@@ -1,5 +1,5 @@
 /** Вложенные тултипы: закрепление через 1 секунду, закрытие через 500 мс после ухода. */
-import { Concepts } from "./concepts.js"
+import { Concepts } from "../content/concepts.js"
 import { InterfaceDescriptions } from "./interface_descriptions.js"
 import { createRichText, createIconGroup } from "./rich_text.js"
 

@@ -1,5 +1,6 @@
 /** Минимальная проверка контрактов эффектов и всех вложенных ветвей до исполнения. */
 
+import { isTagSelector, validateEntitySelector } from "./selectors.js"
 import { getDefinition } from "../core/registry.js"
 import { isJsonValue } from "../utils/json.js"
 import { validateJobAddition, validateJobAssignment } from "./jobs.js"
@@ -12,19 +13,21 @@ const EffectFields = {
 	effct_changeStress: { mode: "mode", amount: "number" },
 	effct_changeGrace: { mode: "mode", amount: "number" },
 	effct_changeSlaves: { mode: "mode", amount: "number" },
-	effct_changeJobProgress: { tag: "string", mode: "mode", amount: "number" },
+	effct_changeJobProgress: { mode: "mode", amount: "number" },
+	effct_changeStatusDuration: { mode: "mode", amount: "number" },
+	effct_changeDecisionCooldown: { mode: "mode", amount: "number" },
 	effct_addBuilding: { id: "string", amount: "integer" },
 	effct_addJob: {},
 	effct_assignFreeSlaves: { amount: "integer" },
 	effct_addStatus: {},
 	effct_addDecision: { decision: "object" },
 	effct_addEventToQueue: {},
-	effct_setStatusDuration: { tag: "string", turns_left: "integer" },
-	effct_setDecisionCooldown: { tag: "string", cooldown: "integer" },
-	effct_removeBuilding: { tag: "string" },
-	effct_removeJob: { tag: "string" },
-	effct_removeStatus: { tag: "string" },
-	effct_removeDecision: { tag: "string" },
+	effct_setStatusDuration: { tag: "tag", turns_left: "integer" },
+	effct_setDecisionCooldown: { tag: "tag", cooldown: "integer" },
+	effct_removeBuilding: { tag: "tag" },
+	effct_removeJob: { tag: "tag" },
+	effct_removeStatus: { tag: "tag" },
+	effct_removeDecision: { tag: "tag" },
 	effct_setFlag: { flag: "string", value: "boolean" },
 	effct_setData: { key: "string", value: "json" },
 	effct_randomChance: {
@@ -42,6 +45,7 @@ const EffectFields = {
  * @returns {boolean} Корректность.
  */
 function matchesType(value, expected_type) {
+	if (expected_type === "tag") return isTagSelector(value)
 	if (expected_type === "number")
 		return typeof value === "number" && Number.isFinite(value)
 	if (expected_type === "integer") return Number.isSafeInteger(value)
@@ -113,6 +117,7 @@ export function validateEffect(effect) {
 					`Некорректное поле ${field}, ожидалось ${expected_type}`,
 				)
 		}
+		if (["effct_changeJobProgress", "effct_changeStatusDuration", "effct_changeDecisionCooldown"].includes(effect.type)) validateEntitySelector(effect)
 		if (effect.type === "effct_addBuilding") {
 			validateBuildingDefinition(getDefinition("building", effect.id))
 			if (effect.amount < 0)

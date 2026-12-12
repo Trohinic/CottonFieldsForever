@@ -31,7 +31,7 @@ function money(mode, amount) {
 test("все типы документа доступны сразу после импорта", () => {
 	const documentation = readFileSync(new URL("../concepts/content/Effects.md", import.meta.url), "utf8")
 	const documented_types = [...new Set([...documentation.matchAll(/^\| `(effct_\w+)`/gm)].map((match) => match[1]))]
-	assert.equal(documented_types.length, 21)
+	assert.equal(documented_types.length, 23)
 	assert.deepEqual(Object.keys(EffectHandlers).sort(), documented_types.sort())
 	assert.ok(Object.values(EffectHandlers).every((handler) => typeof handler === "function"))
 })

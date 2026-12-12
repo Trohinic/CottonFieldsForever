@@ -4,6 +4,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { GameState } from "../src/core/game_state.js"
 import { Registry } from "../src/core/registry.js"
+import { syncBuildingJobs } from "../src/systems/buildings.js"
 import { Jobs } from "../src/content/jobs.js"
 import { initializeRandom } from "../src/utils/random.js"
 import { applyEffect, applyEffects } from "../src/systems/effects.js"
@@ -101,9 +102,10 @@ test("подготовка эффектов чистая, применение �
 
 test("применение производства проверяет ID, режим и числовой аргумент", () => {
 	const state = createState()
+	state.buildings.push({ id: "bld_cotton_field", amount: 1 })
 	addJob(state, { id: "job_cotton_field" })
 	assert.throws(() => addJobProduction(state, "missing", 0), /активной/)
-	assert.throws(() => addJobProduction(state, "job_cotton_field", 1), /временная/)
+	assert.throws(() => addJobProduction(state, "job_cotton_field", 1), /production_required/)
 	const job = addTemporary(state, "job")
 	for (const amount of [-1, 0.1, NaN, Infinity]) assert.throws(() => addJobProduction(state, job.id, amount))
 	assert.equal(job.production_gained, 0)
@@ -120,6 +122,7 @@ test("каталог содержит восемь валидных работ, 
 
 test("defined-ссылка, dynamic-копия, начальные поля и уникальность ID", () => {
 	const state = createState()
+	state.buildings.push({ id: "bld_cotton_field", amount: 1 })
 	addJob(state, { id: "job_cotton_field" })
 	assert.deepEqual(state.jobs[0], { id: "job_cotton_field", mode: "permanent", assigned_slaves: 0 })
 	const definition = temporary("job_temp", { assigned_slaves: 5, paid_money: 123, per_slave_effects: [money(10)] })
@@ -329,6 +332,7 @@ test("изменение прогресса не захватывает доба
 test("удаление защищённой работы зданий выдаёт ошибку до удаления любых целей", (context) => {
 	const state = createState()
 	addTemporary(state, "temp")
+	state.buildings.push({ id: "bld_cotton_field", amount: 1 })
 	addJob(state, { id: "job_cotton_field" })
 	register(context, "building", { id: "bld_test", tags: [], job_ids: ["job_cotton_field"], modifiers: [] })
 	state.buildings.push({ id: "bld_test", amount: 1 })
@@ -337,6 +341,8 @@ test("удаление защищённой работы зданий выдаё
 	assert.deepEqual(state, previous)
 	assert.throws(() => applyEffect(state, { type: "effct_removeJob", tag: "cotton" }), /зданию/)
 	state.buildings = []
+	assert.throws(() => removeJobs(state, "all"), /зданию/)
+	syncBuildingJobs(state)
 	removeJobs(state, "all")
 	assert.deepEqual(state.jobs, [])
 })
@@ -350,6 +356,7 @@ test("отмена возвращает половину оплаты, удал�
 	addTemporary(state, "job", { paid_money: 101 })
 	removeJobs(state, "test")
 	assert.equal(state.money, GameState.money + 50)
+	state.buildings.push({ id: "bld_cotton_field", amount: 1 })
 	addJob(state, { id: "job_cotton_field" })
 	assert.throws(() => cancelTemporaryJob(state, "job_cotton_field"), /временную/)
 })

@@ -3,6 +3,7 @@
  * Расчёты получают состояние явно; система не зависит от организатора месячного цикла.
  */
 
+import { isTagSelector } from "../validation/selectors.js"
 import { Balance, GameRules } from "../core/constants.js"
 import {
 	Registry,
@@ -19,7 +20,7 @@ import {
 	validateBuildingDefinition,
 	validateBuildingInteger,
 } from "../validation/buildings.js"
-import { validateJobAddition } from "../validation/jobs.js"
+import { validateJobAddition, validateJobDefinition } from "../validation/jobs.js"
 
 /** @typedef {import("../core/game_state.js").GameStateData} GameStateData */
 /** @typedef {import("../core/registry.js").EntityContext} EntityContext */
@@ -125,7 +126,7 @@ export function checkConstruction(state, building_id) {
 	)
 		reasons.push("Здание скрыто условиями видимости")
 	for (const [index, condition] of (
-		definition.build_conditions ?? []
+		definition.construction_conditions ?? []
 	).entries()) {
 		if (!checkCondition(state, condition, context))
 			reasons.push(`Не выполнено условие строительства №${index + 1}`)
@@ -218,8 +219,8 @@ export function startConstruction(state, building_id) {
 	const money = state.money - definition.cost_money
 	if (!Number.isSafeInteger(money))
 		throw new Error("Переполнение денег при строительстве")
-	state.money = money
 	addJob(state, job)
+	state.money = money
 }
 
 /**
@@ -242,11 +243,6 @@ export function cancelConstruction(state, job_id) {
  * @returns {void}
  */
 export function syncBuildingJobs(state) {
-	const managed_ids = new Set(
-		Object.values(Registry.building).flatMap(
-			(building) => building.job_ids ?? [],
-		),
-	)
 	const required_ids = new Set()
 	for (const building of state.buildings) {
 		validateBuildingInteger(building.amount, "amount", 1)
@@ -254,6 +250,7 @@ export function syncBuildingJobs(state) {
 			required_ids.add(id)
 	}
 	for (const id of required_ids) {
+		validateJobDefinition(getDefinition("job", id), "permanent")
 		validateJobAddition({ id })
 		const existing = state.jobs.filter((job) => job.id === id)
 		if (
@@ -264,9 +261,7 @@ export function syncBuildingJobs(state) {
 	}
 	state.jobs = state.jobs.filter(
 		(job) =>
-			job.mode !== "permanent" ||
-			!managed_ids.has(job.id) ||
-			required_ids.has(job.id),
+			job.mode !== "permanent" || required_ids.has(job.id),
 	)
 	for (const id of required_ids) {
 		if (!state.jobs.some((job) => job.id === id)) addJob(state, { id })
@@ -275,7 +270,7 @@ export function syncBuildingJobs(state) {
 }
 
 /**
- * Добавляет экземпляры последовательно, выполняя полный on_build_effects каждого.
+ * Добавляет экземпляры последовательно, выполняя полный on_construction_finished_effects каждого.
  * Принудительное добавление не проверяет цену и строительные лимиты.
  * @param {GameStateData} state Изменяемое состояние.
  * @param {string} building_id ID здания.
@@ -298,7 +293,7 @@ export function addBuilding(state, building_id, amount, context) {
 			state.buildings.push(building)
 		}
 		syncBuildingJobs(state)
-		applyEffects(state, definition.on_build_effects ?? [], {
+		applyEffects(state, definition.on_construction_finished_effects ?? [], {
 			...context,
 			source: definition,
 			building,
@@ -315,7 +310,7 @@ export function addBuilding(state, building_id, amount, context) {
  * @returns {void}
  */
 export function removeBuildings(state, tag, context) {
-	if (typeof tag !== "string") throw new Error("Ожидался тег здания")
+	if (!isTagSelector(tag)) throw new Error("Ожидался тег здания")
 	const removed = state.buildings.filter((building) =>
 		hasTag(getDefinition("building", building.id), tag),
 	)

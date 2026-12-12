@@ -1,7 +1,8 @@
 /** Назначения, подготовка месячных эффектов, производство и жизненный цикл работ. DOM и запуск строительства сюда не входят. */
 
+import { validateEntitySelector } from "../validation/selectors.js"
 import { Balance, GameRules } from "../core/constants.js"
-import { getDefinition, resolveEntity, hasTag } from "../core/registry.js"
+import { getDefinition, resolveEntity, hasTag, matchesEntitySelector } from "../core/registry.js"
 import {
 	validateJobAddition,
 	validateJobInteger,
@@ -141,7 +142,7 @@ export function calculateJobEfficiency(state, job) {
 /**
  * Вычисляет месячное производство с единой базой, округляя только конечный результат.
  * @param {Object} state Данные для чтения.
- * @param {Object} job Временная runtime-работа.
+ * @param {Object} job Runtime-работа с производством.
  * @returns {number} Неотрицательное целое производство.
  */
 export function calculateJobProduction(state, job) {
@@ -184,7 +185,7 @@ export function getJobEffects(state, job) {
 /**
  * Прибавляет производство; в compute завершение выполняет отдельный проход.
  * @param {Object} state Изменяемое состояние.
- * @param {string} job_id ID активной временной работы.
+ * @param {string} job_id ID активной работы с производством.
  * @param {number} amount Неотрицательное целое производство.
  * @param {Object} [context] Контекст эффектов завершения.
  * @returns {void}
@@ -192,36 +193,36 @@ export function getJobEffects(state, job) {
 export function addJobProduction(state, job_id, amount, context) {
 	validateJobInteger(amount, "production")
 	const job = getActiveJob(state, job_id)
-	if (job.mode !== "temporary") throw new Error("Производство получает только временная работа")
-	job.production_gained = addProgress(job.production_gained, "add", amount)
+	if (!hasJobProduction(job)) throw new Error("Производство получает только работа с production_required")
+	job.production_gained = addProgress(job.production_gained ?? 0, "add", amount)
 	if (state.phase !== "compute") completeJob(state, job, context)
 }
 
-/**
- * Завершает достигший цели объект один раз; его бонусы действуют до конца побочного списка.
- * @param {Object} state Основное состояние.
- * @param {Object} job Объект работы.
- * @param {Object} [context] Контекст эффектов.
- * @returns {void}
- */
+/** Наличие цели производства не зависит от постоянности работы. */
+export function hasJobProduction(job) {
+	return Object.hasOwn(resolveEntity("job", job), "production_required")
+}
+
+/** Выполняет готовые циклы; временную работу удаляет, постоянной сохраняет остаток. */
 function completeJob(state, job, context) {
-	if (
-		!state.jobs.some((entry) => entry.id === job.id) ||
-		job.mode !== "temporary" ||
-		CompletingJobs.has(job)
-	)
-		return
-	if (job.production_gained < job.production_required) return
+	if (!state.jobs.includes(job) || !hasJobProduction(job) || CompletingJobs.has(job)) return
+	const definition = resolveEntity("job", job)
+	const required = definition.production_required
+	if ((job.production_gained ?? 0) < required) return
 	CompletingJobs.add(job)
 	try {
-		applyEffects(state, job.on_complete_effects, {
-			...context,
-			source: job,
-			job,
-			stop_on_job_removal: false,
-		})
-		state.jobs = state.jobs.filter((entry) => entry.id !== job.id)
-		reconcileAssignments(state)
+		// Число циклов фиксируется до эффектов: самоприбавка не создаёт бесконечный цикл.
+		const cycles = job.mode === "temporary" ? 1 : Math.floor(job.production_gained / required)
+		for (let cycle = 0; cycle < cycles && state.jobs.includes(job) && job.production_gained >= required; cycle++) {
+			if (job.mode === "permanent") job.production_gained -= required
+			applyEffects(state, definition.on_complete_effects ?? [], {
+				...context, source: job, job, stop_on_job_removal: false,
+			})
+			if (job.mode === "temporary") {
+				state.jobs = state.jobs.filter((entry) => entry !== job)
+				reconcileAssignments(state)
+			}
+		}
 	} finally {
 		CompletingJobs.delete(job)
 	}
@@ -249,23 +250,23 @@ export function completeJobs(state, context, job_ids = state.jobs.map((job) => j
  */
 export function addJob(state, job) {
 	validateJobAddition(job)
-	if (state.jobs.some((entry) => entry.id === job.id))
-		throw new Error(`Работа ${job.id} уже существует`)
-	const instance =
-		job.mode === "temporary"
-			? {
-					icon: [],
-					base_capacity: -1,
-					production_gained: 0,
-					paid_money: 0,
-					per_slave_effects: [],
-					per_slave_modifiers: [],
-					on_complete_effects: [],
-					...structuredClone(job),
-					assigned_slaves: 0,
-				}
-			: { id: job.id, mode: "permanent", assigned_slaves: 0 }
+	const defined = Object.keys(job).length === 1
+	const definition = defined ? getDefinition("job", job.id) : job
+	if (definition.mode === "permanent" && !state.buildings.some((building) =>
+		building.amount > 0 && getDefinition("building", building.id).job_ids?.includes(job.id)))
+		throw new Error(`Постоянная работа ${job.id} должна иметь источник в здании`)
+	const created = state.jobs_created ?? 0
+	validateJobInteger(created, "jobs_created")
+	validateJobInteger(created + 1, "jobs_created")
+	validateJobInteger(state.turn, "turn")
+	const id = defined && definition.mode === "temporary" ? `${job.id}_${state.turn}_${created + 1}` : job.id
+	if (state.jobs.some((entry) => entry.id === id)) throw new Error(`Работа ${id} уже существует`)
+	const instance = defined
+		? { id, ...(definition.mode === "temporary" ? { job_id: job.id, paid_money: 0 } : {}), mode: definition.mode, assigned_slaves: 0 }
+		: { icon: [], base_capacity: -1, paid_money: 0, per_slave_effects: [], per_slave_modifiers: [], on_complete_effects: [], ...structuredClone(job), assigned_slaves: 0 }
+	if (Object.hasOwn(definition, "production_required")) instance.production_gained = definition.production_gained ?? 0
 	state.jobs.push(instance)
+	state.jobs_created = created + 1
 	reconcileAssignments(state)
 }
 
@@ -280,20 +281,8 @@ export function removeJobs(state, tag) {
 		hasTag(resolveEntity("job", job), tag),
 	)
 	for (const job of jobs) {
-		const protected_job =
-			job.mode === "permanent" &&
-			state.buildings.some((building) => {
-				return (
-					building.amount > 0 &&
-					getDefinition("building", building.id).job_ids?.includes(
-						job.id,
-					)
-				)
-			})
-		if (protected_job)
-			throw new Error(
-				`Работа ${job.id} принадлежит существующему зданию и не может быть удалена`,
-			)
+		if (job.mode === "permanent")
+			throw new Error(`Работа ${job.id} принадлежит зданию и не может быть удалена`)
 	}
 	state.jobs = state.jobs.filter((job) => !jobs.includes(job))
 	reconcileAssignments(state)
@@ -319,22 +308,22 @@ function addProgress(current, mode, amount) {
 /**
  * Меняет прогресс выбранных в начале операции ID по порядку jobs; новые ID не захватывает.
  * @param {Object} state Основное состояние.
- * @param {string} tag Тег либо all.
+ * @param {Object|string|string[]} selector ID, тег либо все запрошенные теги.
  * @param {string} mode add либо multiply.
  * @param {number} amount Конечное число.
  * @param {Object} [context] Контекст эффектов.
  * @returns {void}
  */
-export function changeJobProgress(state, tag, mode, amount, context) {
+export function changeJobProgress(state, selector, mode, amount, context) {
+	// Строка сохраняет контракт прямых вызовов по тегу.
+	if (typeof selector === "string" || Array.isArray(selector)) selector = { tag: selector }
+	validateEntitySelector(selector)
 	if (!["add", "multiply"].includes(mode) || !Number.isFinite(amount))
 		throw new Error("Некорректная операция прогресса")
-	const ids = state.jobs.filter(
-		(job) => job.mode === "temporary" && hasTag(resolveEntity("job", job), tag),
-	).map((job) => job.id)
-	for (const id of ids) {
-		const job = state.jobs.find((entry) => entry.id === id)
-		if (!job || job.mode !== "temporary") continue
-		job.production_gained = addProgress(job.production_gained, mode, amount)
+	const jobs = state.jobs.filter((job) => hasJobProduction(job) && matchesEntitySelector("job", job, selector))
+	for (const job of jobs) {
+		if (!state.jobs.includes(job)) continue
+		job.production_gained = addProgress(job.production_gained ?? 0, mode, amount)
 		if (state.phase !== "compute") completeJob(state, job, context)
 	}
 }
@@ -375,7 +364,7 @@ export function cancelTemporaryJob(state, job_id) {
 		throw new Error("Отменить можно только временную работу")
 	const money =
 		state.money +
-		Math.floor(job.paid_money * GameRules.CONSTRUCTION_REFUND_RATE)
+		Math.floor((job.paid_money ?? 0) * GameRules.CONSTRUCTION_REFUND_RATE)
 	if (!Number.isSafeInteger(money))
 		throw new Error("Переполнение денег при отмене работы")
 	state.money = money

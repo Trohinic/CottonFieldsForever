@@ -12,11 +12,15 @@ import {
 	reconcileAssignments,
 	getJobEffects,
 	calculateJobProduction,
+	hasJobProduction,
 	addJobProduction,
 	completeJobs as completeSelectedJobs,
 } from "../systems/jobs.js"
 import { applyEffects } from "../systems/effects.js"
-import { processBuildings, getBuildingUpkeepEffects } from "../systems/buildings.js"
+import {
+	processBuildings,
+	getBuildingUpkeepEffects,
+} from "../systems/buildings.js"
 
 /**
  * Шаг 0. Обрабатывает кнопку «Следующий месяц» через публичную команду игры.
@@ -103,7 +107,7 @@ export function processJobEffects(gameState, frame) {
 }
 
 /**
- * Шаг 7. Начисляет производство исходным временным работам по frame.
+ * Шаг 7. Начисляет производство исходным работам с производством по frame.
  * Завершение отложено до отдельного шага после начисления всем.
  * @param {GameStateData} gameState Основное состояние в фазе compute.
  * @param {GameStateData} frame Общий снимок месяца.
@@ -113,15 +117,21 @@ export function processJobProduction(gameState, frame) {
 	validateTurn(frame)
 	for (const source_job of frame.jobs) {
 		const job = gameState.jobs.find((entry) => entry.id === source_job.id)
-		if (!job || job.mode !== "temporary" || source_job.mode !== "temporary") continue
-		addJobProduction(gameState, job.id, calculateJobProduction(frame, source_job), { read_state: frame })
+		if (!job || !hasJobProduction(job) || !hasJobProduction(source_job))
+			continue
+		addJobProduction(
+			gameState,
+			job.id,
+			calculateJobProduction(frame, source_job),
+			{ read_state: frame },
+		)
 	}
 }
 
 /**
- * Шаг 8. Проверяет актуальный прогресс исходных временных работ после начисления всем.
- * Выполняет on_complete_effects с чтением frame, затем удаляет каждую завершённую работу
- * и освобождает назначения. Отдельный общий проход удаления не нужен.
+ * Шаг 8. Проверяет актуальный прогресс исходных работ с производством после начисления всем.
+ * Выполняет on_complete_effects с чтением frame. Временные удаляет с освобождением назначений;
+ * постоянным сохраняет остаток и назначения. Отдельный общий проход удаления не нужен.
  * В player и events завершение по-прежнему немедленное в системе jobs.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
  * @param {GameStateData} frame Полная копия состояния начала месяца для чтения.
@@ -129,7 +139,7 @@ export function processJobProduction(gameState, frame) {
  */
 export function completeJobs(gameState, frame) {
 	validateTurn(frame)
-	const job_ids = frame.jobs.filter((job) => job.mode === "temporary").map((job) => job.id)
+	const job_ids = frame.jobs.filter(hasJobProduction).map((job) => job.id)
 	completeSelectedJobs(gameState, { read_state: frame }, job_ids)
 }
 
@@ -142,7 +152,9 @@ export function completeJobs(gameState, frame) {
  */
 export function processBuildingUpkeep(gameState, frame) {
 	validateTurn(frame)
-	applyEffects(gameState, getBuildingUpkeepEffects(frame), { read_state: frame })
+	applyEffects(gameState, getBuildingUpkeepEffects(frame), {
+		read_state: frame,
+	})
 }
 
 /**
@@ -201,7 +213,11 @@ export function processEventQueue(gameState) {}
  * @returns {void}
  */
 function validateTurn(frame) {
-	if (frame?.phase !== "compute" || !Array.isArray(frame.jobs) || !Array.isArray(frame.buildings)) {
+	if (
+		frame?.phase !== "compute" ||
+		!Array.isArray(frame.jobs) ||
+		!Array.isArray(frame.buildings)
+	) {
 		throw new Error(
 			"Передайте полный снимок prepareTurn до месячных эффектов",
 		)

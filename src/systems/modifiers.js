@@ -47,14 +47,14 @@ export function collectModifiers(state, modifier_type, target) {
 		if (definition.requires_tag) {
 			const matches =
 				target_definition === undefined
-					? modifier.tag === "all"
+					? hasTag({ tags: [] }, modifier.tag)
 					: hasTag(target_definition, modifier.tag)
 			if (!matches) continue
 		}
 		const is_own_job =
 			definition.target_kind === "job" &&
 			source.source_kind === "job" &&
-			source.source_id === target_definition?.id
+			source.source_id === (typeof target === "object" ? target.id : target_definition?.id)
 		if (is_own_job) continue
 		modifiers.push({
 			...source,

@@ -15,6 +15,7 @@
 | `slaves` | integer ≥ 0 | `10` |
 | `stress` | integer, 0–100 | `20` |
 | `grace` | integer, −100–100 | `-20` |
+| `jobs_created` | integer ≥ 0; общее число созданных работ, не уменьшается | `1`, включая стартовую работу; часть уникального ID defined-временных работ |
 | `jobs` | Runtime-записи работ | Хлопковые поля, 0 назначений; [Jobs.md](content/Jobs.md) |
 | `buildings` | Записи готовых зданий | Одно хлопковое поле и одна хижина; [Buildings.md](content/Buildings.md) |
 | `decisions` | Runtime-записи решений | Создаются для defined-каталога; [Decisions.md](Decisions.md) |

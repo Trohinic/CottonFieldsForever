@@ -1,5 +1,6 @@
 /** Проверка схемы условий и селекторов истории без выполнения вложенных веток. */
 
+import { isTagSelector } from "./selectors.js"
 import { isJsonValue } from "../utils/json.js"
 import { getCalendarDate } from "../utils/other.js"
 
@@ -21,12 +22,12 @@ const ConditionFields = {
 	cond_yearBelow: { year: "integer" },
 	cond_seasonIs: { season: "string" },
 	cond_monthIs: { month: "string" },
-	cond_hasBuilding: { tag: "string" },
-	cond_hasBuildingsAtLeast: { tag: "string", amount: "number" },
+	cond_hasBuilding: { tag: "tag" },
+	cond_hasBuildingsAtLeast: { tag: "tag", amount: "number" },
 	cond_hasFlag: { flag: "string" },
-	cond_hasStatus: { tag: "string" },
-	cond_hasJob: { tag: "string" },
-	cond_jobHasSlavesAtLeast: { tag: "string", amount: "number" },
+	cond_hasStatus: { tag: "tag" },
+	cond_hasJob: { tag: "tag" },
+	cond_jobHasSlavesAtLeast: { tag: "tag", amount: "number" },
 	cond_dataIs: { key: "string", value: "json" },
 	cond_dataAtLeast: { key: "string", value: "number" },
 	cond_dataBelow: { key: "string", value: "number" },
@@ -59,7 +60,8 @@ export function validateCondition(condition) {
 	)) {
 		const value = condition[field]
 		let is_valid = Object.hasOwn(condition, field)
-		if (expected_type === "number")
+		if (expected_type === "tag") is_valid = is_valid && isTagSelector(value)
+		else if (expected_type === "number")
 			is_valid =
 				is_valid && typeof value === "number" && Number.isFinite(value)
 		else if (expected_type === "integer")
@@ -110,7 +112,7 @@ export function validateEventSelector(selector) {
 	const value = Object.hasOwn(selector, "event_id")
 		? selector.event_id
 		: selector.tag
-	if (typeof value !== "string")
+	if (Object.hasOwn(selector, "tag") ? !isTagSelector(value) : typeof value !== "string")
 		throw new Error("Селектор истории должен быть строкой")
 }
 

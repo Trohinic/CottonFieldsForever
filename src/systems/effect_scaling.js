@@ -15,6 +15,7 @@ export function scaleEffect(effect, scale) {
 	const numeric_types = [
 		"effct_changeMoney", "effct_changeStress", "effct_changeGrace",
 		"effct_changeSlaves", "effct_changeJobProgress",
+		"effct_changeStatusDuration", "effct_changeDecisionCooldown",
 	]
 	if (numeric_types.includes(effect.type)) {
 		scaled.amount = effect.mode === "multiply"

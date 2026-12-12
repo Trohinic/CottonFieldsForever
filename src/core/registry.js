@@ -1,5 +1,6 @@
 /** Каталоги defined-сущностей и разрешение ссылок. Примеры контента не регистрируются автоматически. */
 
+import { isTagSelector } from "../validation/selectors.js"
 import { Buildings } from "../content/buildings.js"
 import { Jobs } from "../content/jobs.js"
 import { Statuses } from "../content/statuses.js"
@@ -76,9 +77,7 @@ export function resolveEntity(entity_kind, instance) {
 	if (entity_kind === "job" && !["permanent", "temporary"].includes(instance.mode)) {
 		throw new Error("Неизвестный mode работы")
 	}
-	const is_dynamic = entity_kind === "job"
-		? instance.mode === "temporary"
-		: entity_kind !== "building" && Object.hasOwn(instance, "tags")
+	const is_dynamic = entity_kind !== "building" && Object.hasOwn(instance, "tags")
 	if (is_dynamic) {
 		if (typeof instance.id !== "string" || !Array.isArray(instance.tags)) {
 			throw new Error(`Некорректное dynamic-определение ${entity_kind}`)
@@ -86,18 +85,24 @@ export function resolveEntity(entity_kind, instance) {
 		validateEntityIcons(instance)
 		return instance
 	}
-	return getDefinition(entity_kind, instance.id)
+	return getDefinition(entity_kind, entity_kind === "job" ? instance.job_id ?? instance.id : instance.id)
 }
 
 /**
- * Проверяет один тег; all соответствует любой сущности.
+ * Проверяет все запрошенные теги; all соответствует любой сущности.
  * @param {Object} entity Разрешённое определение.
- * @param {string} tag Искомый тег.
+ * @param {string|string[]} tag Искомый тег или их пересечение.
  * @returns {boolean} Совпадение.
  */
 export function hasTag(entity, tag) {
-	if (typeof tag !== "string" || !entity || !Array.isArray(entity.tags)) {
-		throw new Error("Для поиска необходимы строковый tag и массив tags определения")
-	}
-	return tag === "all" || entity.tags.includes(tag)
+	if (!isTagSelector(tag) || !entity || !Array.isArray(entity.tags))
+		throw new Error("Для поиска необходимы tag и массив tags определения")
+	return (Array.isArray(tag) ? tag : [tag]).every((entry) => entry === "all" || entity.tags.includes(entry))
+}
+
+/** Сравнивает runtime ID, ID определения или все запрошенные теги. */
+export function matchesEntitySelector(kind, instance, selector) {
+	return Object.hasOwn(selector, "id")
+		? instance.id === selector.id || (kind === "job" && instance.job_id === selector.id)
+		: hasTag(resolveEntity(kind, instance), selector.tag)
 }

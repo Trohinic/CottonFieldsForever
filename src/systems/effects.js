@@ -12,11 +12,12 @@ import {
 	assignFreeSlaves,
 } from "./jobs.js"
 import { calculateModifiedValue } from "./modifiers.js"
-import { addStatus, removeStatuses, setStatusDuration } from "./statuses.js"
+import { addStatus, removeStatuses, setStatusDuration, changeStatusDuration } from "./statuses.js"
 import {
 	addDecision,
 	removeDecisions,
 	setDecisionCooldown,
+	changeDecisionCooldown,
 } from "./decisions.js"
 import { enqueueEvent } from "./events.js"
 
@@ -40,7 +41,7 @@ function changeNumber(current_value, effect) {
 }
 
 /**
- * Готовые обработчики всех 21 типов: (state, effect, context) → void.
+ * Готовые обработчики известных типов: (state, effect, context) → void.
  * Операции jobs и buildings реализованы; статусы, решения и события пока представлены интерфейсами.
  * @type {Object<string, function(GameStateData, Object, EntityContext=): void>}
  */
@@ -81,11 +82,17 @@ export const EffectHandlers = {
 	effct_changeJobProgress(state, effect, context) {
 		changeJobProgress(
 			state,
-			effect.tag,
+			effect,
 			effect.mode,
 			effect.amount,
 			context,
 		)
+	},
+	effct_changeStatusDuration(state, effect, context) {
+		changeStatusDuration(state, effect, effect.mode, effect.amount, context)
+	},
+	effct_changeDecisionCooldown(state, effect) {
+		changeDecisionCooldown(state, effect, effect.mode, effect.amount)
 	},
 	effct_addBuilding(state, effect, context) {
 		addBuilding(state, effect.id, effect.amount, context)

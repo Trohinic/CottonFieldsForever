@@ -11,7 +11,8 @@
  * @property {number} slaves Число рабов, не меньше нуля; превышение жилья допустимо.
  * @property {number} stress Целое число от 0 до 100.
  * @property {number} grace Целое число от -100 до 100.
- * @property {Object[]} jobs Постоянные ссылки и полные определения временных работ.
+ * @property {Object[]} jobs Defined-ссылки и dynamic-определения работ с изменяемыми полями.
+ * @property {number} jobs_created Общее количество созданных работ, включая стартовые; не уменьшается.
  * @property {{id: string, amount: number}[]} buildings Количество построенных зданий каждого вида.
  * @property {Object[]} decisions Экземпляры defined/dynamic решений: cooldown, uses, used_this_turn.
  * @property {Object[]} event_queue Упорядоченные записи {event_id} либо {event}; первая показана игроку.
@@ -50,4 +51,5 @@ export const GameState = {
 	// Нули заменяются инициализацией генератора при новой игре; Math.random в движке не используется.
 	random_state: { seed: 0, value: 0 },
 	phase: "player",
+	jobs_created: 1,
 }

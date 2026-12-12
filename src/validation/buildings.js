@@ -63,9 +63,9 @@ export function validateBuildingDefinition(building) {
 		validateBuildingInteger(building.cost_money, "cost_money")
 		validateBuildingInteger(building.cost_production, "cost_production", 1)
 		validateBuildingInteger(building.base_max_amount, "base_max_amount", -1)
-		for (const field of ["is_visible_conditions", "build_conditions"])
+		for (const field of ["is_visible_conditions", "construction_conditions"])
 			validateBuildingConditions(building[field] === undefined ? [] : building[field])
-		for (const field of ["upkeep_effects", "on_turn_effects", "on_build_effects"])
+		for (const field of ["upkeep_effects", "on_turn_effects", "on_construction_finished_effects"])
 			validateEffectList(building[field] === undefined ? [] : building[field])
 		validateModifierList(building.modifiers === undefined ? [] : building.modifiers)
 		const job_ids = building.job_ids === undefined ? [] : building.job_ids

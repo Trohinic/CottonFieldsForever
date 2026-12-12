@@ -1,5 +1,9 @@
 /** Видимость решений, ограничения использования и эффекты. Defined-решения имеют runtime-экземпляры, dynamic хранят полное определение. */
 
+import { matchesEntitySelector } from "../core/registry.js"
+import { validateEntitySelector } from "../validation/selectors.js"
+import { changeTimer } from "./timers.js"
+
 /** @typedef {import("../core/game_state.js").GameStateData} GameStateData */
 
 /**
@@ -57,4 +61,13 @@ export function removeDecisions(state, tag, context) {
  */
 export function setDecisionCooldown(state, tag, cooldown, context) {
 	throw new Error("setDecisionCooldown: операция ещё не реализована")
+}
+
+/** Меняет только текущий cooldown, сохраняя used_this_turn и счётчик использований. */
+export function changeDecisionCooldown(state, selector, mode, amount) {
+	validateEntitySelector(selector)
+	changeTimer(0, mode, amount)
+	for (const decision of state.decisions.filter((entry) => matchesEntitySelector("decision", entry, selector))) {
+		decision.cooldown = changeTimer(decision.cooldown, mode, amount)
+	}
 }

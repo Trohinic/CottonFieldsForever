@@ -9,7 +9,7 @@ export const Buildings = {
 		description: "Добавляет 10 мест к общей работе «Хлопковые поля».",
 		tags: ["field", "cotton"],
 		is_visible_conditions: [],
-		build_conditions: [],
+		construction_conditions: [],
 		cost_money: 10000,
 		cost_production: 2000,
 		upkeep_effects: [
@@ -30,7 +30,7 @@ export const Buildings = {
 			},
 		],
 		on_turn_effects: [],
-		on_build_effects: [],
+		on_construction_finished_effects: [],
 	},
 	bld_corn_field: {
 		id: "bld_corn_field",
@@ -39,7 +39,7 @@ export const Buildings = {
 		description: "Добавляет 10 мест к общей работе «Кукурузные поля».",
 		tags: ["field", "corn"],
 		is_visible_conditions: [],
-		build_conditions: [],
+		construction_conditions: [],
 		cost_money: 10000,
 		cost_production: 2000,
 		upkeep_effects: [
@@ -60,7 +60,7 @@ export const Buildings = {
 			},
 		],
 		on_turn_effects: [],
-		on_build_effects: [],
+		on_construction_finished_effects: [],
 	},
 	bld_coffee_field: {
 		id: "bld_coffee_field",
@@ -69,7 +69,7 @@ export const Buildings = {
 		description: "Добавляет 10 мест к общей работе «Кофейные поля».",
 		tags: ["field", "coffee"],
 		is_visible_conditions: [],
-		build_conditions: [],
+		construction_conditions: [],
 		cost_money: 10000,
 		cost_production: 2000,
 		upkeep_effects: [
@@ -90,7 +90,7 @@ export const Buildings = {
 			},
 		],
 		on_turn_effects: [],
-		on_build_effects: [],
+		on_construction_finished_effects: [],
 	},
 	bld_tobacco_field: {
 		id: "bld_tobacco_field",
@@ -99,7 +99,7 @@ export const Buildings = {
 		description: "Добавляет 5 мест к общей работе «Табачные поля».",
 		tags: ["field", "tobacco"],
 		is_visible_conditions: [],
-		build_conditions: [],
+		construction_conditions: [],
 		cost_money: 10000,
 		cost_production: 2000,
 		upkeep_effects: [
@@ -120,7 +120,7 @@ export const Buildings = {
 			},
 		],
 		on_turn_effects: [],
-		on_build_effects: [],
+		on_construction_finished_effects: [],
 	},
 	bld_watermelon_field: {
 		id: "bld_watermelon_field",
@@ -129,7 +129,7 @@ export const Buildings = {
 		description: "Добавляет 10 мест к общей работе «Арбузные поля».",
 		tags: ["field", "watermelon"],
 		is_visible_conditions: [],
-		build_conditions: [],
+		construction_conditions: [],
 		cost_money: 10000,
 		cost_production: 2000,
 		upkeep_effects: [
@@ -150,7 +150,7 @@ export const Buildings = {
 			},
 		],
 		on_turn_effects: [],
-		on_build_effects: [],
+		on_construction_finished_effects: [],
 	},
 	bld_church: {
 		id: "bld_church",
@@ -160,7 +160,7 @@ export const Buildings = {
 			"Снижает прирост стресса и вес событий с тегом riot вдвое.",
 		tags: ["church"],
 		is_visible_conditions: [],
-		build_conditions: [],
+		construction_conditions: [],
 		cost_money: 10000,
 		cost_production: 2000,
 		upkeep_effects: [
@@ -186,7 +186,7 @@ export const Buildings = {
 			},
 		],
 		on_turn_effects: [],
-		on_build_effects: [],
+		on_construction_finished_effects: [],
 	},
 	bld_slave_shack: {
 		id: "bld_slave_shack",
@@ -195,7 +195,7 @@ export const Buildings = {
 		description: "Увеличивает вместимость жилья на 10.",
 		tags: ["housing", "slave_shack"],
 		is_visible_conditions: [],
-		build_conditions: [],
+		construction_conditions: [],
 		cost_money: 10000,
 		cost_production: 2000,
 		upkeep_effects: [
@@ -215,7 +215,7 @@ export const Buildings = {
 			},
 		],
 		on_turn_effects: [],
-		on_build_effects: [],
+		on_construction_finished_effects: [],
 	},
 	bld_stables: {
 		id: "bld_stables",
@@ -224,7 +224,7 @@ export const Buildings = {
 		description: "Добавляет 1 мест к общей работе «Конюшни».",
 		tags: ["stables"],
 		is_visible_conditions: [],
-		build_conditions: [],
+		construction_conditions: [],
 		cost_money: 10000,
 		cost_production: 2000,
 		upkeep_effects: [
@@ -245,7 +245,7 @@ export const Buildings = {
 			},
 		],
 		on_turn_effects: [],
-		on_build_effects: [],
+		on_construction_finished_effects: [],
 	},
 	bld_forge: {
 		id: "bld_forge",
@@ -254,7 +254,7 @@ export const Buildings = {
 		description: "Добавляет 1 мест к общей работе «Кузня».",
 		tags: ["forge"],
 		is_visible_conditions: [],
-		build_conditions: [],
+		construction_conditions: [],
 		cost_money: 10000,
 		cost_production: 2000,
 		upkeep_effects: [
@@ -275,7 +275,7 @@ export const Buildings = {
 			},
 		],
 		on_turn_effects: [],
-		on_build_effects: [],
+		on_construction_finished_effects: [],
 	},
 	bld_overseer: {
 		id: "bld_overseer",
@@ -284,7 +284,7 @@ export const Buildings = {
 		description: "Добавляет 1 мест к общей работе «Хижина надсмотрщика».",
 		tags: ["overseer"],
 		is_visible_conditions: [],
-		build_conditions: [],
+		construction_conditions: [],
 		cost_money: 10000,
 		cost_production: 2000,
 		upkeep_effects: [
@@ -305,7 +305,7 @@ export const Buildings = {
 			},
 		],
 		on_turn_effects: [],
-		on_build_effects: [],
+		on_construction_finished_effects: [],
 	},
 }
 

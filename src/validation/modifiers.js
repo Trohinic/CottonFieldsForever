@@ -1,5 +1,6 @@
 /** Проверка типов, полей и масштаба модификаторов без изменения данных и выполнения формул. */
 
+import { isTagSelector } from "./selectors.js"
 import { ModifierDefinitions } from "../content/modifiers.js"
 
 /**
@@ -34,11 +35,11 @@ export function validateModifier(modifier) {
 	if (!Number.isFinite(modifier.amount)) {
 		throw new Error(`${modifier.type}: amount должен быть конечным числом`)
 	}
-	if (definition.requires_tag && typeof modifier.tag !== "string") {
-		throw new Error(`${modifier.type}: обязателен строковый tag`)
+	if (definition.requires_tag && !isTagSelector(modifier.tag)) {
+		throw new Error(`${modifier.type}: обязателен tag (строка или непустой массив)`)
 	}
-	if (Object.hasOwn(modifier, "tag") && typeof modifier.tag !== "string") {
-		throw new Error(`${modifier.type}: tag должен быть строкой`)
+	if (Object.hasOwn(modifier, "tag") && !isTagSelector(modifier.tag)) {
+		throw new Error(`${modifier.type}: tag должен быть строкой или непустым массивом`)
 	}
 }
 

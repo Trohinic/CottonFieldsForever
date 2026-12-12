@@ -3,6 +3,14 @@
  * Модификаторы действуют сразу; месячные эффекты и сроки используют текущее состояние своей фазы.
  */
 
+import { matchesEntitySelector, resolveEntity } from "../core/registry.js"
+import { validateEntitySelector } from "../validation/selectors.js"
+import { changeTimer } from "./timers.js"
+import { applyEffects } from "./effects.js"
+import { reconcileAssignments } from "./jobs.js"
+
+const ExpiringStatuses = new WeakSet()
+
 /** @typedef {import("../core/game_state.js").GameStateData} GameStateData */
 
 /**
@@ -53,4 +61,42 @@ export function removeStatuses(state, tag, context) {
  */
 export function setStatusDuration(state, tag, turns_left, context) {
 	throw new Error("setStatusDuration: операция ещё не реализована")
+}
+
+/** Меняет оставшийся срок выбранных статусов; бессрочные пропускает, нулевые сразу истекают. */
+export function changeStatusDuration(state, selector, mode, amount, context) {
+	validateEntitySelector(selector)
+	changeTimer(0, mode, amount)
+	const statuses = state.active_statuses.filter((status) =>
+		matchesEntitySelector("active_status", status, selector),
+	)
+	for (const status of statuses) {
+		if (
+			!state.active_statuses.includes(status) ||
+			status.turns_left === -1 ||
+			ExpiringStatuses.has(status)
+		)
+			continue
+		status.turns_left = changeTimer(status.turns_left, mode, amount)
+		if (status.turns_left !== 0) continue
+		ExpiringStatuses.add(status)
+		try {
+			applyEffects(
+				state,
+				resolveEntity("active_status", status).on_expire_effects ?? [],
+				{
+					...context,
+					source: status,
+					status,
+					stop_on_job_removal: false,
+				},
+			)
+			state.active_statuses = state.active_statuses.filter(
+				(entry) => entry !== status,
+			)
+			reconcileAssignments(state)
+		} finally {
+			ExpiringStatuses.delete(status)
+		}
+	}
 }

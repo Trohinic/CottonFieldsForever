@@ -70,7 +70,7 @@ test("десять зданий валидны, баланс временный,
 		assert.equal(building.cost_production, 2000)
 		assert.deepEqual(building.upkeep_effects, [money(-100)])
 		assert.deepEqual(building.is_visible_conditions, [])
-		assert.deepEqual(building.build_conditions, [])
+		assert.deepEqual(building.construction_conditions, [])
 		assert.equal(Object.hasOwn(building, "max_amount"), false)
 	}
 	assert.equal(Balance.BASE_MAX_SLAVES, 20)
@@ -132,8 +132,9 @@ test("проценты лимитов меняют только бонус, ко
 	assert.equal(calculateBuildingLimit(state, "bld_church"), 0)
 })
 
-test("запуск оплачивается один раз, стройка имеет нужные поля и уникальный ID без счётчика", () => {
+test("запуск оплачивается один раз, стройка имеет нужные поля и уникальный ID и учёт созданной работы", () => {
 	const state = createState()
+	const initial_created = state.jobs_created
 	addModifiers(state, [{ type: "modf_constructionSlots", mode: "add", amount: 2 }])
 	addBuilding(state, "bld_cotton_field", 1)
 	startConstruction(state, "bld_cotton_field")
@@ -141,6 +142,7 @@ test("запуск оплачивается один раз, стройка им
 	const jobs = state.jobs.filter((job) => job.mode === "temporary")
 	assert.deepEqual(jobs.map((job) => job.id), ["job_construction_cotton_field_2", "job_construction_cotton_field_3"])
 	assert.equal(state.money, 80000)
+	assert.equal(state.jobs_created, initial_created + 3)
 	for (const job of jobs) {
 		assert.deepEqual(job.tags, ["construction"])
 		assert.deepEqual(job.icon, ["construction", "cotton_field"])
@@ -154,6 +156,7 @@ test("запуск оплачивается один раз, стройка им
 	cancelConstruction(state, jobs[0].id)
 	startConstruction(state, "bld_cotton_field")
 	assert.equal(state.jobs.at(-1).id, jobs[0].id)
+	assert.equal(state.jobs_created, initial_created + 4)
 })
 
 test("любой construction занимает слот и общий лимит, building_id без тега не занимает", () => {
@@ -182,7 +185,7 @@ test("возвращаются все причины, неудачный зап�
 	const building = register(context, {
 		base_max_amount: 0,
 		is_visible_conditions: [{ type: "cond_hasFlag", flag: "visible" }],
-		build_conditions: [{ type: "cond_hasFlag", flag: "a" }, { type: "cond_hasFlag", flag: "b" }],
+		construction_conditions: [{ type: "cond_hasFlag", flag: "a" }, { type: "cond_hasFlag", flag: "b" }],
 	})
 	const state = createState()
 	state.phase = "events"
@@ -229,10 +232,10 @@ test("добавление обходит лимиты, не списывает 
 	assert.equal(calculateJobCapacity(state, state.jobs[0]), 11)
 })
 
-test("on_build_effects выполняется отдельно на каждый экземпляр и целиком после удаления", (context) => {
+test("on_construction_finished_effects выполняется отдельно на каждый экземпляр и целиком после удаления", (context) => {
 	const building = register(context, {
 		tags: ["self"],
-		on_build_effects: [{ type: "effct_removeBuilding", tag: "self" }, money(7)],
+		on_construction_finished_effects: [{ type: "effct_removeBuilding", tag: "self" }, money(7)],
 	})
 	const state = createState()
 	addBuilding(state, building.id, 3)
@@ -426,11 +429,11 @@ test("полная проверка здания и невыбранной ве�
 	for (const fields of [
 		{ cost_money: -1 }, { cost_production: 0 }, { base_max_amount: -2 },
 		{ job_ids: ["missing"] }, { job_ids: ["job_cotton_field", "job_cotton_field"] },
-		{ modifiers: [{ type: "missing" }] }, { on_build_effects: [{ type: "missing" }] },
-		{ build_conditions: [{ type: "cond_any", conditions: [{ type: "missing" }] }] },
+		{ modifiers: [{ type: "missing" }] }, { on_construction_finished_effects: [{ type: "missing" }] },
+		{ construction_conditions: [{ type: "cond_any", conditions: [{ type: "missing" }] }] },
 		{ tags: [1] }, { icon: ["missing"] }, { max_amount: 5 }, { upkeep_effects: null },
 	]) assert.throws(() => validateBuildingDefinition({ ...building, ...fields }))
-	building.on_build_effects = [{ type: "missing" }]
+	building.on_construction_finished_effects = [{ type: "missing" }]
 	const state = createState()
 	const before = structuredClone(state)
 	assert.throws(() => applyEffects(state, [
