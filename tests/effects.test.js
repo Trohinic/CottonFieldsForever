@@ -7,6 +7,7 @@ import { GameState } from "../src/core/game_state.js"
 import { Registry } from "../src/core/registry.js"
 import { EffectHandlers, applyEffect, applyEffects } from "../src/systems/effects.js"
 import { validateEffect, validateEffectList } from "../src/validation/effects.js"
+import { scaleEffect } from "../src/systems/effect_scaling.js"
 import { initializeRandom, nextRandom, rollChance, chooseWeighted } from "../src/utils/random.js"
 
 /** Создаёт независимое состояние. @returns {Object} Состояние теста. */
@@ -31,9 +32,80 @@ function money(mode, amount) {
 test("все типы документа доступны сразу после импорта", () => {
 	const documentation = readFileSync(new URL("../concepts/content/Effects.md", import.meta.url), "utf8")
 	const documented_types = [...new Set([...documentation.matchAll(/^\| `(effct_\w+)`/gm)].map((match) => match[1]))]
-	assert.equal(documented_types.length, 24)
+	assert.equal(documented_types.length, 25)
 	assert.deepEqual(Object.keys(EffectHandlers).sort(), documented_types.sort())
 	assert.ok(Object.values(EffectHandlers).every((handler) => typeof handler === "function"))
+})
+
+test("effct_if выбирает ветви по текущему state, сохраняя порядок и контекст", () => {
+	const state = createState()
+	state.money = 0
+	const read_state = structuredClone(state)
+	applyEffects(state, [money("add", 10), {
+		type: "effct_if",
+		condition: [
+			{ type: "cond_moneyAtLeast", amount: 10 },
+			{ type: "cond_not", condition: { type: "cond_hasFlag", flag: "paid" } },
+		],
+		then: [money("multiply", 2), {
+			type: "effct_if",
+			condition: { type: "cond_any", conditions: [{ type: "cond_moneyBelow", amount: 20 }] },
+			then: money("add", 1000),
+			else: money("add", 3),
+		}],
+		else: money("add", 1000),
+	}, money("add", 1)], { read_state })
+	assert.equal(state.money, 24)
+	assert.equal(read_state.money, 0)
+	const job = { id: "job_runtime", definition_id: "job_test" }
+	state.jobs = [job]
+	applyEffect(state, { type: "effct_if", condition: [], then: {
+		type: "effct_removeJob", id: "self",
+	} }, { source: job, job })
+	assert.deepEqual(state.jobs, [])
+})
+
+test("effct_if допускает пустые ветви и отсутствие else; не масштабируется", () => {
+	const state = createState()
+	const original = structuredClone(state)
+	for (const effect of [
+		{ type: "effct_if", condition: [], then: [] },
+		{ type: "effct_if", condition: { type: "cond_any", conditions: [] }, then: money("add", 10) },
+		{ type: "effct_if", condition: { type: "cond_any", conditions: [] }, then: [], else: [] },
+	]) applyEffect(state, effect)
+	assert.deepEqual(state, original)
+	const effect = { type: "effct_if", condition: [], then: money("add", 5), else: [money("multiply", 2)] }
+	for (const scale of [0, 3]) {
+		const scaled = scaleEffect(effect, scale)
+		assert.deepEqual(scaled, effect)
+		assert.notEqual(scaled.then, effect.then)
+	}
+	applyEffect(state, { type: "effct_if", condition: [], then: {
+		type: "effct_randomChance", chance: 100, success: [money("add", 7)], failure: [],
+	} })
+	assert.equal(state.money, original.money + 7)
+})
+
+test("effct_if проверяет все условия и обе ветви до любых изменений", () => {
+	for (const invalid of [
+		{ condition: [], then: [], else: { type: "unknown" } },
+		{ condition: [], then: [{ type: "unknown" }] },
+		{ condition: [], then: null },
+		{ condition: [], then: [], else: null },
+		{ condition: [], then: [], else: undefined },
+		{ condition: [] },
+		{ then: [] },
+		{ condition: null, then: [] },
+		{ condition: [{ type: "cond_any", conditions: [] }, { type: "unknown" }], then: [] },
+		{ condition: { type: "cond_any", conditions: [{ type: "cond_all", conditions: [] }, { type: "unknown" }] }, then: [] },
+		{ condition: { type: "cond_not", condition: {} }, then: [] },
+		{ condition: { type: "cond_eventOccurred" }, then: [] },
+	]) {
+		const state = createState()
+		const original = structuredClone(state)
+		assert.throws(() => applyEffects(state, [money("add", 1), { type: "effct_if", ...invalid }]), /effct_if/)
+		assert.deepEqual(state, original)
+	}
 })
 
 test("порядок эффектов меняет результат", () => {

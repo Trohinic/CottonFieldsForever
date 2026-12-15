@@ -7,6 +7,7 @@ import { validateJobAddition, validateJobAssignment } from "./jobs.js"
 import { validateEntityIcons } from "./icons.js"
 import { validateBuildingDefinition } from "./buildings.js"
 import { validateStatusAddition } from "./statuses.js"
+import { validateConditionTree } from "./conditions.js"
 
 /** Обязательные поля известных типов; ссылки и вложенные списки проверяются отдельно. */
 const EffectFields = {
@@ -38,6 +39,7 @@ const EffectFields = {
 		failure: "array",
 	},
 	effct_randomList: { options: "array" },
+	effct_if: {},
 }
 
 /**
@@ -149,6 +151,13 @@ export function validateEffect(effect) {
 			throw new Error("turns_left должен быть не меньше -1")
 		if (effect.type === "effct_setDecisionCooldown" && effect.cooldown < 0)
 			throw new Error("cooldown не может быть отрицательным")
+		if (effect.type === "effct_if") {
+			const conditions = Array.isArray(effect.condition) ? effect.condition : [effect.condition]
+			for (const condition of conditions) validateConditionTree(condition)
+			validateEffectList(Array.isArray(effect.then) ? effect.then : [effect.then])
+			if (Object.hasOwn(effect, "else"))
+				validateEffectList(Array.isArray(effect.else) ? effect.else : [effect.else])
+		}
 		if (effect.type === "effct_randomChance") {
 			if (effect.chance < 0 || effect.chance > 100)
 				throw new Error("chance должен быть от 0 до 100")

@@ -20,6 +20,7 @@ import {
 	changeDecisionCooldown,
 } from "./decisions.js"
 import { enqueueEvent } from "./events.js"
+import { checkCondition, checkConditions } from "./conditions.js"
 
 /** @typedef {import("../core/game_state.js").GameStateData} GameStateData */
 /** @typedef {import("../core/registry.js").EntityContext} EntityContext */
@@ -159,6 +160,14 @@ export const EffectHandlers = {
 			enumerable: true,
 			configurable: true,
 		})
+	},
+	effct_if(state, effect, context) {
+		const passed = Array.isArray(effect.condition)
+			? checkConditions(state, effect.condition, context)
+			: checkCondition(state, effect.condition, context)
+		if (!passed && !Object.hasOwn(effect, "else")) return
+		const branch = passed ? effect.then : effect.else
+		executeEffects(state, Array.isArray(branch) ? branch : [branch], context)
 	},
 	effct_randomChance(state, effect, context) {
 		const branch = rollChance(state.random_state, effect.chance)

@@ -124,3 +124,19 @@ export function validateEventSelector(selector) {
 export function validateConditionList(conditions) {
 	if (!Array.isArray(conditions)) throw new Error("Ожидался массив условий")
 }
+
+/**
+ * Проверяет всё дерево условия, включая ветви, пропускаемые логическим сокращением.
+ * @param {Object} condition Условие.
+ * @returns {void}
+ */
+export function validateConditionTree(condition) {
+	validateCondition(condition)
+	if (condition.type === "cond_all" || condition.type === "cond_any") {
+		for (const nested of condition.conditions) validateConditionTree(nested)
+	} else if (condition.type === "cond_not") {
+		validateConditionTree(condition.condition)
+	}
+	if (["cond_eventOccurred", "cond_eventOccurredAtLeastAgo"].includes(condition.type))
+		validateEventSelector(condition)
+}

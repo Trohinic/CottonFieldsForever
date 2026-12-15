@@ -23,6 +23,7 @@ export const Registry = {
  * @property {Object} [job] Текущая работа.
  * @property {Object} [building] Текущее здание.
  * @property {Object} [status] Текущий статус.
+ * @property {Object} [decision] Текущее решение для разрешения self.
  * @property {Object} [event] Текущее событие.
  * @property {Object} [option] Текущий вариант ответа.
  * @property {Object} [read_state] Снимок для месячных формул; эффекты меняют основное состояние.

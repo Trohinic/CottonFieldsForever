@@ -56,6 +56,7 @@ const SequentialEffectsExample = [
 | `effct_setData` | Записывает факт в `GameState.data` | `key: string`, `value: JSON-значение` |
 | `effct_randomChance` | Выполняет `success` с вероятностью `chance` процентов, иначе `failure` | `chance: number` (0–100), `success: effect[]`, `failure: effect[]` |
 | `effct_randomList` | Выбирает одну ветвь по весу и выполняет её эффекты | `options: { weight: number, effects: effect[] }[]` |
+| `effct_if` | Выполняет `then`, если условие истинно, иначе необязательный `else` | `condition: condition / condition[]`, `then: effect / effect[]`, `else?: effect / effect[]` |
 
 Правила добавления и удаления находятся в [Buildings.md](Buildings.md), [Jobs.md](Jobs.md), [Statuses.md](Statuses.md), [Decisions.md](Decisions.md), [Events.md](Events.md). Эффект сильнее ограничений команды игрока: например, добавление готового здания не является запуском стройки с проверкой стоимости. Требования корректности данных сохраняются.
 
@@ -73,9 +74,33 @@ const SequentialEffectsExample = [
 | Числовой `multiply` | `1 + (amount − 1) × scale` |
 | `effct_randomChance` | Только `chance × scale`, с ограничением 0–100%; награды ветвей повторно не масштабируются |
 | `effct_randomList` | Веса и награды автоматически не масштабируются |
+| `effct_if` | Условие и обе ветви не масштабируются, включая вложенные эффекты |
 | Остальные операции | Не размножаются автоматически |
 
 Масштаб работ определён в [Jobs.md](Jobs.md), масштаб содержания и месячных эффектов зданий — в [Buildings.md](Buildings.md). Масштабирование модификаторов — отдельный контракт в [Modifiers.md](Modifiers.md).
+
+## Условные эффекты
+
+`effct_if` принимает существующие условия `cond_*`, включая `cond_all`, `cond_any` и `cond_not`. Массив `condition` означает логическое И; пустой массив истинен. Условие проверяется один раз в момент выполнения по переданному `state`, с учётом предыдущих изменений, независимо от `context.read_state`. Контракт контекста описан в [Context.md](../Context.md).
+
+`then` обязателен, `else` опционален. Каждая ветвь принимает один эффект или массив, включая пустой. Пустая выбранная ветвь или ложное условие без `else` ничего не делают. Выбранная ветвь выполняется на месте обёртки; вложенные условные и случайные обёртки допустимы. Вложенным эффектам передаётся тот же `context`.
+
+```js
+const ConditionalEffect = {
+    type: "effct_if",
+    condition: [
+        { type: "cond_moneyAtLeast", amount: 100 },
+        { type: "cond_not", condition: { type: "cond_hasFlag", flag: "paid" } }
+    ],
+    then: [
+        { type: "effct_changeMoney", mode: "add", amount: -100 },
+        { type: "effct_setFlag", flag: "paid", value: true }
+    ],
+    else: { type: "effct_setData", key: "payment_failed", value: true }
+}
+```
+
+До выполнения всего списка проверяются обе ветви и всё дерево условий `effct_if`, включая условия, которые будут пропущены при логическом сокращении.
 
 ## Случайные эффекты
 
