@@ -195,6 +195,31 @@ export function startConstruction(state, building_id) {
 	const availability = checkConstruction(state, building_id)
 	if (!availability.allowed) throw new Error(availability.reasons.join("; "))
 	const definition = getBuildingDefinition(building_id)
+	createConstruction(state, building_id, definition.cost_production, definition.cost_money)
+}
+
+/**
+ * Бесплатно создаёт стройку без проверки фазы, видимости, условий, слотов и лимитов.
+ * @param {GameStateData} state Изменяемое состояние.
+ * @param {string} building_id ID определения здания.
+ * @param {number} [production_cost] Положительная целая цель; по умолчанию из здания.
+ * @returns {void}
+ */
+export function startConstructionFromEffect(state, building_id, production_cost) {
+	const definition = getBuildingDefinition(building_id)
+	createConstruction(state, building_id, production_cost ?? definition.cost_production, 0)
+}
+
+/**
+ * Создаёт стройку и списывает переданную оплату после проверки данных.
+ * @param {GameStateData} state Изменяемое состояние.
+ * @param {string} building_id ID определения здания.
+ * @param {number} production_cost Требуемое производство.
+ * @param {number} paid_money Оплата в центах.
+ * @returns {void}
+ */
+function createConstruction(state, building_id, production_cost, paid_money) {
+	const definition = getBuildingDefinition(building_id)
 	const definition_id = `job_construction_${building_id.replace(/^bld_/, "")}`
 	const job = {
 		id: definition_id,
@@ -205,10 +230,10 @@ export function startConstruction(state, building_id) {
 		mode: "temporary",
 		base_capacity: -1,
 		assigned_slaves: 0,
-		production_required: definition.cost_production,
+		production_required: production_cost,
 		production_gained: 0,
 		building_id,
-		paid_money: definition.cost_money,
+		paid_money,
 		per_slave_effects: [],
 		per_slave_modifiers: [],
 		on_complete_effects: [
@@ -216,7 +241,7 @@ export function startConstruction(state, building_id) {
 		],
 	}
 	validateJobAddition(job)
-	const money = state.money - definition.cost_money
+	const money = state.money - paid_money
 	if (!Number.isSafeInteger(money))
 		throw new Error("Переполнение денег при строительстве")
 	addJob(state, job)

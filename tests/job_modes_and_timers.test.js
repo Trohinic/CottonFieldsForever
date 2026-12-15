@@ -155,7 +155,7 @@ test("пересечение тегов применяется к работам
 	s.active_statuses.push({ id: "bonus", tags: [], turns_left: -1, modifiers: [{ type: "modf_jobEfficiency", tag: ["construction", "field"], mode: "add_procent", amount: 50 }] })
 	assert.equal(calculateModifiedValue(s, "modf_jobEfficiency", s.jobs[0]), 1.5)
 	assert.equal(calculateModifiedValue(s, "modf_jobEfficiency", s.jobs[1]), 1)
-	s.event_history.push({ definition_id: "evt", event: { id: "evt", tags: ["field", "construction"] }, turn: 0, option_id: "ok" })
+	s.event_history.push({ definition_id: "evt", tags: ["field", "construction"], turn: 0, option_id: "ok" })
 	assert.equal(checkCondition(s, { type: "cond_eventOccurred", tag: ["construction", "field"] }), true)
 	assert.equal(checkCondition(s, { type: "cond_eventOccurred", tag: ["missing", "field"] }), false)
 	s.buildings.push({ id: "bld_cotton_field", definition_id: "bld_cotton_field", amount: 1 })

@@ -1,5 +1,5 @@
 /**
- * Не более одного случайного события за месяц с базовым шансом 30%, FIFO-очередь и выбор игрока.
+ * Не более одного случайного события за месяц с базовым шансом 41%, FIFO-очередь и выбор игрока.
  * Эффекты могут добавлять дополнительные события, включая повторы. uses/cooldown вычисляются по истории.
  * Очередь блокирует обычные команды. История записывается только после завершённого выбора.
  */
@@ -7,7 +7,20 @@
 /** @typedef {import("../core/game_state.js").GameStateData} GameStateData */
 
 /**
- * Отбирает события по условиям, cooldown и max_uses, делает один бросок 30% и взвешенный выбор; при отсутствии положительных весов ничего не добавляет.
+ * Создаёт факт завершённого выбора без определения события.
+ * @param {Object} instance Запись очереди {id, definition_id, event?}.
+ * @param {number} turn Ход выбора.
+ * @param {string} option_id Выбранный ответ.
+ * @returns {Object} Запись истории; dynamic сохраняет только копию тегов.
+ */
+export function createEventHistoryEntry(instance, turn, option_id) {
+	const entry = { id: instance.id, definition_id: instance.definition_id, turn, option_id }
+	if (Object.hasOwn(instance, "event")) entry.tags = [...instance.event.tags]
+	return entry
+}
+
+/**
+ * Отбирает события по условиям, cooldown и max_uses, делает один бросок 41% и взвешенный выбор; при отсутствии положительных весов ничего не добавляет.
  * @param {GameStateData} state Состояние и генератор случайности.
  * @returns {void}
  */

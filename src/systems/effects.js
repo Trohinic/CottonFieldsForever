@@ -3,7 +3,7 @@
 import { GameRules } from "../core/constants.js"
 import { validateEffectList } from "../validation/effects.js"
 import { rollChance, chooseWeighted } from "../utils/random.js"
-import { addBuilding, removeBuildings } from "./buildings.js"
+import { addBuilding, removeBuildings, startConstructionFromEffect } from "./buildings.js"
 import {
 	addJob,
 	removeJobs,
@@ -100,6 +100,9 @@ export const EffectHandlers = {
 	},
 	effct_addBuilding(state, effect, context) {
 		addBuilding(state, effect.definition_id, effect.amount, context)
+	},
+	effct_startConctruction(state, effect) {
+		startConstructionFromEffect(state, effect.id, effect.production_cost)
 	},
 	effct_addJob(state, effect, context) {
 		addJob(state, effect.job ?? { definition_id: effect.definition_id }, context)

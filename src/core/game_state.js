@@ -21,7 +21,7 @@ import { createEntityIdentity } from "./entity_ids.js"
  * @property {Object[]} active_statuses Независимые экземпляры статусов, новые первыми; уникальные id и исходные definition_id, turns_left = -1 означает бессрочность.
  * @property {string[]} flags Уникальные истинные флаги.
  * @property {Object<string, *>} data Произвольные сериализуемые данные контента.
- * @property {Object[]} event_history Записи {id, definition_id, event?, turn, option_id} после выбора игрока.
+ * @property {Object[]} event_history Записи {id, definition_id, tags?, turn, option_id} без определения события; dynamic сохраняет теги.
  * @property {{seed: number, value: number}} random_state Начальный сид и текущее состояние генератора.
  * @property {string} phase player, compute либо events; окончание игры определяется по дате.
  */

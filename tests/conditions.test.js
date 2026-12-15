@@ -108,7 +108,7 @@ test("история выбирает последнее завершение п
 	const state = createState()
 	Registry.event.test = { id: "test", tags: ["field"] }
 	try {
-		const latest = { definition_id: "test", event: { id: "test", tags: ["field"] }, turn: 13, option_id: "new" }
+		const latest = { definition_id: "test", tags: ["field"], turn: 13, option_id: "new" }
 		state.event_history = [latest, { definition_id: "test", turn: 2, option_id: "old" }]
 		assert.equal(findLatestEvent(state, { tag: "field" }), latest)
 		assert.equal(findLatestEvent(state, { definition_id: "test" }), latest)

@@ -195,10 +195,9 @@ export function findLatestEvent(state, selector) {
 	validateEventSelector(selector)
 	let latest = null
 	for (const entry of state.event_history) {
-		const definition = resolveEntity("event", entry)
 		const matches = Object.hasOwn(selector, "definition_id")
 			? entry.definition_id === selector.definition_id
-			: hasTag(definition, selector.tag)
+			: hasTag(Object.hasOwn(entry, "tags") ? entry : resolveEntity("event", entry), selector.tag)
 		if (matches && (latest === null || entry.turn >= latest.turn))
 			latest = entry
 	}

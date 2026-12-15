@@ -20,6 +20,7 @@ const EffectFields = {
 	effct_changeStatusVisibility: { visibility: "boolean" },
 	effct_changeDecisionCooldown: { mode: "mode", amount: "number" },
 	effct_addBuilding: { definition_id: "string", amount: "integer" },
+	effct_startConctruction: { id: "string" },
 	effct_addJob: {},
 	effct_assignFreeSlaves: { amount: "integer" },
 	effct_addStatus: {},
@@ -128,6 +129,12 @@ export function validateEffect(effect) {
 			validateBuildingDefinition(getDefinition("building", effect.definition_id))
 			if (effect.amount < 0)
 				throw new Error("amount не может быть отрицательным")
+		}
+		if (effect.type === "effct_startConctruction") {
+			validateBuildingDefinition(getDefinition("building", effect.id))
+			if (Object.hasOwn(effect, "production_cost") &&
+				(!Number.isSafeInteger(effect.production_cost) || effect.production_cost <= 0))
+				throw new Error("production_cost должен быть положительным безопасным целым")
 		}
 		if (effect.type === "effct_addJob") {
 			validateReference(effect, "job", "job")
