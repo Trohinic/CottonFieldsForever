@@ -80,10 +80,16 @@ export const EffectHandlers = {
 			),
 		)
 	},
-	effct_changeGrace(state, effect) {
+	effct_changeGrace(state, effect, context) {
+		const delta = effect.mode === "add" ? effect.amount : state.grace * (effect.amount - 1)
+		const factor = delta < 0
+			? Math.max(0, calculateModifiedValue(context?.read_state ?? state, "modf_graceDecline"))
+			: 1
 		state.grace = Math.min(
 			GameRules.MAX_GRACE,
-			Math.max(GameRules.MIN_GRACE, changeNumber(state.grace, effect)),
+			Math.max(GameRules.MIN_GRACE, changeNumber(state.grace, {
+				mode: "add", amount: delta * factor,
+			})),
 		)
 	},
 	effct_changeSlaves(state, effect, context) {

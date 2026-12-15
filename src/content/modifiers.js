@@ -37,6 +37,11 @@ export const ModifierDefinitions = {
 		requires_tag: true,
 		target_kind: "event",
 	},
+	modf_eventWeightBonus: {
+		default_base: 0,
+		requires_tag: true,
+		target_kind: "event",
+	},
 	modf_stressGain: { default_base: 1, requires_tag: false },
 	modf_stressReduction: { default_base: 1, requires_tag: false },
 	modf_graceDecline: { default_base: 1, requires_tag: false },

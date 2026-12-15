@@ -28,3 +28,13 @@ export function withoutId({ id, ...entity }) {
 export function buildingId(state, definition_id) {
 	return state.buildings.find((building) => building.definition_id === definition_id)?.id ?? definition_id
 }
+
+/** Полное определение события без условий; каталог тестов наполняется отдельно. */
+export function eventDefinition(id = "evnt_test", fields = {}) {
+	return {
+		id, name: "Событие", description: "Описание", tags: [], weight: 10,
+		base_cooldown: 0, max_uses: -1, conditions: [],
+		options: [{ id: "accept", name: "Принять", description: "Ответ", effects: [] }],
+		...fields,
+	}
+}

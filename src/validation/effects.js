@@ -8,6 +8,7 @@ import { validateEntityIcons } from "./icons.js"
 import { validateBuildingDefinition } from "./buildings.js"
 import { validateStatusAddition } from "./statuses.js"
 import { validateConditionTree } from "./conditions.js"
+import { validateEventAddition } from "./events.js"
 
 /** Обязательные поля известных типов; ссылки и вложенные списки проверяются отдельно. */
 const EffectFields = {
@@ -152,8 +153,11 @@ export function validateEffect(effect) {
 		}
 		if (effect.type === "effct_addDecision")
 			validateReference(effect, "decision", "decision")
-		if (effect.type === "effct_addEventToQueue")
+		if (effect.type === "effct_addEventToQueue") {
 			validateReference(effect, "event", "event")
+			validateEventAddition(Object.hasOwn(effect, "event")
+				? { event: effect.event } : { definition_id: effect.definition_id })
+		}
 		if (effect.type === "effct_setStatusDuration" && effect.turns_left < -1)
 			throw new Error("turns_left должен быть не меньше -1")
 		if (effect.type === "effct_setDecisionCooldown" && effect.cooldown < 0)

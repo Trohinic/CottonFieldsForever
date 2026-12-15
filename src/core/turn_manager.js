@@ -1,7 +1,8 @@
 /**
  * Шаги месячного расчёта и переходы player / compute / events по concepts/OneTurn.md.
  * Целевой frame — полная копия GameState; расчёты читают снимок, эффекты меняют GameState.
- * prepareTurn, шаги buildings, jobs и statuses используют полный frame; остальные шаги пока заготовки.
+ * prepareTurn, шаги buildings, jobs и statuses используют полный frame; случайный отбор читает актуальное состояние.
+ * Полный цикл, интерфейс и часть месячных шагов пока заготовки.
  * Конец игры определяется по дате без отдельной фазы finished.
  */
 
@@ -18,6 +19,8 @@ import {
 } from "../systems/jobs.js"
 import { applyEffects } from "../systems/effects.js"
 import { updateDecisionTimers } from "../systems/decisions.js"
+import { generateRandomEvent } from "../systems/events.js"
+import { getCalendarDate, getGameEndTurn } from "../utils/other.js"
 import { tickStatusDurations, processStatuses, expireStatuses as expireSelectedStatuses } from "../systems/statuses.js"
 import {
 	processBuildings,
@@ -200,11 +203,12 @@ export function incrementTurn(gameState, frame) {}
  * Шаг 13. После удаления frame выбирает не более одного случайного события.
  * Читает актуальный GameState и добавляет событие в конец очереди.
  * На календарной границе января 1866 случайное событие не создаётся.
- * Заготовка согласованного шага.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
  * @returns {void}
  */
-export function enqueueRandomEvent(gameState) {}
+export function enqueueRandomEvent(gameState) {
+	generateRandomEvent(gameState)
+}
 
 /**
  * Шаг 14. Обновляет интерфейс по итоговому GameState перед открытием событий.
@@ -265,11 +269,14 @@ export function enterPlayerPhase(gameState) {}
 
 /**
  * Проверяет календарную границу января 1866 без отдельной фазы finished.
- * Заготовка: достижение границы запрещает запуск следующего месяца и игровые команды.
+ * Достижение границы запрещает запуск следующего месяца и игровые команды.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
  * @returns {boolean} Результат расчёта.
  */
-export function isGameFinished(gameState) {}
+export function isGameFinished(gameState) {
+	getCalendarDate(gameState.turn)
+	return gameState.turn >= getGameEndTurn()
+}
 
 /**
  * Точка формулы содержания рабов с modf_slaveUpkeep; жильё не ограничивает численность.

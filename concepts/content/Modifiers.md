@@ -58,7 +58,8 @@
 | `modf_farmSize` | 0 | Нет | Общий лимит плантации |
 | `modf_maxBuildings` | 0 | Да | Лимит вида здания |
 | `modf_buildingUpkeep` | 1 | Да | Коэффициент содержания здания |
-| `modf_eventWeight` | 1 | Да | Вес события |
+| `modf_eventWeight` | 1 | Да | Множитель веса события |
+| `modf_eventWeightBonus` | 0 | Да | Прибавка к базовому весу события до поправок |
 | `modf_stressGain` | 1 | Нет | Получаемый стресс |
 | `modf_stressReduction` | 1 | Нет | Снижение стресса |
 | `modf_graceDecline` | 1 | Нет | Снижение благодати |

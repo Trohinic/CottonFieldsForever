@@ -80,4 +80,10 @@ export function getCalendarDate(turn) {
 	}
 }
 
+/** Номер первого месяца после окончания игры, относительно стартовой даты. */
+export function getGameEndTurn() {
+	return (GameRules.END_YEAR - GameRules.START_YEAR) * GameRules.MONTHS_PER_YEAR +
+		GameRules.END_MONTH - GameRules.START_MONTH
+}
+
 export { abs, print, lerp }

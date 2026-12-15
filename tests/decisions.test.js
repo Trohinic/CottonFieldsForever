@@ -9,6 +9,7 @@ import { prepareTurn, resetDecisions } from "../src/core/turn_manager.js"
 import { getDecisionOptions, takeDecision, updateDecisionTimers, setDecisionCooldown, changeDecisionCooldown } from "../src/systems/decisions.js"
 import { applyEffect } from "../src/systems/effects.js"
 import { enqueueEvent } from "../src/systems/events.js"
+import { eventDefinition } from "./fixtures.js"
 import { initializeRandom } from "../src/utils/random.js"
 import { validateDecisionDefinition } from "../src/validation/decisions.js"
 
@@ -222,8 +223,8 @@ test("неверные операции таймеров не создают з�
 
 test("решение добавляет события FIFO, не переводит фазу и не считает очередь историей", (t) => {
 	const s = state()
-	register(t, { id: "evnt_defined", tags: [] }, "event")
-	const dynamic = { id: "evnt_dynamic", tags: ["test"], name: "Событие", options: [] }
+	register(t, eventDefinition("evnt_defined"), "event")
+	const dynamic = eventDefinition("evnt_dynamic", { tags: ["test"] })
 	const original = structuredClone(dynamic)
 	register(t, definition("dcsn_event", { take_effects: [
 		{ type: "effct_addEventToQueue", definition_id: "evnt_defined" },

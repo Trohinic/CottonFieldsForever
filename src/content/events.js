@@ -3,7 +3,7 @@
 /** Каталог defined-событий по ID; пример не участвует в случайной выборке. */
 export const Events = {}
 
-/** Пример отрицательного события; вес, потери и изменение благодати иллюстративны. Благодать меняют сами эффекты. */
+/** Пример отрицательного события; вес, потери и grace_change иллюстративны. */
 export const EventExample = {
 	id: "evnt_crop_failure",
 	icon: [],
@@ -12,6 +12,7 @@ export const EventExample = {
 	tags: ["field", "negative"],
 	weight: 10,
 	base_cooldown: 12,
+	grace_change: 10,
 	max_uses: -1,
 	conditions: [],
 	options: [
@@ -24,7 +25,6 @@ export const EventExample = {
 			is_visible_conditions: [],
 			effects: [
 				{ type: "effct_changeMoney", mode: "add", amount: -100 },
-				{ type: "effct_changeGrace", mode: "add", amount: 10 },
 			],
 		},
 	],
