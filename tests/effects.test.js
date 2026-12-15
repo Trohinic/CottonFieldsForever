@@ -243,9 +243,6 @@ test("нереализованные системы сущностей вызы�
 	try {
 		const effects = [
 			[{ type: "effct_addDecision", decision: { id: "dcsn_test", tags: [] } }, "addDecision"],
-			[{ type: "effct_addEventToQueue", definition_id: "evnt_test" }, "enqueueEvent"],
-			[{ type: "effct_addEventToQueue", event: { id: "evnt_dynamic", tags: [] } }, "enqueueEvent"],
-			[{ type: "effct_setDecisionCooldown", tag: "all", cooldown: 0 }, "setDecisionCooldown"],
 			[{ type: "effct_removeDecision", tag: "all" }, "removeDecisions"],
 		]
 		for (const [effect, operation] of effects) {

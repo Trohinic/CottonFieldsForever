@@ -4,6 +4,10 @@
  * Очередь блокирует обычные команды. История записывается только после завершённого выбора.
  */
 
+import { createEntityIdentity } from "../core/entity_ids.js"
+import { getDefinition } from "../core/registry.js"
+import { validateEffect } from "../validation/effects.js"
+
 /** @typedef {import("../core/game_state.js").GameStateData} GameStateData */
 
 /**
@@ -69,10 +73,16 @@ export function calculateDifficulty(turn) {}
 /**
  * Добавляет событие в очередь, минуя ограничения случайного отбора.
  * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
- * @param {Object} event Ссылка {definition_id} либо {event}. При реализации выдаёт {id, definition_id, event?} через общий счётчик; история сохраняет тот же id.
+ * @param {Object} event Ссылка {definition_id} либо {event}. Выдаёт {id, definition_id, event?} через общий счётчик; история сохраняет тот же id.
  * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
  * @returns {void}
  */
 export function enqueueEvent(state, event, context) {
-	throw new Error("enqueueEvent: операция ещё не реализована")
+	if (!event || typeof event !== "object" || Array.isArray(event) || Object.keys(event).length !== 1)
+		throw new Error("Событие: ожидается ровно одно из definition_id и event")
+	validateEffect({ ...event, type: "effct_addEventToQueue" })
+	const definition = Object.hasOwn(event, "event") ? event.event : getDefinition("event", event.definition_id)
+	const entry = Object.hasOwn(event, "event") ? { event: structuredClone(definition) } : {}
+	Object.assign(entry, createEntityIdentity(state, definition.id))
+	state.event_queue.push(entry)
 }

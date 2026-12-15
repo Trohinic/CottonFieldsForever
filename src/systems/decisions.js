@@ -1,72 +1,162 @@
-/** Видимость решений, ограничения использования и эффекты. Defined-решения имеют runtime-экземпляры, dynamic хранят полное определение. */
+/** Решения из каталога; состояние хранит только счётчики использованных решений и изменённые кулдауны. */
 
-import { matchesEntitySelector, resolveEntitySelector } from "../core/registry.js"
+import {
+	Registry,
+	getDefinition,
+	hasTag,
+	resolveEntitySelector,
+} from "../core/registry.js"
+import {
+	validateDecisionDefinition,
+	validateDecisionCooldown,
+} from "../validation/decisions.js"
+import { checkConditions } from "./conditions.js"
+import { applyEffects } from "./effects.js"
 import { changeTimer } from "./timers.js"
 
-/** @typedef {import("../core/game_state.js").GameStateData} GameStateData */
+/** Возвращает сохранённые счётчики либо независимые начальные значения без изменения состояния. */
+function getUsage(state, id) {
+	return (
+		state.decisions.find((entry) => entry.id === id) ?? {
+			id,
+			cooldown: 0,
+			uses: 0,
+			used_this_turn: false,
+		}
+	)
+}
+
+/** Создаёт запись только при изменении фактов; общий счётчик runtime ID не используется. */
+function saveUsage(state, id) {
+	const usage = getUsage(state, id)
+	if (!state.decisions.includes(usage)) state.decisions.push(usage)
+	return usage
+}
+
+/** Проверяет определение каталога и соответствие его ID ключу. */
+function getDecision(id) {
+	const definition = getDefinition("decision", id)
+	validateDecisionDefinition(definition)
+	if (definition.id !== id)
+		throw new Error(`Решение ${id}: id не совпадает с ключом каталога`)
+	return definition
+}
+
+function isVisible(state, decision, usage) {
+	return (
+		(decision.max_uses === -1 || usage.uses < decision.max_uses) &&
+		checkConditions(state, decision.is_visible_conditions ?? [], {
+			source: decision,
+			decision,
+		})
+	)
+}
+
+function isAvailable(state, decision, usage) {
+	return (
+		usage.cooldown === 0 &&
+		!usage.used_this_turn &&
+		checkConditions(state, decision.take_conditions ?? [], {
+			source: decision,
+			decision,
+		})
+	)
+}
 
 /**
- * Отбирает решения только по is_visible_conditions; доступность проверяет отдельно.
- * Кулдаун и used_this_turn не скрывают решение: оно остаётся видимым, тёмным и неактивным.
- * @param {GameStateData} state Состояние для чтения.
- * @returns {{decision: Object, is_available: boolean, is_dimmed: boolean, reasons: string[]}[]} Модели решений; is_dimmed отмечает недоступные действия.
+ * Возвращает видимые решения в порядке каталога без изменения состояния и генератора.
+ * decision содержит копию определения и текущие счётчики; причин отказа нет.
+ * @returns {{decision: Object, is_available: boolean}[]}
  */
-export function getDecisionOptions(state) {}
+export function getDecisionOptions(state) {
+	const options = []
+	for (const id of Object.keys(Registry.decision)) {
+		const decision = getDecision(id)
+		const usage = getUsage(state, id)
+		if (!isVisible(state, decision, usage)) continue
+		options.push({
+			decision: { ...structuredClone(decision), ...usage },
+			is_available: isAvailable(state, decision, usage),
+		})
+	}
+	return options
+}
 
 /**
- * Применяет take_effects, увеличивает uses, ставит used_this_turn и base_cooldown; повторно проверяет доступность.
- * @param {GameStateData} state Состояние.
- * @param {string} decision_id ID решения.
- * @returns {void}
+ * Повторно проверяет доступность, выполняет эффекты и затем сохраняет успешное использование.
+ * Проверка фазы принадлежит публичному API. Технические ошибки выбрасываются без отката.
+ * @returns {{success: boolean}}
  */
-export function takeDecision(state, decision_id) {}
+export function takeDecision(state, decision_id) {
+	const decision = getDecision(decision_id)
+	const usage = getUsage(state, decision_id)
+	if (
+		!isVisible(state, decision, usage) ||
+		!isAvailable(state, decision, usage)
+	)
+		return { success: false }
+	if (!Number.isSafeInteger(usage.uses + 1))
+		throw new Error(`Решение ${decision_id}: переполнение uses`)
+	applyEffects(state, decision.take_effects ?? [], {
+		source: decision,
+		decision,
+	})
+	const saved = saveUsage(state, decision_id)
+	saved.uses += 1
+	saved.cooldown = decision.base_cooldown
+	saved.used_this_turn = true
+	return { success: true }
+}
 
-/**
- * Уменьшает текущие cooldown не ниже нуля и сбрасывает used_this_turn.
- * @param {GameStateData} state Состояние.
- * @returns {void}
- */
-export function updateDecisionTimers(state) {}
+/** Уменьшает кулдауны исходных записей и сбрасывает использование, сохраняя снимок месяца. */
+export function updateDecisionTimers(state, context) {
+	const sources = context?.read_state?.decisions ?? state.decisions
+	for (const source of sources) {
+		const usage = state.decisions.find((entry) => entry.id === source.id)
+		if (!usage) continue
+		usage.cooldown = changeTimer(usage.cooldown, "add", -1)
+		usage.used_this_turn = false
+	}
+}
 
-/**
- * Контракт добавления: независимый id из общего счётчика, исходный definition_id, полное dynamic-определение либо defined-ссылка.
- * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
- * @param {Object} decision Полное определение либо {definition_id}.
- * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
- * @returns {void}
- */
+/** Добавление и dynamic-решения отложены: доступностью управляют условия каталога. */
 export function addDecision(state, decision, context) {
 	throw new Error("addDecision: операция ещё не реализована")
 }
 
-/**
- * Удаляет решения по id, definition_id или тегу.
- * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
- * @param {Object} selector Ровно одно из id/definition_id/tag; id: self использует текущий контекст.
- * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
- * @returns {void}
- */
+/** Удаление решений отложено; исчерпанные и невидимые решения сохраняют свои счётчики. */
 export function removeDecisions(state, selector, context) {
 	throw new Error("removeDecisions: операция ещё не реализована")
 }
 
-/**
- * Устанавливает кулдаун выбранных решений; реализация отдельным этапом.
- * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
- * @param {Object} selector Выбор id/definition_id/tag.
- * @param {number} cooldown Неотрицательный срок.
- * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
- * @returns {void}
- */
-export function setDecisionCooldown(state, selector, cooldown, context) {
-	throw new Error("setDecisionCooldown: операция ещё не реализована")
+/** Выбирает определения, включая ещё не использованные и скрытые решения. */
+function selectDecisions(selector, context) {
+	selector = resolveEntitySelector("decision", selector, context)
+	const ids = Object.keys(Registry.decision).filter((id) => {
+		if (Object.hasOwn(selector, "id")) return id === selector.id
+		if (Object.hasOwn(selector, "definition_id"))
+			return id === selector.definition_id
+		return hasTag(getDefinition("decision", id), selector.tag)
+	})
+	return ids.map(getDecision)
 }
 
-/** Меняет только текущий cooldown, сохраняя used_this_turn и счётчик использований. */
+/** Устанавливает кулдаун, при необходимости создавая запись с нулевым числом использований. */
+export function setDecisionCooldown(state, selector, cooldown, context) {
+	validateDecisionCooldown(cooldown)
+	for (const decision of selectDecisions(selector, context))
+		saveUsage(state, decision.id).cooldown = cooldown
+}
+
+/** Меняет только кулдаун: add/multiply, округление вниз и нижняя граница ноль. */
 export function changeDecisionCooldown(state, selector, mode, amount, context) {
-	selector = resolveEntitySelector("decision", selector, context)
 	changeTimer(0, mode, amount)
-	for (const decision of state.decisions.filter((entry) => matchesEntitySelector("decision", entry, selector))) {
-		decision.cooldown = changeTimer(decision.cooldown, mode, amount)
+	for (const decision of selectDecisions(selector, context)) {
+		const cooldown = changeTimer(
+			getUsage(state, decision.id).cooldown,
+			mode,
+			amount,
+		)
+		saveUsage(state, decision.id).cooldown = cooldown
 	}
 }

@@ -18,7 +18,7 @@ export function createEntityIdentity(state, definition_id) {
 	const number = state.id_counter + 1
 	const month = String(date.month).padStart(2, "0")
 	const id = `${definition_id}_${date.year}_${month}_${number}`
-	const collections = ["jobs", "buildings", "active_statuses", "decisions", "event_queue", "event_history"]
+	const collections = ["jobs", "buildings", "active_statuses", "event_queue", "event_history"]
 	if (collections.some((key) => state[key]?.some((entity) => entity.id === id)))
 		throw new Error(`Повторный runtime ID: ${id}; проверьте id_counter`)
 	state.id_counter = number
@@ -36,7 +36,7 @@ export function validateEntityIdentities(state) {
 		throw new Error("id_counter: ожидалось неотрицательное целое")
 	const ids = new Set()
 	const numbers = new Set()
-	for (const key of ["jobs", "buildings", "active_statuses", "decisions", "event_queue", "event_history"]) {
+	for (const key of ["jobs", "buildings", "active_statuses", "event_queue", "event_history"]) {
 		if (!Array.isArray(state[key])) throw new Error(`${key}: ожидался массив`)
 		for (const entity of state[key]) {
 			if (!entity || typeof entity.id !== "string" || typeof entity.definition_id !== "string" ||

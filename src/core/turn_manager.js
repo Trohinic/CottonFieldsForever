@@ -17,6 +17,7 @@ import {
 	completeJobs as completeSelectedJobs,
 } from "../systems/jobs.js"
 import { applyEffects } from "../systems/effects.js"
+import { updateDecisionTimers } from "../systems/decisions.js"
 import { tickStatusDurations, processStatuses, expireStatuses as expireSelectedStatuses } from "../systems/statuses.js"
 import {
 	processBuildings,
@@ -59,12 +60,15 @@ export function tickStatuses(gameState, frame) {
 /**
  * Шаг 3. Уменьшает положительные кулдауны решений из frame и сбрасывает used_this_turn.
  * Меняет GameState; новые решения и кулдауны, установленные позже, не уменьшаются.
- * Заготовка согласованного шага.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
  * @param {GameStateData} frame Полная копия состояния начала месяца для чтения.
  * @returns {void}
  */
-export function resetDecisions(gameState, frame) {}
+export function resetDecisions(gameState, frame) {
+	validateTurn(frame)
+	if (!Array.isArray(frame.decisions)) throw new Error("Передайте decisions из полного снимка prepareTurn")
+	updateDecisionTimers(gameState, { read_state: frame })
+}
 
 /**
  * Шаг 4. Выполняет on_turn_effects исходных зданий с количеством и данными из frame.

@@ -50,7 +50,7 @@ export function getDefinition(entity_kind, entity_id) {
 }
 
 /**
- * Разрешает defined-ссылку либо возвращает dynamic-определение без изменения оригинала.
+ * Разрешает defined-ссылку, запись счётчиков решения по id либо возвращает полное определение без изменения оригинала.
  * @param {string} entity_kind Вид сущности.
  * @param {Object} instance Ссылка или полная сущность.
  * @returns {Object} Определение сущности.
@@ -79,6 +79,8 @@ export function resolveEntity(entity_kind, instance) {
 	if (entity_kind === "job" && !["permanent", "temporary"].includes(instance.mode)) {
 		throw new Error("Неизвестный mode работы")
 	}
+	if (entity_kind === "decision" && !Object.hasOwn(instance, "tags"))
+		return getDefinition(entity_kind, instance.id)
 	const is_dynamic = entity_kind !== "building" && Object.hasOwn(instance, "tags")
 	if (is_dynamic) {
 		if (typeof instance.id !== "string" || !Array.isArray(instance.tags)) {
@@ -103,7 +105,7 @@ export function hasTag(entity, tag) {
 }
 
 /**
- * Разрешает self в runtime ID подходящего источника; проверяет контекст даже при пустом выборе.
+ * Разрешает self в ID подходящего источника (для решения — ID определения); проверяет контекст даже при пустом выборе.
  * @param {string} kind Вид цели.
  * @param {Object} selector Один из id/definition_id/tag.
  * @param {EntityContext} [context] Контекст текущей сущности.
@@ -114,13 +116,13 @@ export function resolveEntitySelector(kind, selector, context) {
 	if (selector.id !== "self") return selector
 	const key = kind === "active_status" ? "status" : kind
 	const entity = context?.[key]
-	if (!entity || typeof entity.id !== "string" || !entity.definition_id)
+	if (!entity || typeof entity.id !== "string" || !entity.id || (kind !== "decision" && !entity.definition_id))
 		throw new Error(`self: нет текущего runtime-источника ${kind}`)
 	return { id: entity.id }
 }
 
 /**
- * Сравнивает точный runtime ID, исходный definition_id либо пересечение тегов.
+ * Сравнивает ID, исходный definition_id либо пересечение тегов; у решения оба ID обозначают определение.
  * @param {string} kind Вид сущности.
  * @param {Object} instance Runtime-экземпляр.
  * @param {Object} selector Разрешённый критерий без self.
@@ -128,6 +130,6 @@ export function resolveEntitySelector(kind, selector, context) {
  */
 export function matchesEntitySelector(kind, instance, selector) {
 	if (Object.hasOwn(selector, "id")) return instance.id === selector.id
-	if (Object.hasOwn(selector, "definition_id")) return instance.definition_id === selector.definition_id
+	if (Object.hasOwn(selector, "definition_id")) return (kind === "decision" ? instance.id : instance.definition_id) === selector.definition_id
 	return hasTag(resolveEntity(kind, instance), selector.tag)
 }

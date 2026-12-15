@@ -16,7 +16,7 @@
 | `id_counter` | integer ≥ 0; общий счётчик runtime-записей | `3` |
 | `jobs` | [Работы](content/Jobs.md) | Хлопковые поля, 0 назначений |
 | `buildings` | [Готовые здания](content/Buildings.md) | Одно хлопковое поле и одна хижина |
-| `decisions` | [Решения](content/Decisions.md) | Записи для defined-каталога |
+| `decisions` | [Счётчики решений](content/Decisions.md) по ID определения | `[]`; создаются при использовании или изменении кулдауна |
 | `event_queue` | FIFO-записи [событий](content/Events.md) | `[]` |
 | `active_statuses` | Независимые [статусы](content/Statuses.md), новые первыми | `[]` |
 | `flags` | Массив уникальных строк; наличие означает истину | `[]` |

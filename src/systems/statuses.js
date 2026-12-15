@@ -1,7 +1,14 @@
 /** Независимые defined/dynamic экземпляры статусов; новые обрабатываются первыми, уникальные runtime ID и исходные definition_id. */
 
-import { matchesEntitySelector, resolveEntity, resolveEntitySelector } from "../core/registry.js"
-import { validateStatusAddition, validateStatusDuration } from "../validation/statuses.js"
+import {
+	matchesEntitySelector,
+	resolveEntity,
+	resolveEntitySelector,
+} from "../core/registry.js"
+import {
+	validateStatusAddition,
+	validateStatusDuration,
+} from "../validation/statuses.js"
 import { createEntityIdentity } from "../core/entity_ids.js"
 import { changeTimer } from "./timers.js"
 import { applyEffects } from "./effects.js"
@@ -22,10 +29,19 @@ const ExpiredStatuses = new WeakSet()
  * @returns {{status: Object, snapshot: Object}[]} Источники, новые первыми.
  */
 function getTurnSources(state, context) {
-	if (!context?.read_state) return state.active_statuses.map((status) => ({ status, snapshot: structuredClone(status) }))
-	return context.read_state.active_statuses.map((snapshot) => ({
-		snapshot, status: state.active_statuses.find((status) => status.id === snapshot.id),
-	})).filter((source) => source.status)
+	if (!context?.read_state)
+		return state.active_statuses.map((status) => ({
+			status,
+			snapshot: structuredClone(status),
+		}))
+	return context.read_state.active_statuses
+		.map((snapshot) => ({
+			snapshot,
+			status: state.active_statuses.find(
+				(status) => status.id === snapshot.id,
+			),
+		}))
+		.filter((source) => source.status)
 }
 
 /**
@@ -37,7 +53,8 @@ function getTurnSources(state, context) {
 export function tickStatusDurations(state, context) {
 	for (const { status } of getTurnSources(state, context)) {
 		validateStatusDuration(status.turns_left)
-		if (state.active_statuses.includes(status) && status.turns_left > 0) status.turns_left -= 1
+		if (state.active_statuses.includes(status) && status.turns_left > 0)
+			status.turns_left -= 1
 	}
 	reconcileAssignments(state, context)
 }
@@ -50,10 +67,22 @@ export function tickStatusDurations(state, context) {
  */
 export function processStatuses(state, context) {
 	for (const { status, snapshot } of getTurnSources(state, context)) {
-		if (snapshot.turns_left === 0 || !state.active_statuses.includes(status)) continue
-		applyEffects(state, resolveEntity("active_status", snapshot).on_turn_effects ?? [], {
-			...context, source: snapshot, status, stop_on_job_removal: false, stop_on_status_removal: true,
-		})
+		if (
+			snapshot.turns_left === 0 ||
+			!state.active_statuses.includes(status)
+		)
+			continue
+		applyEffects(
+			state,
+			resolveEntity("active_status", snapshot).on_turn_effects ?? [],
+			{
+				...context,
+				source: snapshot,
+				status,
+				stop_on_job_removal: false,
+				stop_on_status_removal: true,
+			},
+		)
 	}
 }
 
@@ -68,10 +97,20 @@ function expireStatus(state, status, context) {
 	if (ExpiringStatuses.has(status) || ExpiredStatuses.has(status)) return
 	ExpiringStatuses.add(status)
 	try {
-		applyEffects(state, resolveEntity("active_status", status).on_expire_effects ?? [], {
-			...context, source: status, status, stop_on_job_removal: false, stop_on_status_removal: false,
-		})
-		state.active_statuses = state.active_statuses.filter((entry) => entry !== status)
+		applyEffects(
+			state,
+			resolveEntity("active_status", status).on_expire_effects ?? [],
+			{
+				...context,
+				source: status,
+				status,
+				stop_on_job_removal: false,
+				stop_on_status_removal: false,
+			},
+		)
+		state.active_statuses = state.active_statuses.filter(
+			(entry) => entry !== status,
+		)
 		ExpiredStatuses.add(status)
 		reconcileAssignments(state, context)
 	} finally {
@@ -86,7 +125,9 @@ function expireStatus(state, status, context) {
  * @returns {void}
  */
 export function expireStatuses(state, context) {
-	const statuses = state.active_statuses.filter((status) => status.turns_left === 0)
+	const statuses = state.active_statuses.filter(
+		(status) => status.turns_left === 0,
+	)
 	for (const status of statuses) expireStatus(state, status, context)
 }
 
@@ -100,13 +141,19 @@ export function expireStatuses(state, context) {
  */
 export function addStatus(state, status, turns, context) {
 	const definition = validateStatusAddition(status, turns)
-	const instance = Object.hasOwn(status, "tags") ? {
-		...structuredClone(definition),
-		is_visible: definition.is_visible ?? true,
-		modifiers: structuredClone(definition.modifiers ?? []),
-		on_turn_effects: structuredClone(definition.on_turn_effects ?? []),
-		on_expire_effects: structuredClone(definition.on_expire_effects ?? []),
-	} : {}
+	const instance = Object.hasOwn(status, "tags")
+		? {
+				...structuredClone(definition),
+				is_visible: definition.is_visible ?? true,
+				modifiers: structuredClone(definition.modifiers ?? []),
+				on_turn_effects: structuredClone(
+					definition.on_turn_effects ?? [],
+				),
+				on_expire_effects: structuredClone(
+					definition.on_expire_effects ?? [],
+				),
+			}
+		: {}
 	Object.assign(instance, createEntityIdentity(state, definition.id))
 	instance.turns_left = turns ?? definition.turns_left ?? -1
 	state.active_statuses.unshift(instance)
@@ -121,7 +168,9 @@ export function addStatus(state, status, turns, context) {
  */
 function selectStatuses(state, selector, context) {
 	selector = resolveEntitySelector("active_status", selector, context)
-	return state.active_statuses.filter((status) => matchesEntitySelector("active_status", status, selector))
+	return state.active_statuses.filter((status) =>
+		matchesEntitySelector("active_status", status, selector),
+	)
 }
 
 /**
@@ -133,7 +182,9 @@ function selectStatuses(state, selector, context) {
  */
 export function removeStatuses(state, selector, context) {
 	const statuses = new Set(selectStatuses(state, selector, context))
-	state.active_statuses = state.active_statuses.filter((status) => !statuses.has(status))
+	state.active_statuses = state.active_statuses.filter(
+		(status) => !statuses.has(status),
+	)
 	reconcileAssignments(state, context)
 }
 
@@ -149,7 +200,8 @@ export function setStatusDuration(state, selector, turns_left, context) {
 	validateStatusDuration(turns_left)
 	const statuses = selectStatuses(state, selector, context)
 	for (const status of statuses) {
-		if (ExpiringStatuses.has(status) || ExpiredStatuses.has(status)) continue
+		if (ExpiringStatuses.has(status) || ExpiredStatuses.has(status))
+			continue
 		status.turns_left = turns_left
 		if (turns_left === 0) expireStatus(state, status, context)
 	}
@@ -168,7 +220,12 @@ export function setStatusDuration(state, selector, turns_left, context) {
 export function changeStatusDuration(state, selector, mode, amount, context) {
 	changeTimer(0, mode, amount)
 	for (const status of selectStatuses(state, selector, context)) {
-		if (status.turns_left === -1 || ExpiringStatuses.has(status) || ExpiredStatuses.has(status)) continue
+		if (
+			status.turns_left === -1 ||
+			ExpiringStatuses.has(status) ||
+			ExpiredStatuses.has(status)
+		)
+			continue
 		status.turns_left = changeTimer(status.turns_left, mode, amount)
 		if (status.turns_left === 0) expireStatus(state, status, context)
 	}
@@ -184,6 +241,8 @@ export function changeStatusDuration(state, selector, mode, amount, context) {
  * @returns {void}
  */
 export function changeStatusVisibility(state, selector, visibility, context) {
-	if (typeof visibility !== "boolean") throw new Error("visibility: ожидалось boolean")
-	for (const status of selectStatuses(state, selector, context)) status.is_visible = visibility
+	if (typeof visibility !== "boolean")
+		throw new Error("visibility: ожидалось boolean")
+	for (const status of selectStatuses(state, selector, context))
+		status.is_visible = visibility
 }

@@ -193,10 +193,11 @@ test("умножение срока округляется вниз, повто�
 	assert.equal(read_state.active_statuses[0].turns_left, 3)
 })
 
-test("таймеры решений выбирают defined- и dynamic-экземпляры, ограничивают кулдаун и сохраняют остальные счётчики", (t) => {
+test("таймеры решений выбирают определения каталога, ограничивают кулдаун и сохраняют остальные счётчики", (t) => {
 	const s = state()
-	register(t, "decision", { id: "dcsn_defined", tags: ["field", "work"] })
-	s.decisions.push({ id: "dcsn_defined", definition_id: "dcsn_defined", cooldown: 5, uses: 2, used_this_turn: true }, { id: "local", tags: ["field"], cooldown: 3 })
+	register(t, "decision", { id: "dcsn_defined", name: "", description: "", tags: ["field", "work"], base_cooldown: 0, max_uses: -1 })
+	register(t, "decision", { id: "local", name: "", description: "", tags: ["field"], base_cooldown: 0, max_uses: -1 })
+	s.decisions.push({ id: "dcsn_defined", cooldown: 5, uses: 2, used_this_turn: true }, { id: "local", cooldown: 3, uses: 0, used_this_turn: false })
 	applyEffect(s, { type: "effct_changeDecisionCooldown", tag: ["field", "work"], mode: "multiply", amount: 0.5 })
 	assert.deepEqual(s.decisions.map((d) => d.cooldown), [2, 3])
 	applyEffect(s, { type: "effct_changeDecisionCooldown", definition_id: "dcsn_defined", mode: "add", amount: -9 })

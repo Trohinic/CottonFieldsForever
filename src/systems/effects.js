@@ -3,7 +3,11 @@
 import { GameRules } from "../core/constants.js"
 import { validateEffectList } from "../validation/effects.js"
 import { rollChance, chooseWeighted } from "../utils/random.js"
-import { addBuilding, removeBuildings, startConstructionFromEffect } from "./buildings.js"
+import {
+	addBuilding,
+	removeBuildings,
+	startConstructionFromEffect,
+} from "./buildings.js"
 import {
 	addJob,
 	removeJobs,
@@ -12,7 +16,13 @@ import {
 	assignFreeSlaves,
 } from "./jobs.js"
 import { calculateModifiedValue } from "./modifiers.js"
-import { addStatus, removeStatuses, setStatusDuration, changeStatusDuration, changeStatusVisibility } from "./statuses.js"
+import {
+	addStatus,
+	removeStatuses,
+	setStatusDuration,
+	changeStatusDuration,
+	changeStatusVisibility,
+} from "./statuses.js"
 import {
 	addDecision,
 	removeDecisions,
@@ -43,7 +53,7 @@ function changeNumber(current_value, effect) {
 
 /**
  * Готовые обработчики известных типов: (state, effect, context) → void.
- * Операции jobs, buildings и statuses реализованы; решения и события пока представлены интерфейсами.
+ * Решения поддерживают применение и кулдауны, события — постановку в очередь; добавление и удаление решений отложены.
  * @type {Object<string, function(GameStateData, Object, EntityContext=): void>}
  */
 export const EffectHandlers = {
@@ -81,13 +91,7 @@ export const EffectHandlers = {
 		reconcileAssignments(state, context)
 	},
 	effct_changeJobProgress(state, effect, context) {
-		changeJobProgress(
-			state,
-			effect,
-			effect.mode,
-			effect.amount,
-			context,
-		)
+		changeJobProgress(state, effect, effect.mode, effect.amount, context)
 	},
 	effct_changeStatusDuration(state, effect, context) {
 		changeStatusDuration(state, effect, effect.mode, effect.amount, context)
@@ -96,7 +100,13 @@ export const EffectHandlers = {
 		changeStatusVisibility(state, effect, effect.visibility, context)
 	},
 	effct_changeDecisionCooldown(state, effect, context) {
-		changeDecisionCooldown(state, effect, effect.mode, effect.amount, context)
+		changeDecisionCooldown(
+			state,
+			effect,
+			effect.mode,
+			effect.amount,
+			context,
+		)
 	},
 	effct_addBuilding(state, effect, context) {
 		addBuilding(state, effect.definition_id, effect.amount, context)
@@ -105,7 +115,11 @@ export const EffectHandlers = {
 		startConstructionFromEffect(state, effect.id, effect.production_cost)
 	},
 	effct_addJob(state, effect, context) {
-		addJob(state, effect.job ?? { definition_id: effect.definition_id }, context)
+		addJob(
+			state,
+			effect.job ?? { definition_id: effect.definition_id },
+			context,
+		)
 	},
 	effct_assignFreeSlaves(state, effect, context) {
 		assignFreeSlaves(state, effect, effect.amount, context)
@@ -119,7 +133,11 @@ export const EffectHandlers = {
 		)
 	},
 	effct_addDecision(state, effect, context) {
-		addDecision(state, effect.decision ?? { definition_id: effect.definition_id }, context)
+		addDecision(
+			state,
+			effect.decision ?? { definition_id: effect.definition_id },
+			context,
+		)
 	},
 	effct_addEventToQueue(state, effect, context) {
 		enqueueEvent(
@@ -170,7 +188,11 @@ export const EffectHandlers = {
 			: checkCondition(state, effect.condition, context)
 		if (!passed && !Object.hasOwn(effect, "else")) return
 		const branch = passed ? effect.then : effect.else
-		executeEffects(state, Array.isArray(branch) ? branch : [branch], context)
+		executeEffects(
+			state,
+			Array.isArray(branch) ? branch : [branch],
+			context,
+		)
 	},
 	effct_randomChance(state, effect, context) {
 		const branch = rollChance(state.random_state, effect.chance)
@@ -193,9 +215,15 @@ export const EffectHandlers = {
  */
 function executeEffects(state, effects, context) {
 	for (const effect of effects) {
-		if (context?.stop_on_job_removal && !state.jobs.some((job) => job.id === context.job.id))
+		if (
+			context?.stop_on_job_removal &&
+			!state.jobs.some((job) => job.id === context.job.id)
+		)
 			return
-		if (context?.stop_on_status_removal && !state.active_statuses.includes(context.status))
+		if (
+			context?.stop_on_status_removal &&
+			!state.active_statuses.includes(context.status)
+		)
 			return
 		try {
 			EffectHandlers[effect.type](state, effect, context)

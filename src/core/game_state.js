@@ -16,7 +16,7 @@ import { createEntityIdentity } from "./entity_ids.js"
  * @property {Object[]} jobs Defined-ссылки и dynamic-определения работ с изменяемыми полями.
  * @property {number} id_counter Общий счётчик созданных runtime-сущностей; не уменьшается.
  * @property {{id: string, definition_id: string, amount: number}[]} buildings Количество построенных зданий каждого вида.
- * @property {Object[]} decisions Экземпляры defined/dynamic решений: cooldown, uses, used_this_turn.
+ * @property {{id: string, cooldown: number, uses: number, used_this_turn: boolean}[]} decisions Счётчики решений по ID определения; запись создаётся при использовании или изменении кулдауна.
  * @property {Object[]} event_queue Упорядоченные записи {id, definition_id} с необязательным полным event; первая показана игроку.
  * @property {Object[]} active_statuses Независимые экземпляры статусов, новые первыми; уникальные id и исходные definition_id, turns_left = -1 означает бессрочность.
  * @property {string[]} flags Уникальные истинные флаги.
