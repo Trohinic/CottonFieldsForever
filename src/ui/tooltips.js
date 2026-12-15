@@ -29,23 +29,30 @@ export function initializeTooltips(root, resolve_object = () => null, options = 
         }
     }
 
-    /** Размещает окно справа от источника в левой половине экрана и слева — в правой. @param {Object} record Запись. @returns {void} */
+    /** Открывает по диагонали вниз: справа от источника слева от центра и слева — справа от центра. */
     function positionPanel(record) {
         const anchor_box = record.anchor.getBoundingClientRect()
+        record.panel.style.maxHeight = `${window.innerHeight - VIEWPORT_MARGIN * 2}px`
         const panel_box = record.panel.getBoundingClientRect()
         const is_left_half = anchor_box.left + anchor_box.width / 2 < window.innerWidth / 2
         const left = is_left_half
             ? anchor_box.right + TOOLTIP_GAP
             : anchor_box.left - panel_box.width - TOOLTIP_GAP
-        const top = anchor_box.top
+        const below = window.innerHeight - VIEWPORT_MARGIN - anchor_box.bottom - TOOLTIP_GAP
+        const above = anchor_box.top - TOOLTIP_GAP - VIEWPORT_MARGIN
+        const open_below = below >= Math.min(panel_box.height, 120) || below >= above
+        const height = Math.min(panel_box.height, Math.max(0, open_below ? below : above))
+        const top = open_below ? anchor_box.bottom + TOOLTIP_GAP : anchor_box.top - TOOLTIP_GAP - height
+        record.panel.style.maxHeight = `${height}px`
         record.panel.style.left = `${Math.max(VIEWPORT_MARGIN, Math.min(left, window.innerWidth - panel_box.width - VIEWPORT_MARGIN))}px`
-        record.panel.style.top = `${Math.max(VIEWPORT_MARGIN, Math.min(top, window.innerHeight - panel_box.height - VIEWPORT_MARGIN))}px`
+        record.panel.style.top = `${Math.max(VIEWPORT_MARGIN, top)}px`
     }
 
     /** Закрепляет окно для выделения и перехода к понятиям. @param {Object} record Запись. @returns {void} */
     function pinPanel(record) {
         record.pinned = true
         record.panel.classList.add("is-pinned")
+        positionPanel(record)
     }
 
     /** Создаёт подсказку из name и description. @param {HTMLElement} anchor Источник. @param {number} depth Глубина. @param {boolean} keyboard Клавиатурный фокус. @returns {void} */

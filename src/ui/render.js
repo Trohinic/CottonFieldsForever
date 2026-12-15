@@ -22,13 +22,12 @@ function actionButton(text, action, id, permission) {
     return node
 }
 
-function attachTip(root, node, item, extra = []) {
+function attachTip(root, node, item) {
     const ui = getUI(root)
     const id = item.definition_id ?? item.id
     const definition = ui.view.entities[id]
     if (!definition) return
     const sections = [...definition.sections]
-    if (extra.length) sections.push({ title: "Сейчас", items: extra.map(text => ({ text })) })
     if (item.reasons?.length) sections.push({ title: "Недоступно", items: item.reasons.map(reason => ({ text: reason.message })) })
     const key = `view:${item.id}`
     ui.tips.set(key, { ...definition, sections })
@@ -47,11 +46,16 @@ function renderHeader(root, view) {
         const text = element("div")
         const line = element("p", "value")
         line.append(richText(root, value))
-        text.append(element("small", "", label), line)
-        if (note) text.append(element("p", "sub-value", note))
-        query(root, selector).replaceChildren(createIcon(icon), text)
+        if (label) text.append(element("small", "", label))
+        text.append(line)
+        if (note) {
+            const sub = element("p", "sub-value")
+            sub.append(richText(root, note))
+            text.append(sub)
+        }
+        query(root, selector).replaceChildren(...(icon ? [createIcon(icon), text] : [text]))
     }
-    stat("#money-stat", "money", "Казна", money(s.money), s.forecast ? `${signed(s.forecast.money, money)} / месяц` : "")
+    stat("#money-stat", null, "", money(s.money), s.forecast ? `${signed(s.forecast.money, value => money(value, { income: true }))} / месяц` : "")
     stat("#slaves-stat", "slave", "Рабы / жильё", `${number(s.slaves)} / ${number(s.max_slaves)}`)
     stat("#slave-power", "power", "Сила рабов", signed(Math.round((s.power - 1) * 100), percent))
     stat("#slave-stress", "stress", "Стресс", `${s.stress} / 100`, s.forecast ? `${signed(s.forecast.stress)} / месяц` : "")
@@ -77,13 +81,12 @@ function renderJobs(root, view) {
         const row = element("div", "work-assigment")
         const name = element("span", "name")
         name.append(createIconGroup(job.icon), richText(root, job.name))
-        const details = [`Эффективность: ${percent(job.efficiency * 100)}`, `Рабочие места: ${limit(job.capacity)}`]
-        if (job.production_per_month !== null) details.push(`Производство за месяц: ${number(job.production_per_month)}`, `До завершения: ${job.months_remaining === null ? "нет прогресса" : `${job.months_remaining} мес.`}`)
-        attachTip(root, name, job, details)
+        attachTip(root, name, job)
         const slider = element("input")
         slider.type = "range"
         slider.min = "0"
-        slider.max = String(job.max_assignment)
+        slider.max = String(job.capacity === -1 ? view.summary.slaves : job.capacity)
+        slider.dataset.assignmentLimit = String(job.max_assignment)
         slider.step = "1"
         slider.value = String(job.assigned_slaves)
         slider.dataset.job = job.id
@@ -92,28 +95,32 @@ function renderJobs(root, view) {
         available(slider, job.assignment)
         slider.disabled = !job.assignment.is_available
         const amount = element("output", "amount", `${number(job.assigned_slaves)}/${limit(job.capacity)}`)
-        row.append(name, slider, amount)
-        block.append(row)
+        const label = element("div", "job-name")
         if (job.mode === "temporary") {
+            const cancel = actionButton("×", "cancel-job", job.id, job.cancellation)
+            cancel.className = "remove-button cancel-job"
+            cancel.setAttribute("aria-label", `Отменить: ${job.name}`)
+            label.append(cancel)
+        }
+        label.append(name)
+        row.append(label, slider, amount)
+        block.append(row)
+        if (job.mode === "temporary" && job.production_required !== null) {
             const line = element("div", "job-progress")
-            if (job.production_required !== null) {
-                const progress = element("progress")
-                progress.max = job.production_required
-                progress.value = job.production_gained
-                progress.setAttribute("aria-label", `Прогресс: ${job.name}`)
-                line.append(progress, element("span", "", `${number(job.production_gained)}/${number(job.production_required)}`))
-            }
-            if (job.months_remaining !== null) line.append(element("span", "job-duration", `${job.months_remaining} мес.`))
-            const cancel = actionButton("Отменить", "cancel-job", job.id, job.cancellation)
-            cancel.className = "text-button"
-            line.append(cancel)
+            const progress = element("progress")
+            progress.max = job.production_required
+            progress.value = job.production_gained
+            progress.setAttribute("aria-label", `Прогресс: ${job.name}`)
+            line.append(progress, element("span", "", `${number(job.production_gained)}/${number(job.production_required)}`))
+            const duration = job.assigned_slaves === 0 || job.months_remaining === null ? "—" : `${number(job.months_remaining)} мес.`
+            line.append(element("span", "job-duration", duration))
             block.append(line)
         }
         ;(job.mode === "permanent" ? permanent : temporary).append(block)
     }
     if (!permanent.children.length) permanent.append(element("p", "panel-note", "Нет постоянных работ."))
     if (!temporary.children.length) temporary.append(element("p", "panel-note", "Нет временных работ."))
-    query(root, "#Free-Slaves").textContent = `Свободных рабов: ${number(view.summary.free_slaves)} / ${number(view.summary.slaves)}`
+    query(root, "#Free-Slaves").textContent = `Свободно: ${number(view.summary.free_slaves)} / ${number(view.summary.slaves)}`
 }
 
 function renderBuildings(root, view) {
@@ -127,13 +134,7 @@ function renderBuildings(root, view) {
         button.className = `building-project${building.is_dimmed ? " is-unavailable" : ""}${building.amount ? " is-built" : ""}${building.construction_amount ? " is-building" : ""}`
         button.setAttribute("aria-label", building.name)
         button.dataset.focusKey = `build:${building.id}`
-        const details = [
-            `Количество: ${building.amount}${building.construction_amount ? ` + ${building.construction_amount} строится` : ""}; лимит: ${limit(building.limit)}`,
-            `Содержание одного: ${signed(building.upkeep_per_instance.money, money)}; стресс ${signed(building.upkeep_per_instance.stress)}`,
-            `Содержание всех: ${signed(building.upkeep_total.money, money)}; стресс ${signed(building.upkeep_total.stress)}`,
-            ...building.jobs.map(job => `Рабочие места «${job.name}»: ${limit(job.capacity)}`),
-        ]
-        attachTip(root, button, building, details)
+        attachTip(root, button, building)
         button.append(createIconGroup(building.icon), element("span", "building-count", `${building.amount}${building.construction_amount ? ` + ${building.construction_amount}` : ""}`))
         if (building.construction_amount) {
             const badge = createIcon("construction")
@@ -143,7 +144,7 @@ function renderBuildings(root, view) {
         item.append(button)
         if (building.amount) {
             const demolish = actionButton("×", "demolish", building.id, building.demolition)
-            demolish.className = "demolish-building"
+            demolish.className = "remove-button demolish-building"
             demolish.setAttribute("aria-label", `Снести: ${building.name}`)
             item.append(demolish)
         }
@@ -174,7 +175,7 @@ function renderDecisions(root, view) {
         const text = element("span", "decision-details")
         text.append(richText(root, note))
         button.append(text)
-        attachTip(root, button, decision, [`Использовано: ${decision.uses}${decision.max_uses === -1 ? "" : ` / ${decision.max_uses}`}`])
+        attachTip(root, button, decision)
         item.append(button)
         list.append(item)
     }
@@ -222,7 +223,9 @@ export function renderGame(root, view) {
     renderStatuses(root, view)
     available(query(root, "#next-month-button"), view.permissions.next_month)
     available(query(root, '[data-action="menu"]'), view.permissions.save)
-    query(root, "#Game-Note").textContent = view.is_finished ? "Игра завершена. Вы можете осмотреть владения и сохранить прохождение." : "Распределите работы и осмотрите владения."
+    query(root, "#Game-Note").hidden = !view.is_finished
+    query(root, "#Game-Note").textContent = view.is_finished ? "Игра завершена. Вы можете осмотреть владения и сохранить прохождение." : ""
+    for (const node of root.querySelectorAll("[data-rich-text]")) node.replaceChildren(richText(root, node.dataset.richText))
     query(root, "#Keyboard-Hint").textContent = view.debug ? "Esc · меню   Ё / ~ · отладка" : "Esc · меню"
     for (const input of root.querySelectorAll("[data-preference]")) input.checked = ui.preferences[input.dataset.preference]
     for (const button of root.querySelectorAll('.debug-resources button, #Execute-Effect')) available(button, view.permissions.debug_effects)
@@ -296,7 +299,12 @@ export function renderSaveSlots(root, selector, slots) {
         text.append(element("small", "", metadata))
         const button = actionButton("Загрузить", "load", slot.name)
         button.disabled = !slot.is_valid
-        row.append(text, button)
+        const actions = element("div", "save-slot-actions")
+        const remove = actionButton("Удалить", "delete-save", slot.name)
+        remove.dataset.slotLabel = slot.is_autosave ? "Автосохранение" : slot.name
+        remove.setAttribute("aria-label", `Удалить: ${slot.is_autosave ? "Автосохранение" : slot.name}`)
+        actions.append(button, remove)
+        row.append(text, actions)
         list.append(row)
     }
     if (!slots.length) list.append(element("p", "panel-note", "Сохранений пока нет."))
@@ -312,7 +320,7 @@ export function renderMenu(root, is_open) {
 
 export function syncWindows(root) {
     const ui = getUI(root)
-    const windows = [["Event-Overlay", Boolean(ui.event_id)], ["Menu-Overlay", ui.menu], ["Recovery-Overlay", Boolean(ui.recovery)], ["Confirm-Overlay", Boolean(ui.confirmation)], ["Debug-Overlay", ui.debug_menu]]
+    const windows = [["Event-Overlay", Boolean(ui.event_id)], ["Menu-Overlay", ui.menu], ["Recovery-Overlay", Boolean(ui.recovery)], ["Confirm-Overlay", Boolean(ui.confirmation)], ["Debug-Overlay", ui.debug_menu], ["Error-Overlay", Boolean(ui.error_dialog)]]
     let active = null
     for (const [id, visible] of windows) if (visible) active = id
     for (const [id, visible] of windows) {

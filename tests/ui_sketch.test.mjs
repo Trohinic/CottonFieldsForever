@@ -116,7 +116,7 @@ test("sketch assets, assignments, rich text and nested tooltip lifecycle", { tim
         assert.equal(await evaluate(`(() => {
             const anchor = document.querySelector('h1[data-tooltip="ui:work"]').getBoundingClientRect()
             const panel = document.querySelector('.game-tooltip').getBoundingClientRect()
-            return anchor.left + anchor.width / 2 < innerWidth / 2 && panel.left > anchor.right
+            return panel.top >= anchor.bottom && panel.left > anchor.right
         })()`), true)
         assert.equal(await evaluate('document.querySelector(".game-tooltip").classList.contains("is-pinned")'), false)
         await command("Input.dispatchMouseEvent", { type: "mouseMoved", x: 1, y: 1 })
@@ -125,7 +125,7 @@ test("sketch assets, assignments, rich text and nested tooltip lifecycle", { tim
         assert.equal(await evaluate(`(() => {
             const anchor = document.querySelector('[data-tooltip="ui:power"]').getBoundingClientRect()
             const panel = document.querySelector('.game-tooltip').getBoundingClientRect()
-            return anchor.left + anchor.width / 2 >= innerWidth / 2 && panel.right < anchor.left
+            return panel.top >= anchor.bottom && panel.right < anchor.left
         })()`), true)
         await delay(1100)
         assert.equal(await evaluate('document.querySelector(".game-tooltip").classList.contains("is-pinned")'), true)

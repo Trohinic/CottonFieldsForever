@@ -33,6 +33,7 @@ import {
 	serializeGame,
 	createSaveName,
 	listStorageSaves,
+	removeStorageSave,
 } from "../utils/save_load.js"
 
 /**
@@ -78,6 +79,11 @@ export function getGameView() {
  */
 export function getGameError() {
 	return getSessionSnapshot().error
+}
+
+/** Независимые диагностические данные доступны без debug и проверки корректности состояния. */
+export function getDiagnosticReport() {
+	return structuredClone({ state: GameState, session: getSessionSnapshot() })
 }
 
 /**
@@ -266,13 +272,17 @@ export function saveGame(slot_name) {
  * Загружает слот с полной проверкой, сохраняя ссылку на GameState.
  * Разрешено до запуска, в player и при восстановлении после сбоя из любой фазы.
  * @param {string} slot_name Имя ручного слота либо GameRules.AUTOSAVE_KEY.
+ * @param {{debug?: boolean}} [options] Необязательная настройка отладки сеанса при автозагрузке.
  * @returns {void}
  * @throws {Error} Загрузка недоступна, слот отсутствует или сохранение повреждено; текущее состояние сохраняется.
  */
-export function loadGame(slot_name) {
+export function loadGame(slot_name, { debug } = {}) {
+	if (debug !== undefined && typeof debug !== "boolean")
+		reject("INVALID_ARGUMENT", "debug должен быть boolean")
 	requireLoad()
 	storageOperation(() => loadFromStorage(GameState, slot_name))
 	completeLoad()
+	if (debug !== undefined) startSession(debug)
 }
 /**
  * Читает сведения о ручных слотах и автослоте, включая отметки повреждённых сохранений.
@@ -286,6 +296,12 @@ export function getSaveSlots() {
 		slots = listStorageSaves()
 	})
 	return slots
+}
+
+/** Удаляет ручной слот или автослот, включая повреждённый. Разрешено в меню и при восстановлении. */
+export function deleteSave(slot_name) {
+	requireLoad()
+	storageOperation(() => removeStorageSave(slot_name))
 }
 
 /**

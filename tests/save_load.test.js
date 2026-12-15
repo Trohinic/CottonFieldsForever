@@ -2,13 +2,24 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { createNewGameState } from "../src/core/new_game.js"
-import { serializeGame, restoreGame, parseSave, listStorageSaves } from "../src/utils/save_load.js"
+import { serializeGame, restoreGame, parseSave, listStorageSaves, removeStorageSave } from "../src/utils/save_load.js"
+import { GameRules } from "../src/core/constants.js"
 import { addStatus } from "../src/systems/statuses.js"
 import { addJob, assignSlaves } from "../src/systems/jobs.js"
 import { enqueueEvent, chooseEventOption } from "../src/systems/events.js"
 import { processEventQueue } from "../src/core/turn_manager.js"
 import { nextRandom } from "../src/utils/random.js"
 import { eventDefinition } from "./fixtures.js"
+
+test("удаление повреждённого ручного слота и автослота не затрагивает остальные ключи", () => {
+	const prefix = `${GameRules.SAVE_KEY}:`
+	const values = new Map([[prefix + "broken", "{broken"], [prefix + "keep", "keep"], [GameRules.AUTOSAVE_KEY, "{broken"], ["cotton-fields-ui-preferences", "preferences"]])
+	const storage = { removeItem: key => values.delete(key) }
+	removeStorageSave("broken", storage)
+	removeStorageSave(GameRules.AUTOSAVE_KEY, storage)
+	assert.deepEqual([...values], [[prefix + "keep", "keep"], ["cotton-fields-ui-preferences", "preferences"]])
+	assert.throws(() => removeStorageSave("", storage))
+})
 
 function dynamicState() {
 	const state = createNewGameState(-77)

@@ -32,7 +32,7 @@ export function buildEntityTooltips(state) {
             children: (condition.conditions ?? (condition.condition ? [condition.condition] : [])).map(describeCheck),
         })
         const addSection = (title, items) => { if (items?.length) sections.push({ title, items }) }
-        for (const [field, title] of Object.entries(EFFECT_GROUPS))
+        for (const [field, title] of Object.entries(EFFECT_GROUPS).filter(([field]) => field !== "upkeep_effects"))
             addSection(title, definition[field]?.map(effect => ({ effect })))
         for (const [field, title] of Object.entries(CONDITION_GROUPS))
             addSection(title, definition[field]?.map(describeCheck))
@@ -40,11 +40,12 @@ export function buildEntityTooltips(state) {
         addSection("Модификаторы за единицу эффективного труда", definition.per_slave_modifiers?.map(modifier => ({ modifier })))
         const facts = []
         if (definition.cost_money !== undefined) facts.push({ label: "Цена", money: definition.cost_money })
-        if (definition.cost_production !== undefined) facts.push({ text: `Производство для строительства: ${definition.cost_production}` })
+        if (definition.cost_production !== undefined) facts.push({ label: "Постройка", production: definition.cost_production })
         if (definition.production_required !== undefined) facts.push({ text: `Цель производства: ${definition.production_required}` })
         if (definition.base_cooldown !== undefined) facts.push({ text: `Откат: ${definition.base_cooldown} мес.` })
         if (definition.max_uses !== undefined && definition.max_uses !== -1) facts.push({ text: `Максимум использований: ${definition.max_uses}` })
         addSection("Параметры", facts)
+        addSection(EFFECT_GROUPS.upkeep_effects, definition.upkeep_effects?.map(effect => ({ effect })))
         result[id] = {
             id, name: definition.name ?? id, description: definition.description ?? "",
             icon: [...(definition.icon ?? [])], tags: [...(definition.tags ?? [])], sections,

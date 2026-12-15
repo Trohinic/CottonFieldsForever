@@ -153,6 +153,7 @@ export function appendTooltipDetails(panel, definition, resolve_entity, show_met
             }
             const li = document.createElement("li")
             let text = item.text ?? (item.money !== undefined ? `${item.label}: ${formatMoney(item.money)}` : "")
+            if (item.production !== undefined) text = `${item.label}: ${formatNumber(item.production)} @cog`
             if (item.modifier) text = describeModifier(item.modifier)
             li.append(rich(text))
             ul.append(li)

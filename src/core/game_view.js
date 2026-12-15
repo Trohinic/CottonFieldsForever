@@ -7,6 +7,7 @@ import {
 	getFreeSlaves,
 	calculateJobCapacity,
 	calculateJobEfficiency,
+	calculateStressEfficiency,
 	calculateJobProduction,
 	hasJobProduction,
 } from "../systems/jobs.js"
@@ -293,7 +294,7 @@ export function buildGameView(state, runtime) {
 			free_slaves: free,
 			max_slaves: housing,
 			stress: state.stress,
-			power: calculateModifiedValue(state, "modf_jobEfficiency"),
+			power: calculateModifiedValue(state, "modf_jobEfficiency") - (1 - calculateStressEfficiency(state)),
 			forecast:
 				isGameFinished(state) || runtime.error
 					? null

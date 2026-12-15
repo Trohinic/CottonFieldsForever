@@ -5,6 +5,43 @@ import { GameState } from "../src/core/game_state.js"
 import { Registry } from "../src/core/registry.js"
 import { eventDefinition } from "./fixtures.js"
 
+test("сила рабов: бонус all минус штраф стресса", () => {
+    game.initializeGame(42, { debug: true })
+    game.changeDebugStress(-200)
+    const powerPercent = () => Math.round((game.getGameView().summary.power - 1) * 100)
+    assert.equal(powerPercent(), -100)
+    game.changeDebugStress(40)
+    assert.equal(powerPercent(), 0)
+    game.executeDebugEffects({ type: "effct_addStatus", status: {
+        id: "sts_power_test", name: "Сила", description: "", tags: [],
+        modifiers: [
+            { type: "modf_jobEfficiency", tag: "all", mode: "add_procent", amount: 100 },
+            { type: "modf_jobEfficiency", tag: "construction", mode: "add_procent", amount: 200 },
+        ],
+    } })
+    game.changeDebugStress(-25)
+    assert.equal(powerPercent(), 50)
+})
+
+test("диагностический снимок доступен без debug, независим и сохраняет частичный результат ошибки", () => {
+    game.initializeGame(42)
+    assert.throws(() => game.getDebugState(), { code: "DEBUG_DISABLED" })
+    const report = game.getDiagnosticReport()
+    report.state.money = 0
+    assert.equal(game.getGameView().summary.money, 1200)
+    game.initializeGame(42, { debug: true })
+    assert.throws(() => game.executeDebugEffects([
+        { type: "effct_changeMoney", mode: "add", amount: 100 },
+        { type: "effct_changeMoney", mode: "multiply", amount: 1e308 },
+    ]))
+    const failed = game.getDiagnosticReport()
+    assert.equal(failed.state.money, 1300)
+    assert.equal(failed.session.error.action, "executeDebugEffects")
+    assert.ok(failed.session.error.stack.includes("Error"))
+    game.initializeGame(42)
+    assert.equal(failed.state.money, 1300)
+})
+
 test("debug меняет стресс точно, в том числе при событии; обычные команды остаются закрыты", () => {
     game.initializeGame(42, { debug: true })
     game.executeDebugEffects([

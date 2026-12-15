@@ -82,6 +82,12 @@ export function loadFromStorage(
 	restoreGame(state, serialized)
 }
 
+/** Удаляет только игровой слот; чтение/проверка содержимого не нужны даже для повреждённого JSON. */
+export function removeStorageSave(slot_name, storage = globalThis.localStorage) {
+	validateSlotKey(slot_name)
+	storage.removeItem(slot_name === GameRules.AUTOSAVE_KEY ? slot_name : SLOT_PREFIX + slot_name)
+}
+
 /** Повреждённые слоты остаются на месте и помечаются is_valid: false. */
 export function listStorageSaves(storage = globalThis.localStorage) {
 	const slots = []

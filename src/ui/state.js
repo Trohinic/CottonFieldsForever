@@ -11,7 +11,8 @@ export function getUI(root) {
             for (const key of Object.keys(DEFAULTS)) if (typeof stored?.[key] === "boolean") preferences[key] = stored[key]
         } catch { /* Недоступное хранилище не мешает запуску игры. */ }
         applications.set(root, { preferences, view: null, tips: new Map(), menu: false, debug_menu: false,
-            confirmation: null, recovery: null, event_id: null, event_position: null, dispose_tooltips: null })
+            confirmation: null, recovery: null, error_dialog: false, error_report: null,
+            last_notice: null, last_command: null, event_id: null, event_position: null, dispose_tooltips: null })
     }
     return applications.get(root)
 }

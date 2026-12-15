@@ -1,7 +1,8 @@
 /** DOM-команды вызывают только публичный API. Окна и настройки не входят в GameState. */
 import * as game from "../core/game.js"
 import { getUI, savePreferences } from "./state.js"
-import { renderGame, renderMenu, renderError, renderSaveSlots, resetTooltips, syncWindows, clampEventPosition } from "./render.js"
+import { renderGame, renderMenu, renderError, renderSaveSlots, resetTooltips, syncWindows, clampEventPosition, richText } from "./render.js"
+import { showError, downloadErrorLog, downloadJSON } from "./diagnostics.js"
 import { formatMoney, formatNumber } from "../utils/formatting.js"
 
 const query = (root, selector) => root.querySelector(selector)
@@ -10,18 +11,26 @@ function showSlots(root, selector) {
     try { renderSaveSlots(root, selector, game.getSaveSlots()) }
     catch (error) {
         query(root, selector).textContent = `Не удалось прочитать сохранения: ${error.message}`
+        if (!game.getGameError()) showError(root, error, "getSaveSlots")
     }
 }
 
 export function refreshGame(root) {
     const ui = getUI(root)
-    if (!game.getGameError()) {
-        try { renderGame(root, game.getGameView()) }
-        catch (error) { renderError(root, error.message) }
+    if (!game.getGameError() && !(ui.recovery && !ui.view)) {
+        try {
+            const view = game.getGameView()
+            renderGame(root, view)
+            const notice = view.notice ? JSON.stringify(view.notice) : null
+            if (notice && notice !== ui.last_notice) showError(root, new Error(view.notice.message), ui.last_command?.name ?? "getGameView", ui.last_command?.args ?? [])
+            ui.last_notice = notice
+        }
+        catch (error) { showError(root, error, "getGameView", [], true) }
     }
-    const error = game.getGameError()
+    const error = game.getGameError() ?? (ui.recovery?.ui_error ? ui.recovery : null)
     ui.recovery = error
     if (error) {
+        if (ui.error_report?.error?.message !== error.message) showError(root, error, error.action, [], true)
         ui.menu = false
         ui.confirmation = null
         resetTooltips(root)
@@ -50,11 +59,16 @@ export function handleGameAction(action, action_arguments, root) {
     const ui = getUI(root)
     renderError(root, "")
     let success = true
+    ui.last_command = { name: action.name || "command", args: structuredClone(action_arguments) }
     try { action(...action_arguments) }
     catch (error) {
         success = false
-        renderError(root, error.message)
+        showError(root, error, action.name || "command", action_arguments)
         if (ui.debug_menu) query(root, "#Debug-Message").textContent = error.message
+    }
+    if (success && [game.loadGame, game.importSave, game.initializeGame].includes(action)) {
+        ui.recovery = null
+        ui.menu = false
     }
     refreshGame(root)
     return success
@@ -93,7 +107,7 @@ function confirmAction(root, title, text, action, args) {
     ui.return_focus = document.activeElement
     ui.confirmation = { action, args }
     query(root, "#Confirm-Title").textContent = title
-    query(root, "#Confirm-Text").textContent = text
+    query(root, "#Confirm-Text").replaceChildren(richText(root, text))
     resetTooltips(root)
     syncWindows(root)
     focusDialog(root)
@@ -114,17 +128,10 @@ function toggleDebug(root, force) {
 function downloadSave(root) {
     try {
         const save = game.exportSave()
-        const url = URL.createObjectURL(new Blob([save.content], { type: save.mime_type }))
-        const anchor = document.createElement("a")
-        anchor.href = url
-        anchor.download = save.filename
-        document.body.append(anchor)
-        anchor.click()
-        anchor.remove()
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
+        downloadJSON(save.content, save.filename, save.mime_type)
         renderError(root, "Файл сохранения экспортирован.")
     } catch (error) {
-        renderError(root, error.message)
+        showError(root, error, "exportSave")
         refreshGame(root)
     }
 }
@@ -169,7 +176,7 @@ export function bindActions(root) {
         else if (action === "event-option") handleGameAction(game.chooseEventOption, [button.dataset.event, id], root)
         else if (action === "build") {
             const building = view.buildings.find(item => item.id === id)
-            if (building?.is_available) confirmAction(root, `Построить: ${building.name}?`, `Цена: ${formatMoney(building.cost_money)}. Производство: ${formatNumber(building.cost_production)}.`, game.startConstruction, [id])
+            if (building?.is_available) confirmAction(root, `Построить: ${building.name}?`, `Цена: ${formatMoney(building.cost_money)}. Постройка: ${formatNumber(building.cost_production)} @cog.`, game.startConstruction, [id])
         } else if (action === "demolish") {
             const building = view.buildings.find(item => item.id === id)
             if (building?.demolition.is_available) confirmAction(root, `Снести: ${building.name}?`, `Возврат: ${formatMoney(building.demolition_refund)}.`, game.demolishBuilding, [building.runtime_id])
@@ -185,6 +192,9 @@ export function bindActions(root) {
             if (confirmation && handleGameAction(confirmation.action, confirmation.args, root) && ui.menu) showSlots(root, "#Save-Slots")
             restoreFocus(root)
         } else if (action === "load") handleMenuAction("load", id, root)
+        else if (action === "delete-save") confirmAction(root, "Удалить сохранение?", `Сохранение «${button.dataset.slotLabel}» будет удалено.`, game.deleteSave, [id])
+        else if (action === "download-log") downloadErrorLog(root)
+        else if (action === "close-error") closeError()
         else if (action === "export") downloadSave(root)
         else if (action === "import") query(root, "#Import-File").click()
         else if (action === "close-debug") toggleDebug(root, false)
@@ -207,7 +217,7 @@ export function bindActions(root) {
             try {
                 if (name && game.getSaveSlots().some(slot => slot.name === name)) confirmAction(root, "Перезаписать сохранение?", `Слот «${name}» будет заменён.`, game.saveGame, [name])
                 else handleMenuAction("save", name, root)
-            } catch (error) { renderError(root, error.message) }
+            } catch (error) { showError(root, error, "saveGame") }
         }
     })
 
@@ -215,16 +225,21 @@ export function bindActions(root) {
         const slider = event.target.closest("input[data-job]")
         if (!slider || slider.getAttribute("aria-disabled") === "true") return
         const job = ui.view.jobs.find(item => item.id === slider.dataset.job)
+        slider.value = String(Math.min(Number(slider.value), job.max_assignment))
         slider.closest(".work-assigment").querySelector("output").textContent = `${slider.value}/${job.capacity === -1 ? "∞" : job.capacity}`
     })
     listen(root, "change", async event => {
         const target = event.target
         if (target.matches("input[data-job]")) {
-            if (target.getAttribute("aria-disabled") !== "true") handleGameAction(game.assignSlaves, [target.dataset.job, Number(target.value)], root)
+            if (target.getAttribute("aria-disabled") !== "true") {
+                const job = ui.view.jobs.find(item => item.id === target.dataset.job)
+                target.value = String(Math.min(Number(target.value), job.max_assignment))
+                handleGameAction(game.assignSlaves, [target.dataset.job, Number(target.value)], root)
+            }
         } else if (target.matches("[data-preference]") && ui.view?.debug) {
             ui.preferences[target.dataset.preference] = target.checked
             try { savePreferences(root) }
-            catch (error) { renderError(root, `Настройки не сохранены: ${error.message}`) }
+            catch (error) { showError(root, error, "savePreferences") }
             refreshGame(root)
         } else if (target.id === "Import-File" && target.files[0]) {
             const file = target.files[0]
@@ -236,7 +251,7 @@ export function bindActions(root) {
                     restoreFocus(root)
                     renderError(root, "Сохранение импортировано.")
                 }
-            } catch (error) { renderError(root, error.message) }
+            } catch (error) { showError(root, error, "importSave", [{ filename: file.name }]) }
         }
     })
 
@@ -247,7 +262,8 @@ export function bindActions(root) {
         }
         if (event.key === "Escape") {
             event.preventDefault()
-            if (ui.debug_menu) toggleDebug(root, false)
+            if (ui.error_dialog) closeError()
+            else if (ui.debug_menu) toggleDebug(root, false)
             else if (ui.confirmation) { ui.confirmation = null; restoreFocus(root) }
             else if (ui.menu) handleMenuAction("close", null, root)
             else if (!ui.event_id && !ui.recovery) handleMenuAction("open", null, root)
@@ -263,6 +279,20 @@ export function bindActions(root) {
             }
         } else if (blocked(event.target) && ["Enter", " ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) event.preventDefault()
     }, { capture: true })
+
+    function closeError() {
+        ui.error_dialog = false
+        syncWindows(root)
+        const target = ui.error_return_focus
+        if (target?.isConnected && !target.closest("[hidden], [inert]")) target.focus({ preventScroll: true })
+        else restoreFocus(root)
+    }
+
+    listen(window, "error", event => showError(root, event.error ?? new Error(event.message), "window.error", [], true))
+    listen(window, "unhandledrejection", event => {
+        event.preventDefault()
+        showError(root, event.reason instanceof Error ? event.reason : new Error(String(event.reason)), "unhandledrejection", [], true)
+    })
 
     let drag = null
     const title = query(root, "#Event-Title")
