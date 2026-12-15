@@ -1,6 +1,6 @@
 /** Каталоги defined-сущностей и разрешение ссылок. Примеры контента не регистрируются автоматически. */
 
-import { isTagSelector } from "../validation/selectors.js"
+import { isTagSelector, validateEntitySelector } from "../validation/selectors.js"
 import { Buildings } from "../content/buildings.js"
 import { Jobs } from "../content/jobs.js"
 import { Statuses } from "../content/statuses.js"
@@ -62,11 +62,11 @@ export function resolveEntity(entity_kind, instance) {
 		throw new Error(`Ожидалась запись сущности ${entity_kind}`)
 	}
 	if (entity_kind === "event") {
-		if (Object.hasOwn(instance, "event") === Object.hasOwn(instance, "event_id")) {
-			throw new Error("Событие должно содержать ровно одно из event и event_id")
+		if (!instance.definition_id) {
+			throw new Error("Событие должно содержать definition_id")
 		}
-		if (Object.hasOwn(instance, "event_id")) {
-			return getDefinition(entity_kind, instance.event_id)
+		if (!Object.hasOwn(instance, "event")) {
+			return getDefinition(entity_kind, instance.definition_id)
 		}
 		const definition = instance.event
 		if (!definition || typeof definition.id !== "string" || !Array.isArray(definition.tags)) {
@@ -86,7 +86,7 @@ export function resolveEntity(entity_kind, instance) {
 		validateEntityIcons(instance)
 		return instance
 	}
-	return getDefinition(entity_kind, entity_kind === "job" ? instance.job_id ?? instance.id : instance.id)
+	return getDefinition(entity_kind, instance.definition_id)
 }
 
 /**
@@ -101,9 +101,32 @@ export function hasTag(entity, tag) {
 	return (Array.isArray(tag) ? tag : [tag]).every((entry) => entry === "all" || entity.tags.includes(entry))
 }
 
-/** Сравнивает runtime ID, ID определения или все запрошенные теги. */
+/**
+ * Разрешает self в runtime ID подходящего источника; проверяет контекст даже при пустом выборе.
+ * @param {string} kind Вид цели.
+ * @param {Object} selector Один из id/definition_id/tag.
+ * @param {EntityContext} [context] Контекст текущей сущности.
+ * @returns {Object} Разрешённый критерий.
+ */
+export function resolveEntitySelector(kind, selector, context) {
+	validateEntitySelector(selector)
+	if (selector.id !== "self") return selector
+	const key = kind === "active_status" ? "status" : kind
+	const entity = context?.[key]
+	if (!entity || typeof entity.id !== "string" || !entity.definition_id)
+		throw new Error(`self: нет текущего runtime-источника ${kind}`)
+	return { id: entity.id }
+}
+
+/**
+ * Сравнивает точный runtime ID, исходный definition_id либо пересечение тегов.
+ * @param {string} kind Вид сущности.
+ * @param {Object} instance Runtime-экземпляр.
+ * @param {Object} selector Разрешённый критерий без self.
+ * @returns {boolean} Совпадение.
+ */
 export function matchesEntitySelector(kind, instance, selector) {
-	return Object.hasOwn(selector, "id")
-		? instance.id === selector.id || (kind === "job" && instance.job_id === selector.id)
-		: hasTag(resolveEntity(kind, instance), selector.tag)
+	if (Object.hasOwn(selector, "id")) return instance.id === selector.id
+	if (Object.hasOwn(selector, "definition_id")) return instance.definition_id === selector.definition_id
+	return hasTag(resolveEntity(kind, instance), selector.tag)
 }

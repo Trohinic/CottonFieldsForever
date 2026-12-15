@@ -1,5 +1,7 @@
 /** Проверки независимых статусов, месячных шагов, эффектов и JSON. Запуск: node --test tests/statuses.test.js. */
 
+import { jobId, withoutId } from "./fixtures.js"
+
 import test from "node:test"
 import assert from "node:assert/strict"
 import { GameState } from "../src/core/game_state.js"
@@ -43,16 +45,17 @@ function register(t, kind, value) {
 	})
 }
 
-test("добавление создаёт независимые экземпляры одинакового ID, defaults и каталог не мутируют", (t) => {
+test("добавление создаёт независимые экземпляры одного определения с уникальными ID, defaults и каталог не мутируют", (t) => {
 	const s = state()
 	const source = definition({ modifiers: [{ type: "modf_jobEfficiency", tag: "all", mode: "add", amount: 1 }] })
 	register(t, "active_status", source)
 	const before = structuredClone(source)
-	addStatus(s, { id: source.id }, 3)
-	addStatus(s, { id: source.id }, 2)
+	addStatus(s, { definition_id: source.id }, 3)
+	addStatus(s, { definition_id: source.id }, 2)
 	addStatus(s, source)
 	assert.deepEqual(s.active_statuses.map((status) => status.turns_left), [-1, 2, 3])
-	assert.deepEqual(s.active_statuses[1], { id: source.id, turns_left: 2 })
+	assert.deepEqual(withoutId(s.active_statuses[1]), { definition_id: source.id, turns_left: 2 })
+	assert.equal(new Set(s.active_statuses.map((status) => status.id)).size, 3)
 	assert.equal(s.active_statuses[0].is_visible, true)
 	assert.deepEqual(s.active_statuses[0].on_turn_effects, [])
 	assert.equal(calculateModifiedValue(s, "modf_jobEfficiency"), 4)
@@ -64,7 +67,7 @@ test("добавление создаёт независимые экземпл�
 test("dynamic-определение с ID каталога остаётся самостоятельным", (t) => {
 	const s = state()
 	register(t, "active_status", definition({ on_turn_effects: [money(2)] }))
-	addStatus(s, { id: "sts_test" })
+	addStatus(s, { definition_id: "sts_test" })
 	addStatus(s, definition({ on_turn_effects: [money(5)] }))
 	processStatuses(s)
 	assert.equal(s.money, 7)
@@ -74,7 +77,7 @@ test("последний месяц действует по снимку, ист
 	const s = state()
 	register(t, "building", { id: "bld_test", name: "Проверка", description: "", tags: [],
 		cost_money: 0, cost_production: 1, base_max_amount: -1, modifiers: [], upkeep_effects: [money(-3)] })
-	s.buildings.push({ id: "bld_test", amount: 1 })
+	s.buildings.push({ id: "bld_test", definition_id: "bld_test", amount: 1 })
 	addStatus(s, definition({ turns_left: 1, on_turn_effects: [money(10)], on_expire_effects: [money(2, "multiply")] }))
 	const frame = prepareTurn(s)
 	const original = structuredClone(frame)
@@ -125,7 +128,7 @@ test("изменённый после снимка срок исходного �
 	addStatus(s, definition({ turns_left: 2 }))
 	const original = s.active_statuses[0]
 	const frame = prepareTurn(s)
-	setStatusDuration(s, { id: "sts_test" }, 7)
+	setStatusDuration(s, { definition_id: "sts_test" }, 7)
 	addStatus(s, definition({ turns_left: 7 }))
 	tickStatuses(s, frame)
 	assert.equal(original.turns_left, 6)
@@ -136,17 +139,17 @@ test("изменённый после снимка срок исходного �
 test("новый экземпляр того же ID после немедленного истечения не продолжает месячный список старого", (t) => {
 	const s = state()
 	const source = definition({ turns_left: 2, on_turn_effects: [
-		{ type: "effct_changeStatusDuration", id: "sts_test", mode: "multiply", amount: 0 },
+		{ type: "effct_changeStatusDuration", definition_id: "sts_test", mode: "multiply", amount: 0 },
 		money(100),
-	], on_expire_effects: [{ type: "effct_addStatus", id: "sts_test", turns: 3 }] })
+	], on_expire_effects: [{ type: "effct_addStatus", definition_id: "sts_test", turns: 3 }] })
 	register(t, "active_status", source)
-	addStatus(s, { id: "sts_test" })
+	addStatus(s, { definition_id: "sts_test" })
 	const original = s.active_statuses[0]
 	const frame = prepareTurn(s)
 	tickStatuses(s, frame)
 	processStatusTurnEffects(s, frame)
 	assert.equal(s.money, 0)
-	assert.deepEqual(s.active_statuses, [{ id: "sts_test", turns_left: 3 }])
+	assert.deepEqual(s.active_statuses.map(withoutId), [{ definition_id: "sts_test", definition_id: "sts_test", turns_left: 3 }])
 	assert.notEqual(s.active_statuses[0], original)
 })
 
@@ -157,7 +160,7 @@ test("удаление источника останавливает вложе�
 		{ type: "effct_randomChance", chance: 100, success: [
 			money(2),
 			{ type: "effct_addStatus", status: fresh },
-			{ type: "effct_removeStatus", id: "sts_test" },
+			{ type: "effct_removeStatus", definition_id: "sts_test" },
 			money(100),
 		], failure: [] },
 		money(100),
@@ -173,20 +176,20 @@ test("удалённый другим источником статус проп
 	const s = state()
 	addStatus(s, definition({ id: "victim", on_turn_effects: [money(100)] }))
 	addStatus(s, definition({ id: "remover", on_turn_effects: [
-		{ type: "effct_removeStatus", id: "victim" },
+		{ type: "effct_removeStatus", definition_id: "victim" },
 		{ type: "effct_addStatus", status: definition({ id: "victim", on_turn_effects: [money(1000)] }) },
 		money(1),
 	] }))
 	const frame = prepareTurn(s)
 	processStatusTurnEffects(s, frame)
 	assert.equal(s.money, 1)
-	assert.deepEqual(s.active_statuses.map((status) => status.id), ["victim", "remover"])
+	assert.deepEqual(s.active_statuses.map((status) => status.definition_id), ["victim", "remover"])
 })
 
 test("продление обнулённого таймером статуса до шага истечения сохраняет экземпляр", () => {
 	const s = state()
 	addStatus(s, definition({ turns_left: 1, on_turn_effects: [
-		{ type: "effct_changeStatusDuration", id: "sts_test", mode: "add", amount: 3 },
+		{ type: "effct_changeStatusDuration", definition_id: "sts_test", mode: "add", amount: 3 },
 	], on_expire_effects: [money(100)] }))
 	const frame = prepareTurn(s)
 	tickStatuses(s, frame)
@@ -201,23 +204,23 @@ test("ID и AND-теги выбирают все экземпляры, уста�
 	addStatus(s, definition({ turns_left: 3 }))
 	addStatus(s, definition({ turns_left: 5 }))
 	addStatus(s, definition({ id: "other", tags: ["weather"] }))
-	changeStatusDuration(s, { id: "sts_test" }, "multiply", 0.5)
+	changeStatusDuration(s, { definition_id: "sts_test" }, "multiply", 0.5)
 	assert.deepEqual(s.active_statuses.map((status) => status.turns_left), [-1, 2, 1])
 	applyEffect(s, { type: "effct_setStatusDuration", tag: ["all", "weather", "field"], turns_left: -1 })
 	assert.deepEqual(s.active_statuses.map((status) => status.turns_left), [-1, -1, -1])
-	setStatusDuration(s, { id: "sts_test" }, 7)
+	setStatusDuration(s, { definition_id: "sts_test" }, 7)
 	assert.deepEqual(s.active_statuses.map((status) => status.turns_left), [-1, 7, 7])
 	changeStatusDuration(s, { tag: "all" }, "add", 1)
 	assert.deepEqual(s.active_statuses.map((status) => status.turns_left), [-1, 8, 8])
 	removeStatuses(s, { tag: ["weather", "field"] })
-	assert.deepEqual(s.active_statuses.map((status) => status.id), ["other"])
+	assert.deepEqual(s.active_statuses.map((status) => status.definition_id), ["other"])
 })
 
 test("массовая установка обрабатывает весь выбранный набор, даже удалённые побочным списком записи", () => {
 	const s = state()
 	addStatus(s, definition({ id: "older", on_expire_effects: [money(5)] }))
 	addStatus(s, definition({ id: "newer", on_expire_effects: [
-		{ type: "effct_removeStatus", id: "older" }, money(2),
+		{ type: "effct_removeStatus", definition_id: "older" }, money(2),
 	] }))
 	applyEffects(s, [{ type: "effct_setStatusDuration", tag: "all", turns_left: 0 }, money(3, "multiply")])
 	assert.equal(s.money, 21)
@@ -227,16 +230,16 @@ test("массовая установка обрабатывает весь вы
 test("естественное истечение обрабатывает все исходные нули, новые экземпляры того же ID сохраняются", (t) => {
 	const s = state()
 	const source = definition({ turns_left: 1, on_expire_effects: [
-		money(1), { type: "effct_addStatus", id: "sts_test", turns: 4 },
+		money(1), { type: "effct_addStatus", definition_id: "sts_test", turns: 4 },
 	] })
 	register(t, "active_status", source)
-	addStatus(s, { id: source.id })
-	addStatus(s, { id: source.id })
+	addStatus(s, { definition_id: source.id })
+	addStatus(s, { definition_id: source.id })
 	const frame = prepareTurn(s)
 	tickStatuses(s, frame)
 	expireTurnStatuses(s, frame)
 	assert.equal(s.money, 2)
-	assert.deepEqual(s.active_statuses, [{ id: source.id, turns_left: 4 }, { id: source.id, turns_left: 4 }])
+	assert.deepEqual(s.active_statuses.map(withoutId), [{ definition_id: source.id, turns_left: 4 }, { definition_id: source.id, turns_left: 4 }])
 })
 
 test("повторный вход в истечение защищён, ноль от эффекта истекает немедленно в любой фазе", () => {
@@ -247,7 +250,7 @@ test("повторный вход в истечение защищён, ноль
 			money(3),
 			{ type: "effct_setStatusDuration", tag: "all", turns_left: 0 },
 		] }))
-		applyEffects(s, [{ type: "effct_changeStatusDuration", id: "sts_test", mode: "add", amount: -1 }, money(2, "multiply")])
+		applyEffects(s, [{ type: "effct_changeStatusDuration", definition_id: "sts_test", mode: "add", amount: -1 }, money(2, "multiply")])
 		assert.equal(s.money, 6)
 		assert.deepEqual(s.active_statuses, [])
 	}
@@ -257,9 +260,9 @@ test("видимость меняется у всех совпадений бе�
 	const s = state()
 	const source = definition({ is_visible: false, modifiers: [{ type: "modf_jobEfficiency", tag: "all", mode: "add", amount: 2 }] })
 	register(t, "active_status", source)
-	addStatus(s, { id: source.id })
+	addStatus(s, { definition_id: source.id })
 	addStatus(s, source)
-	applyEffect(s, { type: "effct_changeStatusVisibility", id: source.id, visibility: true })
+	applyEffect(s, { type: "effct_changeStatusVisibility", definition_id: source.id, visibility: true })
 	assert.ok(s.active_statuses.every((status) => status.is_visible))
 	assert.equal(source.is_visible, false)
 	changeStatusVisibility(s, { tag: ["weather", "field"] }, false)
@@ -268,13 +271,13 @@ test("видимость меняется у всех совпадений бе�
 	assert.equal(checkCondition(s, { type: "cond_hasStatus", tag: "weather" }), true)
 })
 
-test("копии JSON сохраняют одинаковые ID, независимые сроки и видимость и позволяют начать новый месяц", (t) => {
+test("копии JSON сохраняют общий definition_id, независимые сроки и видимость и позволяют начать новый месяц", (t) => {
 	const s = state()
 	register(t, "active_status", definition())
-	addStatus(s, { id: "sts_test" }, 3)
+	addStatus(s, { definition_id: "sts_test" }, 3)
 	addStatus(s, definition({ turns_left: 1, is_visible: false, on_turn_effects: [money(2)] }))
 	assert.equal(calculateModifiedValue(s, "modf_jobEfficiency"), 1)
-	changeStatusVisibility(s, { id: "sts_test" }, true)
+	changeStatusVisibility(s, { definition_id: "sts_test" }, true)
 	const restored = JSON.parse(JSON.stringify(s))
 	for (const status of restored.active_statuses) validateStatusInstance(status)
 	assert.deepEqual(restored, s)
@@ -283,21 +286,21 @@ test("копии JSON сохраняют одинаковые ID, независ
 	processStatusTurnEffects(restored, frame)
 	expireTurnStatuses(restored, frame)
 	assert.equal(restored.money, 2)
-	assert.deepEqual(restored.active_statuses, [{ id: "sts_test", turns_left: 2, is_visible: true }])
+	assert.deepEqual(restored.active_statuses.map(withoutId), [{ definition_id: "sts_test", definition_id: "sts_test", turns_left: 2, is_visible: true }])
 	assert.equal(s.active_statuses[0].turns_left, 1)
 })
 
 test("изменение источника вместимости сразу восстанавливает назначения", () => {
 	const s = state()
 	addJob(s, { id: "job", mode: "temporary", name: "Работа", description: "", tags: ["field"], base_capacity: 5 })
-	assignSlaves(s, "job", 5)
+	assignSlaves(s, jobId(s, "job"), 5)
 	addStatus(s, definition({ modifiers: [{ type: "modf_jobCapacity", tag: "field", mode: "add", amount: -4 }] }))
 	assert.equal(s.jobs[0].assigned_slaves, 1)
-	removeStatuses(s, { id: "sts_test" })
-	assignSlaves(s, "job", 5)
+	removeStatuses(s, { definition_id: "sts_test" })
+	assignSlaves(s, jobId(s, "job"), 5)
 	addStatus(s, definition({ modifiers: [{ type: "modf_jobCapacity", tag: "field", mode: "add", amount: 4 }] }))
-	assignSlaves(s, "job", 9)
-	applyEffect(s, { type: "effct_setStatusDuration", id: "sts_test", turns_left: 0 })
+	assignSlaves(s, jobId(s, "job"), 9)
+	applyEffect(s, { type: "effct_setStatusDuration", definition_id: "sts_test", turns_left: 0 })
 	assert.equal(s.jobs[0].assigned_slaves, 5)
 })
 
@@ -347,7 +350,7 @@ test("селекторы и boolean проверяются даже при пу�
 	}
 	assert.throws(() => changeStatusVisibility(s, { id: "missing" }, 1))
 	assert.throws(() => setStatusDuration(s, { id: "missing" }, -2))
-	assert.throws(() => validateStatusInstance({ id: "missing", turns_left: 1 }))
+	assert.throws(() => validateStatusInstance({ id: "missing", definition_id: "missing", turns_left: 1 }))
 	const effect = { type: "effct_changeStatusVisibility", tag: "all", visibility: false }
 	assert.deepEqual(scaleEffect(effect, 3), effect)
 })
@@ -355,7 +358,7 @@ test("селекторы и boolean проверяются даже при пу�
 test("ошибка истечения не откатывает исполненное, защита снимается после исключения", () => {
 	const s = state()
 	addStatus(s, definition({ turns_left: 1, on_expire_effects: [money(3), { type: "effct_removeDecision", tag: "all" }] }))
-	assert.throws(() => setStatusDuration(s, { id: "sts_test" }, 0), /sts_test.*removeDecisions/)
+	assert.throws(() => setStatusDuration(s, { definition_id: "sts_test" }, 0), /sts_test.*removeDecisions/)
 	assert.equal(s.money, 3)
 	assert.equal(s.active_statuses[0].turns_left, 0)
 	s.active_statuses[0].on_expire_effects = [money(2)]
@@ -365,9 +368,9 @@ test("ошибка истечения не откатывает исполнен
 })
 
 test("проверка ссылок на собственный статус завершается, ошибочная поздняя ветвь не скрывается рекурсией", (t) => {
-	const source = definition({ on_expire_effects: [{ type: "effct_addStatus", id: "sts_test" }] })
+	const source = definition({ on_expire_effects: [{ type: "effct_addStatus", definition_id: "sts_test" }] })
 	register(t, "active_status", source)
 	validateStatusDefinition(source)
-	source.on_expire_effects.push({ type: "effct_addStatus", id: "missing" })
+	source.on_expire_effects.push({ type: "effct_addStatus", definition_id: "missing" })
 	assert.throws(() => validateStatusDefinition(source), /missing/)
 })

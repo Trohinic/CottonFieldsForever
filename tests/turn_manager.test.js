@@ -1,5 +1,7 @@
 /** Проверки организации месячных фаз jobs в turn_manager. */
 
+import { jobId } from "./fixtures.js"
+
 import test from "node:test"
 import assert from "node:assert/strict"
 import { GameState } from "../src/core/game_state.js"
@@ -47,8 +49,9 @@ function temporary(id, fields = {}) {
  */
 function addTemporary(state, id, fields = {}, assigned = 1) {
 	addJob(state, temporary(id, fields))
-	assignSlaves(state, id, assigned)
-	return state.jobs.find((job) => job.id === id)
+	const job = state.jobs.at(-1)
+	assignSlaves(state, job.id, assigned)
+	return job
 }
 
 /** Создаёт денежную прибавку. @param {number} amount Центы. @returns {Object} Эффект. */
@@ -91,7 +94,7 @@ test("нулевые назначения и эффективность проп
 	const previous = structuredClone(state)
 	processJobEffects(state, frame)
 	assert.deepEqual(state, previous)
-	assignSlaves(state, "job", 1)
+	assignSlaves(state, jobId(state, "job"), 1)
 	state.stress = 0
 	const next = structuredClone(state)
 	processJobEffects(state, prepareTurn(state))
@@ -103,7 +106,7 @@ test("обе фазы используют один снимок: стресс �
 	const state = createState()
 	const job = addTemporary(state, "job", { per_slave_effects: [
 		{ type: "effct_changeStress", mode: "add", amount: -15 }, money(100),
-		{ type: "effct_assignFreeSlaves", id: "job", amount: -1 },
+		{ type: "effct_assignFreeSlaves", definition_id: "job", amount: -1 },
 	] })
 	const month = prepareTurn(state)
 	const snapshot = structuredClone(month)
@@ -125,7 +128,7 @@ test("новая работа и её бонусы не влияют ни на �
 		{ type: "modf_stressGain", mode: "add_procent", amount: 100 },
 	], per_slave_effects: [money(999)] })
 	addTemporary(state, "source", { per_slave_effects: [
-		{ type: "effct_addJob", job: buff }, { type: "effct_assignFreeSlaves", id: "buff", amount: 1 },
+		{ type: "effct_addJob", job: buff }, { type: "effct_assignFreeSlaves", definition_id: "buff", amount: 1 },
 	] })
 	const worker = addTemporary(state, "worker", { per_slave_effects: [money(100), { type: "effct_changeStress", mode: "add", amount: 1 }] })
 	const month = prepareTurn(state)
@@ -134,7 +137,7 @@ test("новая работа и её бонусы не влияют ни на �
 	assert.equal(state.money, GameState.money + 100)
 	assert.equal(state.stress, 31)
 	assert.equal(worker.production_gained, 10)
-	assert.equal(state.jobs.find((job) => job.id === "buff").production_gained, 0)
+	assert.equal(state.jobs.find((job) => job.definition_id === "buff").production_gained, 0)
 })
 
 test("здания и статусы после создания снимка не меняют расчёт текущего месяца", (context) => {
@@ -142,7 +145,7 @@ test("здания и статусы после создания снимка н
 	const job = addTemporary(state, "job", { per_slave_effects: [money(100)] })
 	register(context, "building", { id: "bld_test", tags: [], modifiers: [{ type: "modf_jobEfficiency", tag: "all", mode: "add_procent", amount: 100 }] })
 	const month = prepareTurn(state)
-	state.buildings.push({ id: "bld_test", amount: 1 })
+	state.buildings.push({ id: "bld_test", definition_id: "bld_test", amount: 1 })
 	addModifiers(state, [{ type: "modf_jobEfficiency", tag: "all", mode: "add_procent", amount: 100 }])
 	processJobEffects(state, month)
 	processJobProduction(state, month)
@@ -181,7 +184,7 @@ test("завершение в compute отложено до начисления
 	assert.deepEqual(state.jobs, [])
 })
 
-test("работа с повторно использованным ID обрабатывается как та же работа", () => {
+test("новая работа того же определения не подменяет исходный runtime ID", () => {
 	const state = createState()
 	addTemporary(state, "job", { per_slave_effects: [money(10)] })
 	const month = prepareTurn(state)
@@ -189,8 +192,8 @@ test("работа с повторно использованным ID обра�
 	addTemporary(state, "job", { per_slave_effects: [money(999)] })
 	processJobEffects(state, month)
 	processJobProduction(state, month)
-	assert.equal(state.jobs[0].production_gained, 10)
-	assert.equal(state.money, GameState.money + 10)
+	assert.equal(state.jobs[0].production_gained, 0)
+	assert.equal(state.money, GameState.money)
 })
 
 test("обычное производство завершает работу, прогресс округляется и ограничивается только снизу", () => {
@@ -218,10 +221,10 @@ test("восемь работ каталога дают согласованны
 	register(context, "building", { id: "bld_test", tags: [], job_ids: Object.keys(Jobs), modifiers: [
 		{ type: "modf_jobCapacity", tag: "all", mode: "add", amount: 10 },
 	] })
-	state.buildings.push({ id: "bld_test", amount: 1 })
+	state.buildings.push({ id: "bld_test", definition_id: "bld_test", amount: 1 })
 	for (const id of Object.keys(Jobs)) {
-		addJob(state, { id })
-		assignSlaves(state, id, 1)
+		addJob(state, { definition_id: id })
+		assignSlaves(state, jobId(state, id), 1)
 	}
 	const previous_catalog = structuredClone(Jobs)
 	assert.equal(calculateModifiedValue(state, "modf_constructionSpeed"), 1.01)

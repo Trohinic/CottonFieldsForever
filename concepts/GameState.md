@@ -15,12 +15,12 @@
 | `slaves` | integer ≥ 0 | `10` |
 | `stress` | integer, 0–100 | `20` |
 | `grace` | integer, −100–100 | `-20` |
-| `jobs_created` | integer ≥ 0; общее число созданных работ, не уменьшается | `1`, включая стартовую работу; часть уникального ID defined-временных работ |
+| `id_counter` | integer ≥ 0; общий счётчик runtime-записей всех видов | `3`: стартовая работа и две агрегированные записи зданий |
 | `jobs` | Runtime-записи работ | Хлопковые поля, 0 назначений; [Jobs.md](content/Jobs.md) |
 | `buildings` | Записи готовых зданий | Одно хлопковое поле и одна хижина; [Buildings.md](content/Buildings.md) |
 | `decisions` | Runtime-записи решений | Создаются для defined-каталога; [Decisions.md](Decisions.md) |
 | `event_queue` | FIFO-записи событий | `[]`; [Events.md](Events.md) |
-| `active_statuses` | Независимые runtime-записи статусов, новые первыми; одинаковые ID допустимы | `[]`; [Statuses.md](Statuses.md) |
+| `active_statuses` | Независимые runtime-записи статусов, новые первыми; уникальные `id`, общий `definition_id` допустим | `[]`; [Statuses.md](Statuses.md) |
 | `flags` | Массив уникальных строк; наличие означает истину | `[]` |
 | `data` | Объект произвольных JSON-совместимых фактов контента | `{}` |
 | `event_history` | Полная история завершённых выборов | `[]`; [Events.md](Events.md) |
@@ -34,14 +34,15 @@
 ```js
 const GameStateExample = {
     turn: 0,
+    id_counter: 3,
     money: 1200,
     slaves: 10,
     stress: 20,
     grace: -20,
-    jobs: [{ id: "job_cotton_field", mode: "permanent", assigned_slaves: 0 }],
+    jobs: [{ id: "job_cotton_field_1800_01_1", definition_id: "job_cotton_field", mode: "permanent", assigned_slaves: 0 }],
     buildings: [
-        { id: "bld_cotton_field", amount: 1 },
-        { id: "bld_slave_shack", amount: 1 }
+        { id: "bld_cotton_field_1800_01_2", definition_id: "bld_cotton_field", amount: 1 },
+        { id: "bld_slave_shack_1800_01_3", definition_id: "bld_slave_shack", amount: 1 }
     ],
     decisions: [],
     event_queue: [],

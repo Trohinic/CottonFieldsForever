@@ -18,18 +18,18 @@ const EffectFields = {
 	effct_changeStatusDuration: { mode: "mode", amount: "number" },
 	effct_changeStatusVisibility: { visibility: "boolean" },
 	effct_changeDecisionCooldown: { mode: "mode", amount: "number" },
-	effct_addBuilding: { id: "string", amount: "integer" },
+	effct_addBuilding: { definition_id: "string", amount: "integer" },
 	effct_addJob: {},
 	effct_assignFreeSlaves: { amount: "integer" },
 	effct_addStatus: {},
-	effct_addDecision: { decision: "object" },
+	effct_addDecision: {},
 	effct_addEventToQueue: {},
 	effct_setStatusDuration: { turns_left: "integer" },
-	effct_setDecisionCooldown: { tag: "tag", cooldown: "integer" },
-	effct_removeBuilding: { tag: "tag" },
-	effct_removeJob: { tag: "tag" },
+	effct_setDecisionCooldown: { cooldown: "integer" },
+	effct_removeBuilding: {},
+	effct_removeJob: {},
 	effct_removeStatus: {},
-	effct_removeDecision: { tag: "tag" },
+	effct_removeDecision: {},
 	effct_setFlag: { flag: "string", value: "boolean" },
 	effct_setData: { key: "string", value: "json" },
 	effct_randomChance: {
@@ -69,7 +69,7 @@ function matchesType(value, expected_type) {
 function validateDynamic(definition) {
 	if (
 		!matchesType(definition, "object") ||
-		typeof definition.id !== "string" ||
+		typeof definition.id !== "string" || !definition.id || definition.id === "self" ||
 		!Array.isArray(definition.tags) ||
 		!definition.tags.every((tag) => typeof tag === "string") ||
 		!isJsonValue(definition)
@@ -87,9 +87,10 @@ function validateDynamic(definition) {
  * @returns {void}
  */
 function validateReference(effect, field, kind) {
-	if (Object.hasOwn(effect, "id") === Object.hasOwn(effect, field))
-		throw new Error(`Необходимо ровно одно из id и ${field}`)
-	if (Object.hasOwn(effect, "id")) getDefinition(kind, effect.id)
+	if (Object.hasOwn(effect, "id")) throw new Error("Добавление принимает definition_id, а не runtime id")
+	if (Object.hasOwn(effect, "definition_id") === Object.hasOwn(effect, field))
+		throw new Error(`Необходимо ровно одно из definition_id и ${field}`)
+	if (Object.hasOwn(effect, "definition_id")) getDefinition(kind, effect.definition_id)
 	else validateDynamic(effect[field])
 }
 
@@ -120,20 +121,20 @@ export function validateEffect(effect) {
 				)
 		}
 		if (["effct_changeJobProgress", "effct_changeStatusDuration", "effct_changeDecisionCooldown"].includes(effect.type)) validateEntitySelector(effect)
-		if (["effct_setStatusDuration", "effct_removeStatus", "effct_changeStatusVisibility"].includes(effect.type)) validateEntitySelector(effect)
+		if (["effct_setStatusDuration", "effct_removeStatus", "effct_changeStatusVisibility", "effct_removeJob", "effct_removeBuilding", "effct_removeDecision", "effct_setDecisionCooldown"].includes(effect.type)) validateEntitySelector(effect)
 		if (effect.type === "effct_addBuilding") {
-			validateBuildingDefinition(getDefinition("building", effect.id))
+			validateBuildingDefinition(getDefinition("building", effect.definition_id))
 			if (effect.amount < 0)
 				throw new Error("amount не может быть отрицательным")
 		}
 		if (effect.type === "effct_addJob") {
 			validateReference(effect, "job", "job")
-			validateJobAddition(effect.job ?? { id: effect.id })
+			validateJobAddition(effect.job ?? { definition_id: effect.definition_id })
 		}
 		if (effect.type === "effct_assignFreeSlaves") validateJobAssignment(effect, effect.amount)
 		if (effect.type === "effct_addStatus") {
 			validateReference(effect, "status", "active_status")
-			validateStatusAddition(effect.status ?? { id: effect.id }, effect.turns)
+			validateStatusAddition(effect.status ?? { definition_id: effect.definition_id }, effect.turns)
 			if (
 				Object.hasOwn(effect, "turns") &&
 				(!Number.isSafeInteger(effect.turns) || effect.turns < -1 || effect.turns === 0)
@@ -141,7 +142,7 @@ export function validateEffect(effect) {
 				throw new Error("Некорректный срок turns")
 		}
 		if (effect.type === "effct_addDecision")
-			validateDynamic(effect.decision)
+			validateReference(effect, "decision", "decision")
 		if (effect.type === "effct_addEventToQueue")
 			validateReference(effect, "event", "event")
 		if (effect.type === "effct_setStatusDuration" && effect.turns_left < -1)

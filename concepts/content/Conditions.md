@@ -47,13 +47,13 @@
 | `cond_dataIs` | В `GameState.data` есть указанный ключ и его значение совпадает с `value`. | `key: string`, `value: любое JSON-значение` |
 | `cond_dataAtLeast` | В `GameState.data` есть указанный ключ и его значение больше либо равно `value`; невозможность сравнения — ошибка. | `key: string`, `value: number` |
 | `cond_dataBelow` | В `GameState.data` есть указанный ключ и его значение строго меньше `value`; невозможность сравнения — ошибка. | `key: string`, `value: number` |
-| `cond_eventOptionIs` | В `event_history` есть запись события с указанным ID и выбранным `option_id`. | `event_id: string`, `option_id: string` |
-| `cond_eventOccurred` | В `event_history` есть хотя бы одно произошедшее событие с указанным ID или тегом. | `event_id: string` либо `tag: string` |
-| `cond_eventOccurredAtLeastAgo` | Самое недавнее завершённое событие с указанным ID или тегом произошло не менее `turns` ходов назад; отсутствие записей даёт `false`. | `event_id: string` либо `tag: string`; `turns: integer` |
+| `cond_eventOptionIs` | В `event_history` есть запись события с указанным ID и выбранным `option_id`. | `definition_id: string`, `option_id: string` |
+| `cond_eventOccurred` | В `event_history` есть хотя бы одно произошедшее событие с указанным ID или тегом. | `definition_id: string` либо `tag: string` |
+| `cond_eventOccurredAtLeastAgo` | Самое недавнее завершённое событие с указанным ID или тегом произошло не менее `turns` ходов назад; отсутствие записей даёт `false`. | `definition_id: string` либо `tag: string`; `turns: integer` |
 
 ## История и календарь
 
-В проверках события по ID либо тегу передаётся ровно одно из `event_id` и `tag`. Форматы истории, получение ID и тегов описаны в [Events.md](Events.md#история-и-ограничения).
+В проверках события по ID либо тегу передаётся ровно одно из `definition_id` и `tag`. Форматы истории, получение ID и тегов описаны в [Events.md](Events.md#история-и-ограничения).
 
 `cond_eventOccurredAtLeastAgo` выбирает самое недавнее завершённое совпадение, а не любое достаточно старое. При отсутствии совпадений возвращается `false`; в остальных случаях сравнивается `turn − history.turn` с `turns`.
 

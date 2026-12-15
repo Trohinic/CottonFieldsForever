@@ -45,7 +45,7 @@ test("defined и dynamic определения всех видов провер
 		assert.equal(getDefinition(kind, definition.id), definition)
 		if (kind !== "building") {
 			const dynamic = { ...definition, mode: "temporary", icon: "cotton" }
-			assert.throws(() => resolveEntity(kind, kind === "event" ? { event: dynamic } : dynamic), /icon/)
+			assert.throws(() => resolveEntity(kind, kind === "event" ? { id: "event-runtime", definition_id: definition.id, event: dynamic } : dynamic), /icon/)
 		}
 	}
 })

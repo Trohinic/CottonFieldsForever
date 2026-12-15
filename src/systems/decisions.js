@@ -1,7 +1,6 @@
 /** Видимость решений, ограничения использования и эффекты. Defined-решения имеют runtime-экземпляры, dynamic хранят полное определение. */
 
-import { matchesEntitySelector } from "../core/registry.js"
-import { validateEntitySelector } from "../validation/selectors.js"
+import { matchesEntitySelector, resolveEntitySelector } from "../core/registry.js"
 import { changeTimer } from "./timers.js"
 
 /** @typedef {import("../core/game_state.js").GameStateData} GameStateData */
@@ -30,9 +29,9 @@ export function takeDecision(state, decision_id) {}
 export function updateDecisionTimers(state) {}
 
 /**
- * Добавляет dynamic-решение; повторный ID — ошибка.
+ * Контракт добавления: независимый id из общего счётчика, исходный definition_id, полное dynamic-определение либо defined-ссылка.
  * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
- * @param {Object} decision Полное определение.
+ * @param {Object} decision Полное определение либо {definition_id}.
  * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
  * @returns {void}
  */
@@ -41,31 +40,31 @@ export function addDecision(state, decision, context) {
 }
 
 /**
- * Удаляет решения по тегу.
+ * Удаляет решения по id, definition_id или тегу.
  * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
- * @param {string} tag Тег либо all.
+ * @param {Object} selector Ровно одно из id/definition_id/tag; id: self использует текущий контекст.
  * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
  * @returns {void}
  */
-export function removeDecisions(state, tag, context) {
+export function removeDecisions(state, selector, context) {
 	throw new Error("removeDecisions: операция ещё не реализована")
 }
 
 /**
- * Устанавливает кулдаун решений по тегу.
+ * Устанавливает кулдаун выбранных решений; реализация отдельным этапом.
  * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
- * @param {string} tag Тег либо all.
+ * @param {Object} selector Выбор id/definition_id/tag.
  * @param {number} cooldown Неотрицательный срок.
  * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
  * @returns {void}
  */
-export function setDecisionCooldown(state, tag, cooldown, context) {
+export function setDecisionCooldown(state, selector, cooldown, context) {
 	throw new Error("setDecisionCooldown: операция ещё не реализована")
 }
 
 /** Меняет только текущий cooldown, сохраняя used_this_turn и счётчик использований. */
-export function changeDecisionCooldown(state, selector, mode, amount) {
-	validateEntitySelector(selector)
+export function changeDecisionCooldown(state, selector, mode, amount, context) {
+	selector = resolveEntitySelector("decision", selector, context)
 	changeTimer(0, mode, amount)
 	for (const decision of state.decisions.filter((entry) => matchesEntitySelector("decision", entry, selector))) {
 		decision.cooldown = changeTimer(decision.cooldown, mode, amount)

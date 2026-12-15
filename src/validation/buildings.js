@@ -53,7 +53,7 @@ export function validateBuildingDefinition(building) {
 	try {
 		if (!isJsonValue(building)) throw new Error("Здание должно быть JSON-совместимым")
 		for (const field of ["id", "name", "description"]) {
-			if (typeof building[field] !== "string" || (field === "id" && !building[field]))
+			if (typeof building[field] !== "string" || (field === "id" && (!building[field] || building[field] === "self")))
 				throw new Error(`${field}: ожидалась строка`)
 		}
 		if (Object.hasOwn(building, "max_amount")) throw new Error("Используйте base_max_amount вместо max_amount")

@@ -31,7 +31,7 @@ const ConditionFields = {
 	cond_dataIs: { key: "string", value: "json" },
 	cond_dataAtLeast: { key: "string", value: "number" },
 	cond_dataBelow: { key: "string", value: "number" },
-	cond_eventOptionIs: { event_id: "string", option_id: "string" },
+	cond_eventOptionIs: { definition_id: "string", option_id: "string" },
 	cond_eventOccurred: {},
 	cond_eventOccurredAtLeastAgo: { turns: "integer" },
 }
@@ -105,12 +105,12 @@ export function validateCondition(condition) {
 export function validateEventSelector(selector) {
 	if (
 		!selector ||
-		Object.hasOwn(selector, "event_id") === Object.hasOwn(selector, "tag")
+		Object.hasOwn(selector, "definition_id") === Object.hasOwn(selector, "tag")
 	) {
-		throw new Error("Для истории необходимо ровно одно из event_id и tag")
+		throw new Error("Для истории необходимо ровно одно из definition_id и tag")
 	}
-	const value = Object.hasOwn(selector, "event_id")
-		? selector.event_id
+	const value = Object.hasOwn(selector, "definition_id")
+		? selector.definition_id
 		: selector.tag
 	if (Object.hasOwn(selector, "tag") ? !isTagSelector(value) : typeof value !== "string")
 		throw new Error("Селектор истории должен быть строкой")

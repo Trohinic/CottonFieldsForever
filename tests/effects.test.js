@@ -144,10 +144,10 @@ test("минимальная валидация отклоняет неверн�
 		{ type: "effct_setDecisionCooldown", tag: "all", cooldown: -1 },
 		{ type: "effct_randomChance", chance: 101, success: [], failure: [] },
 		{ type: "effct_randomList", options: [{ weight: Infinity, effects: [] }] },
-		{ type: "effct_addJob", id: "missing", job: {} },
+		{ type: "effct_addJob", definition_id: "missing", job: {} },
 		{ type: "effct_addStatus", status: { id: "sts_x", tags: [] }, turns: 0.5 },
 		{ type: "effct_addDecision", decision: { id: "dcsn_x" } },
-		{ type: "effct_addEventToQueue", id: "missing" },
+		{ type: "effct_addEventToQueue", definition_id: "missing" },
 	]
 	for (const effect of invalid_effects) assert.throws(() => validateEffect(effect))
 	assert.throws(() => validateEffectList(null))
@@ -171,7 +171,7 @@ test("нереализованные системы сущностей вызы�
 	try {
 		const effects = [
 			[{ type: "effct_addDecision", decision: { id: "dcsn_test", tags: [] } }, "addDecision"],
-			[{ type: "effct_addEventToQueue", id: "evnt_test" }, "enqueueEvent"],
+			[{ type: "effct_addEventToQueue", definition_id: "evnt_test" }, "enqueueEvent"],
 			[{ type: "effct_addEventToQueue", event: { id: "evnt_dynamic", tags: [] } }, "enqueueEvent"],
 			[{ type: "effct_setDecisionCooldown", tag: "all", cooldown: 0 }, "setDecisionCooldown"],
 			[{ type: "effct_removeDecision", tag: "all" }, "removeDecisions"],

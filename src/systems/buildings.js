@@ -3,13 +3,15 @@
  * Расчёты получают состояние явно; система не зависит от организатора месячного цикла.
  */
 
-import { isTagSelector } from "../validation/selectors.js"
+import { createEntityIdentity } from "../core/entity_ids.js"
 import { Balance, GameRules } from "../core/constants.js"
 import {
 	Registry,
 	getDefinition,
 	resolveEntity,
 	hasTag,
+	matchesEntitySelector,
+	resolveEntitySelector,
 } from "../core/registry.js"
 import { checkCondition, checkConditions } from "./conditions.js"
 import { calculateModifiedValue } from "./modifiers.js"
@@ -55,7 +57,7 @@ function normalizeLimit(value) {
  * @returns {number} Количество.
  */
 function countBuilding(state, id) {
-	return state.buildings.find((building) => building.id === id)?.amount ?? 0
+	return state.buildings.find((building) => building.definition_id === id)?.amount ?? 0
 }
 
 /**
@@ -193,11 +195,9 @@ export function startConstruction(state, building_id) {
 	const availability = checkConstruction(state, building_id)
 	if (!availability.allowed) throw new Error(availability.reasons.join("; "))
 	const definition = getBuildingDefinition(building_id)
-	const prefix = `job_construction_${building_id.replace(/^bld_/, "")}_`
-	let number = countBuilding(state, building_id) + 1
-	while (state.jobs.some((job) => job.id === prefix + number)) number++
+	const definition_id = `job_construction_${building_id.replace(/^bld_/, "")}`
 	const job = {
-		id: prefix + number,
+		id: definition_id,
 		icon: ["construction", ...(definition.icon ?? [])],
 		name: `Строительство: ${definition.name}`,
 		description: `После завершения добавляет здание «${definition.name}».`,
@@ -212,7 +212,7 @@ export function startConstruction(state, building_id) {
 		per_slave_effects: [],
 		per_slave_modifiers: [],
 		on_complete_effects: [
-			{ type: "effct_addBuilding", id: building_id, amount: 1 },
+			{ type: "effct_addBuilding", definition_id: building_id, amount: 1 },
 		],
 	}
 	validateJobAddition(job)
@@ -246,13 +246,13 @@ export function syncBuildingJobs(state) {
 	const required_ids = new Set()
 	for (const building of state.buildings) {
 		validateBuildingInteger(building.amount, "amount", 1)
-		for (const id of getDefinition("building", building.id).job_ids ?? [])
+		for (const id of getDefinition("building", building.definition_id).job_ids ?? [])
 			required_ids.add(id)
 	}
 	for (const id of required_ids) {
 		validateJobDefinition(getDefinition("job", id), "permanent")
-		validateJobAddition({ id })
-		const existing = state.jobs.filter((job) => job.id === id)
+		validateJobAddition({ definition_id: id })
+		const existing = state.jobs.filter((job) => job.definition_id === id)
 		if (
 			existing.length > 1 ||
 			existing.some((job) => job.mode !== "permanent")
@@ -261,10 +261,10 @@ export function syncBuildingJobs(state) {
 	}
 	state.jobs = state.jobs.filter(
 		(job) =>
-			job.mode !== "permanent" || required_ids.has(job.id),
+			job.mode !== "permanent" || required_ids.has(job.definition_id),
 	)
 	for (const id of required_ids) {
-		if (!state.jobs.some((job) => job.id === id)) addJob(state, { id })
+		if (!state.jobs.some((job) => job.definition_id === id)) addJob(state, { definition_id: id })
 	}
 	reconcileAssignments(state)
 }
@@ -286,16 +286,16 @@ export function addBuilding(state, building_id, amount, context) {
 		"amount",
 	)
 	for (let index = 0; index < amount; index++) {
-		let building = state.buildings.find((entry) => entry.id === building_id)
+		let building = state.buildings.find((entry) => entry.definition_id === building_id)
 		if (building) building.amount++
 		else {
-			building = { id: building_id, amount: 1 }
+			building = { ...createEntityIdentity(state, building_id), amount: 1 }
 			state.buildings.push(building)
 		}
 		syncBuildingJobs(state)
 		applyEffects(state, definition.on_construction_finished_effects ?? [], {
 			...context,
-			source: definition,
+			source: building,
 			building,
 			stop_on_job_removal: false,
 		})
@@ -305,15 +305,14 @@ export function addBuilding(state, building_id, amount, context) {
 /**
  * Удаляет все совпавшие по тегу готовые здания без возврата; стройки сохраняет.
  * @param {GameStateData} state Изменяемое состояние.
- * @param {string} tag Тег либо all.
+ * @param {Object|string|string[]} selector Выбор id/definition_id/tag либо прямой тег.
  * @param {EntityContext} [context] Контекст вызывающего эффекта.
  * @returns {void}
  */
-export function removeBuildings(state, tag, context) {
-	if (!isTagSelector(tag)) throw new Error("Ожидался тег здания")
-	const removed = state.buildings.filter((building) =>
-		hasTag(getDefinition("building", building.id), tag),
-	)
+export function removeBuildings(state, selector, context) {
+	if (typeof selector === "string" || Array.isArray(selector)) selector = { tag: selector }
+	selector = resolveEntitySelector("building", selector, context)
+	const removed = state.buildings.filter((building) => matchesEntitySelector("building", building, selector))
 	state.buildings = state.buildings.filter(
 		(building) => !removed.includes(building),
 	)
@@ -327,9 +326,9 @@ export function removeBuildings(state, tag, context) {
  * @returns {void}
  */
 export function demolishBuilding(state, building_id) {
-	const definition = getBuildingDefinition(building_id)
 	const building = state.buildings.find((entry) => entry.id === building_id)
 	if (!building) throw new Error(`Нет готового здания: ${building_id}`)
+	const definition = getBuildingDefinition(building.definition_id)
 	const money =
 		state.money +
 		Math.floor(definition.cost_money * GameRules.CONSTRUCTION_REFUND_RATE)
@@ -367,17 +366,39 @@ export function calculateBuildingUpkeep(state, building) {
  * @returns {Object[]} Подготовленные эффекты без раннего округления.
  */
 export function getBuildingUpkeepEffects(state, context) {
+	return getBuildingUpkeepEntries(state, context).flatMap((entry) => entry.effects)
+}
+
+/**
+ * Готовит списки содержания с runtime-источником для self, до первого изменения состояния.
+ * @param {GameStateData} state Основное состояние.
+ * @param {EntityContext} [context] Снимок для чтения.
+ * @returns {Object[]} Источники и подготовленные эффекты.
+ */
+function getBuildingUpkeepEntries(state, context) {
 	const read_state = context?.read_state ?? state
 	return read_state.buildings.flatMap((building) => {
 		validateBuildingInteger(building.amount, "amount", 1)
-		const definition = getBuildingDefinition(building.id)
+		const definition = getBuildingDefinition(building.definition_id)
 		const scale =
 			building.amount * calculateBuildingUpkeep(read_state, definition)
 		if (scale === 0) return []
-		return (definition.upkeep_effects ?? []).map((effect) =>
-			scaleEffect(effect, scale),
-		)
+		return [{ building, effects: (definition.upkeep_effects ?? []).map((effect) => scaleEffect(effect, scale)) }]
 	})
+}
+
+/**
+ * Выполняет содержание с контекстом каждого здания, включая удалённые после снимка источники.
+ * @param {GameStateData} state Основное состояние.
+ * @param {EntityContext} [context] Снимок для чтения.
+ * @returns {void}
+ */
+export function processBuildingUpkeep(state, context) {
+	for (const entry of getBuildingUpkeepEntries(state, context)) {
+		applyEffects(state, entry.effects, {
+			...context, source: entry.building, building: entry.building, stop_on_job_removal: false,
+		})
+	}
 }
 
 /**
@@ -391,7 +412,7 @@ export function processBuildings(state, context) {
 	const read_state = context?.read_state ?? state
 	const entries = read_state.buildings.map((building) => {
 		validateBuildingInteger(building.amount, "amount", 1)
-		const definition = getBuildingDefinition(building.id)
+		const definition = getBuildingDefinition(building.definition_id)
 		return {
 			building: structuredClone(building),
 			source: definition,

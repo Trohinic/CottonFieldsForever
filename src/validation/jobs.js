@@ -39,7 +39,7 @@ export function validateJobDefinition(job, expected_mode) {
 			throw new Error("Ожидалось JSON-определение работы")
 		}
 		for (const field of ["id", "name", "description"]) {
-			if (typeof job[field] !== "string" || (field === "id" && !job[field])) throw new Error(`${field}: ожидалась строка`)
+			if (typeof job[field] !== "string" || (field === "id" && (!job[field] || job[field] === "self"))) throw new Error(`${field}: ожидалась строка`)
 		}
 		validateEntityIcons(job)
 		if (!Array.isArray(job.tags) || !job.tags.every((tag) => typeof tag === "string")) throw new Error("tags: ожидался массив строк")
@@ -65,13 +65,15 @@ export function validateJobDefinition(job, expected_mode) {
 
 /**
  * Проверяет добавление и отклоняет уже завершённую временную работу.
- * @param {Object} job Defined-ссылка {id} либо dynamic-определение.
+ * @param {Object} job Defined-ссылка {definition_id} либо dynamic-определение.
  * @returns {void}
  */
 export function validateJobAddition(job) {
+	if (job && Object.hasOwn(job, "definition_id") && Object.keys(job).length !== 1)
+		throw new Error("Добавление принимает {definition_id} либо новое определение с исходным id, а не runtime-объект")
 	if (!job || typeof job !== "object" || Array.isArray(job)) throw new Error("Ожидалась работа")
-	if (Object.keys(job).length === 1 && Object.hasOwn(job, "id")) {
-		const definition = getDefinition("job", job.id)
+	if (Object.keys(job).length === 1 && Object.hasOwn(job, "definition_id")) {
+		const definition = getDefinition("job", job.definition_id)
 		validateJobDefinition(definition, definition.mode)
 		if ((definition.production_gained ?? 0) >= definition.production_required) throw new Error("Начальный прогресс уже достиг цели")
 		return
@@ -82,7 +84,7 @@ export function validateJobAddition(job) {
 
 /**
  * Проверяет выбор по ID либо тегу и бюджет назначения; -1 означает всех свободных.
- * @param {Object} selector Объект с одним из id/tag.
+ * @param {Object} selector Объект с одним из id/definition_id/tag.
  * @param {number} amount Бюджет.
  * @returns {void}
  */

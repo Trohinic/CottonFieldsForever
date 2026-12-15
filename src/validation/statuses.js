@@ -32,7 +32,7 @@ export function validateStatusDefinition(definition, allow_zero = false) {
 		if (!definition || typeof definition !== "object" || Array.isArray(definition) || !isJsonValue(definition))
 			throw new Error("Ожидалось JSON-определение статуса")
 		for (const field of ["id", "name", "description"]) {
-			if (typeof definition[field] !== "string" || (field === "id" && !definition[field]))
+			if (typeof definition[field] !== "string" || (field === "id" && (!definition[field] || definition[field] === "self")))
 				throw new Error(`${field}: ожидалась строка`)
 		}
 		if (!Array.isArray(definition.tags) || !definition.tags.every((tag) => typeof tag === "string"))
@@ -54,14 +54,16 @@ export function validateStatusDefinition(definition, allow_zero = false) {
 
 /**
  * Разрешает defined-ссылку либо проверяет dynamic-определение и ненулевой начальный срок.
- * @param {Object} status Ссылка {id} или полное определение.
+ * @param {Object} status Ссылка {definition_id} или полное определение.
  * @param {number} [turns] Переопределённый срок.
  * @returns {Object} Проверенное определение.
  */
 export function validateStatusAddition(status, turns) {
+	if (status && Object.hasOwn(status, "definition_id") && Object.keys(status).length !== 1)
+		throw new Error("Добавление принимает {definition_id} либо новое определение с исходным id, а не runtime-объект")
 	if (!status || typeof status !== "object" || Array.isArray(status)) throw new Error("Ожидался статус")
-	const definition = Object.keys(status).length === 1 && Object.hasOwn(status, "id")
-		? getDefinition("active_status", status.id)
+	const definition = Object.keys(status).length === 1 && Object.hasOwn(status, "definition_id")
+		? getDefinition("active_status", status.definition_id)
 		: status
 	validateStatusDefinition(definition)
 	if (turns !== undefined) validateStatusDuration(turns, false)
@@ -69,16 +71,18 @@ export function validateStatusAddition(status, turns) {
 }
 
 /**
- * Проверяет сериализованный экземпляр; повторение ID не является ошибкой.
+ * Проверяет сериализованный экземпляр; id уникален, definition_id ссылается на исходное определение.
  * @param {Object} status Defined- или dynamic-экземпляр.
  * @returns {void}
  */
 export function validateStatusInstance(status) {
 	if (!status || typeof status !== "object" || Array.isArray(status) || !isJsonValue(status))
 		throw new Error("Ожидался JSON-экземпляр статуса")
+	if (typeof status.id !== "string" || !status.id || typeof status.definition_id !== "string" || !status.definition_id)
+		throw new Error("Ожидались id и definition_id экземпляра")
 	validateStatusDuration(status.turns_left)
 	if (Object.hasOwn(status, "is_visible") && typeof status.is_visible !== "boolean")
 		throw new Error("is_visible: ожидалось boolean")
 	if (Object.hasOwn(status, "tags")) validateStatusDefinition(status, true)
-	else validateStatusDefinition(getDefinition("active_status", status.id))
+	else validateStatusDefinition(getDefinition("active_status", status.definition_id))
 }

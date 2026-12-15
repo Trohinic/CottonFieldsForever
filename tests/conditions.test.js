@@ -54,9 +54,9 @@ test("ссылки, dynamic-определения и теги", () => {
 		Registry[kind].test = definition
 		try {
 			assert.equal(getDefinition(kind, "test"), definition)
-			assert.equal(resolveEntity(kind, kind === "event" ? { event_id: "test" } : { id: "test", mode: "permanent" }), definition)
+			assert.equal(resolveEntity(kind, kind === "event" ? { definition_id: "test" } : { id: "test", definition_id: "test", mode: "permanent" }), definition)
 			if (["active_status", "decision"].includes(kind)) assert.equal(resolveEntity(kind, definition), definition)
-			if (kind === "event") assert.equal(resolveEntity(kind, { event: definition }), definition)
+			if (kind === "event") assert.equal(resolveEntity(kind, { id: "event-runtime", definition_id: "test", event: definition }), definition)
 			if (kind === "job") {
 				const temporary = { ...definition, mode: "temporary" }
 				assert.equal(resolveEntity(kind, temporary), temporary)
@@ -67,7 +67,7 @@ test("ссылки, dynamic-определения и теги", () => {
 	assert.equal(hasTag({ tags: [] }, "all"), true)
 	assert.throws(() => getDefinition("building", "toString"))
 	assert.throws(() => getDefinition("toString", "test"))
-	assert.throws(() => resolveEntity("event", { event: definition, event_id: "test" }))
+	assert.throws(() => resolveEntity("event", { event: definition }))
 })
 
 test("здания, работы и активные статусы", () => {
@@ -75,8 +75,8 @@ test("здания, работы и активные статусы", () => {
 	Registry.building.test = { id: "test", tags: ["field"] }
 	Registry.job.test = { id: "test", tags: ["field"] }
 	try {
-		state.buildings = [{ id: "test", amount: 3 }]
-		state.jobs = [{ id: "test", mode: "permanent", assigned_slaves: 0 }, { id: "dynamic", mode: "temporary", tags: ["field"], assigned_slaves: 4 }]
+		state.buildings = [{ id: "test", definition_id: "test", amount: 3 }]
+		state.jobs = [{ id: "test", definition_id: "test", mode: "permanent", assigned_slaves: 0 }, { id: "dynamic", mode: "temporary", tags: ["field"], assigned_slaves: 4 }]
 		state.active_statuses = [{ id: "hidden", tags: ["weather"], turns_left: -1, is_visible: false }]
 		assert.equal(checkCondition(state, { type: "cond_hasBuilding", tag: "field" }), true)
 		assert.equal(checkCondition(state, { type: "cond_hasBuildingsAtLeast", tag: "all", amount: 3 }), true)
@@ -108,19 +108,19 @@ test("история выбирает последнее завершение п
 	const state = createState()
 	Registry.event.test = { id: "test", tags: ["field"] }
 	try {
-		const latest = { event: { id: "test", tags: ["field"] }, turn: 13, option_id: "new" }
-		state.event_history = [latest, { event_id: "test", turn: 2, option_id: "old" }]
+		const latest = { definition_id: "test", event: { id: "test", tags: ["field"] }, turn: 13, option_id: "new" }
+		state.event_history = [latest, { definition_id: "test", turn: 2, option_id: "old" }]
 		assert.equal(findLatestEvent(state, { tag: "field" }), latest)
-		assert.equal(findLatestEvent(state, { event_id: "test" }), latest)
-		assert.equal(checkCondition(state, { type: "cond_eventOptionIs", event_id: "test", option_id: "old" }), true)
+		assert.equal(findLatestEvent(state, { definition_id: "test" }), latest)
+		assert.equal(checkCondition(state, { type: "cond_eventOptionIs", definition_id: "test", option_id: "old" }), true)
 		assert.equal(checkCondition(state, { type: "cond_eventOccurredAtLeastAgo", tag: "all", turns: 2 }), true)
-		assert.equal(checkCondition(state, { type: "cond_eventOccurredAtLeastAgo", event_id: "test", turns: 3 }), false)
+		assert.equal(checkCondition(state, { type: "cond_eventOccurredAtLeastAgo", definition_id: "test", turns: 3 }), false)
 		assert.equal(checkCondition(state, { type: "cond_eventOccurred", tag: "field" }), true)
-		state.event_queue = [{ event_id: "test" }]
+		state.event_queue = [{ definition_id: "test" }]
 		state.event_history = []
-		assert.equal(checkCondition(state, { type: "cond_eventOccurred", event_id: "test" }), false)
+		assert.equal(checkCondition(state, { type: "cond_eventOccurred", definition_id: "test" }), false)
 		assert.equal(checkCondition(state, { type: "cond_eventOccurredAtLeastAgo", tag: "all", turns: 0 }), false)
-		assert.throws(() => findLatestEvent(state, { event_id: "test", tag: "all" }))
+		assert.throws(() => findLatestEvent(state, { definition_id: "test", tag: "all" }))
 		assert.throws(() => findLatestEvent(state, {}))
 	} finally { delete Registry.event.test }
 })

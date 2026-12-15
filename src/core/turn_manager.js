@@ -17,10 +17,10 @@ import {
 	completeJobs as completeSelectedJobs,
 } from "../systems/jobs.js"
 import { applyEffects } from "../systems/effects.js"
-import { prepareStatusTurn, tickStatusDurations, processStatuses, expireStatuses as expireSelectedStatuses } from "../systems/statuses.js"
+import { tickStatusDurations, processStatuses, expireStatuses as expireSelectedStatuses } from "../systems/statuses.js"
 import {
 	processBuildings,
-	getBuildingUpkeepEffects,
+	processBuildingUpkeep as processSelectedBuildingUpkeep,
 } from "../systems/buildings.js"
 
 /**
@@ -40,15 +40,13 @@ export function handleNextMonthClick() {}
 export function prepareTurn(gameState) {
 	reconcileAssignments(gameState)
 	gameState.phase = "compute"
-	const frame = structuredClone(gameState)
-	prepareStatusTurn(gameState, frame)
-	return frame
+	return structuredClone(gameState)
 }
 
 /**
  * Шаг 2. Уменьшает сроки только исходных статусов в GameState без обработки истечения.
  * frame остаётся прежним: статус со сроком 1 полностью работает в этом месяце.
- * Новые экземпляры, включая одинаковые ID, сразу не теряют срок.
+ * Новые экземпляры, включая одинаковые definition_id, сразу не теряют срок.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
  * @param {GameStateData} frame Полная копия состояния начала месяца для чтения.
  * @returns {void}
@@ -159,9 +157,7 @@ export function completeJobs(gameState, frame) {
  */
 export function processBuildingUpkeep(gameState, frame) {
 	validateTurn(frame)
-	applyEffects(gameState, getBuildingUpkeepEffects(frame), {
-		read_state: frame,
-	})
+	processSelectedBuildingUpkeep(gameState, { read_state: frame })
 }
 
 /**

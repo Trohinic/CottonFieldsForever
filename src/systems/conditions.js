@@ -137,7 +137,7 @@ export const ConditionHandlers = {
 	cond_eventOptionIs(state, condition) {
 		return state.event_history.some((entry) => {
 			return (
-				resolveEntity("event", entry).id === condition.event_id &&
+				entry.definition_id === condition.definition_id &&
 				entry.option_id === condition.option_id
 			)
 		})
@@ -188,7 +188,7 @@ export function checkCondition(state, condition, context) {
 /**
  * Находит самое недавнее завершённое событие для условий истории; не зависит от системы генерации событий.
  * @param {GameStateData} state Состояние для чтения.
- * @param {{event_id?: string, tag?: string|string[]}} selector Ровно один критерий; all — любой тег.
+ * @param {{definition_id?: string, tag?: string|string[]}} selector Ровно один критерий; all — любой тег.
  * @returns {Object|null} Последняя запись или null.
  */
 export function findLatestEvent(state, selector) {
@@ -196,8 +196,8 @@ export function findLatestEvent(state, selector) {
 	let latest = null
 	for (const entry of state.event_history) {
 		const definition = resolveEntity("event", entry)
-		const matches = Object.hasOwn(selector, "event_id")
-			? definition.id === selector.event_id
+		const matches = Object.hasOwn(selector, "definition_id")
+			? entry.definition_id === selector.definition_id
 			: hasTag(definition, selector.tag)
 		if (matches && (latest === null || entry.turn >= latest.turn))
 			latest = entry

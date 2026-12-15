@@ -56,7 +56,7 @@ export function calculateDifficulty(turn) {}
 /**
  * Добавляет событие в очередь, минуя ограничения случайного отбора.
  * @param {import("../core/game_state.js").GameStateData} state Изменяемое состояние.
- * @param {Object} event Запись {event_id} либо {event}.
+ * @param {Object} event Ссылка {definition_id} либо {event}. При реализации выдаёт {id, definition_id, event?} через общий счётчик; история сохраняет тот же id.
  * @param {import("../core/registry.js").EntityContext} [context] Источник операции.
  * @returns {void}
  */

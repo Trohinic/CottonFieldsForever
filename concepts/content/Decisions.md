@@ -22,7 +22,7 @@
 | `cooldown` | integer ≥ 0 | `0` |
 | `uses` | integer ≥ 0 | `0` |
 
-Defined-запись содержит `id` и runtime-поля. Dynamic-запись дополнительно содержит всё определение.
+Defined-запись содержит уникальный `id`, исходный `definition_id` и runtime-поля. Dynamic-запись дополнительно содержит всё определение.
 
 ## Примеры
 
@@ -50,14 +50,16 @@ const DecisionDefinitionExample = {
 }
 
 const DecisionInstanceExample = {
-    id: "dcsn_inspect_fields",
+    id: "dcsn_inspect_fields_1800_01_42",
+    definition_id: "dcsn_inspect_fields",
     used_this_turn: false,
     cooldown: 0,
     uses: 0
 }
 
 const DynamicDecisionInstanceExample = {
-    id: "dcsn_inspect_after_storm",
+    id: "dcsn_inspect_after_storm_1800_01_43",
+    definition_id: "dcsn_inspect_after_storm",
     icon: [],
     name: "Осмотреть поля после бури",
     description: "Осмотреть поля плантации.",
@@ -84,7 +86,7 @@ const DynamicDecisionInstanceExample = {
 
 ## Инициализация и добавление
 
-Для каждого defined-решения runtime-запись создаётся при инициализации каталога. Это не задаёт стартовые здания или работы. `effct_addDecision` добавляет dynamic-решение.
+Для каждого defined-решения runtime-запись создаётся при инициализации каталога. Это не задаёт стартовые здания или работы. `effct_addDecision` принимает defined-ссылку через `definition_id` либо полное dynamic-определение через `decision`. При реализации добавление будет выдавать уникальный runtime ID из общего `id_counter`.
 
 Повторное добавление ID, уже существующего в `decisions`, является ошибкой. Удаление по тегу выполняет `effct_removeDecision`.
 
@@ -106,6 +108,8 @@ const DynamicDecisionInstanceExample = {
 
 ## Ошибки
 
-Некорректная схема, повторный ID или неизвестная defined-ссылка вызывают ошибку. Несоблюдение условий применения не должно обходиться прямым вызовом публичной команды.
+Некорректная схема или неизвестная defined-ссылка вызывают ошибку. Несоблюдение условий применения не должно обходиться прямым вызовом публичной команды.
 
-`effct_changeDecisionCooldown` принимает ровно одно из `id` и `tag` (строка или AND-массив), `mode: "add" / "multiply"` и `amount`. Меняет текущий `cooldown` с округлением вниз и ограничением снизу нулём, сохраняя `used_this_turn` и `uses`. Реализован только этот эффект; остальные операции системы остаются заготовками.
+`effct_changeDecisionCooldown` принимает ровно одно из `id`, `definition_id` и `tag` (строка или AND-массив), `mode: "add" / "multiply"` и `amount`. Меняет текущий `cooldown` с округлением вниз и ограничением снизу нулём, сохраняя `used_this_turn` и `uses`. Реализован только этот эффект; остальные операции системы остаются заготовками.
+
+Обновлён контракт данных: все экземпляры получают уникальный `id` и исходный `definition_id`; селекторы эффектов — `id`, `definition_id` или `tag`, `id: "self"` использует текущий контекст решения. Полное добавление и исполнение решений остаются заготовками; реализованное изменение кулдауна уже поддерживает новые селекторы.

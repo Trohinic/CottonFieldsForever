@@ -140,6 +140,7 @@ test("здания, defined-статусы и defined/dynamic работы им�
 	})
 	registerDefinition(context, "job", {
 		id: "job_defined",
+		definition_id: "job_defined",
 		mode: "permanent",
 		tags: [],
 		per_slave_modifiers: [
@@ -147,10 +148,11 @@ test("здания, defined-статусы и defined/dynamic работы им�
 		],
 	})
 	const state = createState()
-	state.buildings.push({ id: "bld_test", amount: 2 })
-	state.active_statuses.push({ id: "sts_defined", turns_left: 2 })
+	state.buildings.push({ id: "bld_test", definition_id: "bld_test", amount: 2 })
+	state.active_statuses.push({ id: "sts_defined", definition_id: "sts_defined", turns_left: 2 })
 	state.jobs.push({
 		id: "job_defined",
+		definition_id: "job_defined",
 		mode: "permanent",
 		assigned_slaves: 3,
 	})
@@ -216,6 +218,7 @@ test("all входит в каждую цель; несколько совпад
 	assert.equal(
 		calculateModifiedValue(state, "modf_jobEfficiency", {
 			id: "job_target",
+			definition_id: "job_target",
 			mode: "permanent",
 		}),
 		6,
@@ -245,6 +248,7 @@ test("групповой бонус зданий включает all; runtime-�
 	assert.equal(
 		calculateModifiedValue(state, "modf_maxBuildings", {
 			id: "bld_target",
+			definition_id: "bld_target",
 			amount: 1,
 		}),
 		5,
@@ -276,20 +280,20 @@ test("цели событий поддерживают defined и dynamic фор
 	)
 	assert.equal(
 		calculateModifiedValue(state, "modf_eventWeight", {
-			event_id: "evnt_target",
+			definition_id: "evnt_target",
 		}),
 		7,
 	)
 	assert.equal(
 		calculateModifiedValue(state, "modf_eventWeight", {
-			event: { id: "evnt_dynamic", tags: ["negative"] },
+			definition_id: "evnt_dynamic", event: { id: "evnt_dynamic", tags: ["negative"] },
 		}),
 		7,
 	)
 	assert.throws(
 		() =>
 			calculateModifiedValue(state, "modf_eventWeight", {
-				event_id: "missing",
+				definition_id: "missing",
 			}),
 		/ID/,
 	)
@@ -401,7 +405,7 @@ test("сбор и расчёт не меняют состояние, опред�
 	})
 	registerDefinition(context, "building", definition)
 	const state = createState()
-	state.buildings.push(Object.freeze({ id: definition.id, amount: 3 }))
+	state.buildings.push(Object.freeze({ id: definition.id, definition_id: definition.id, amount: 3 }))
 	const previous = structuredClone(state)
 	const sources = collectModifiers(state, modifier.type)
 	assert.deepEqual(sources[0], {

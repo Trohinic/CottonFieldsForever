@@ -91,37 +91,37 @@ export const EffectHandlers = {
 	effct_changeStatusDuration(state, effect, context) {
 		changeStatusDuration(state, effect, effect.mode, effect.amount, context)
 	},
-	effct_changeStatusVisibility(state, effect) {
-		changeStatusVisibility(state, effect, effect.visibility)
+	effct_changeStatusVisibility(state, effect, context) {
+		changeStatusVisibility(state, effect, effect.visibility, context)
 	},
-	effct_changeDecisionCooldown(state, effect) {
-		changeDecisionCooldown(state, effect, effect.mode, effect.amount)
+	effct_changeDecisionCooldown(state, effect, context) {
+		changeDecisionCooldown(state, effect, effect.mode, effect.amount, context)
 	},
 	effct_addBuilding(state, effect, context) {
-		addBuilding(state, effect.id, effect.amount, context)
+		addBuilding(state, effect.definition_id, effect.amount, context)
 	},
 	effct_addJob(state, effect, context) {
-		addJob(state, effect.job ?? { id: effect.id }, context)
+		addJob(state, effect.job ?? { definition_id: effect.definition_id }, context)
 	},
-	effct_assignFreeSlaves(state, effect) {
-		assignFreeSlaves(state, effect, effect.amount)
+	effct_assignFreeSlaves(state, effect, context) {
+		assignFreeSlaves(state, effect, effect.amount, context)
 	},
 	effct_addStatus(state, effect, context) {
 		addStatus(
 			state,
-			effect.status ?? { id: effect.id },
+			effect.status ?? { definition_id: effect.definition_id },
 			effect.turns,
 			context,
 		)
 	},
 	effct_addDecision(state, effect, context) {
-		addDecision(state, effect.decision, context)
+		addDecision(state, effect.decision ?? { definition_id: effect.definition_id }, context)
 	},
 	effct_addEventToQueue(state, effect, context) {
 		enqueueEvent(
 			state,
 			effect.event === undefined
-				? { event_id: effect.id }
+				? { definition_id: effect.definition_id }
 				: { event: effect.event },
 			context,
 		)
@@ -130,19 +130,19 @@ export const EffectHandlers = {
 		setStatusDuration(state, effect, effect.turns_left, context)
 	},
 	effct_setDecisionCooldown(state, effect, context) {
-		setDecisionCooldown(state, effect.tag, effect.cooldown, context)
+		setDecisionCooldown(state, effect, effect.cooldown, context)
 	},
 	effct_removeBuilding(state, effect, context) {
-		removeBuildings(state, effect.tag, context)
+		removeBuildings(state, effect, context)
 	},
 	effct_removeJob(state, effect, context) {
-		removeJobs(state, effect.tag, context)
+		removeJobs(state, effect, context)
 	},
 	effct_removeStatus(state, effect, context) {
 		removeStatuses(state, effect, context)
 	},
 	effct_removeDecision(state, effect, context) {
-		removeDecisions(state, effect.tag, context)
+		removeDecisions(state, effect, context)
 	},
 	effct_setFlag(state, effect) {
 		if (effect.value) {
