@@ -2,13 +2,16 @@
  * Шаги месячного расчёта и переходы player / compute / events по concepts/OneTurn.md.
  * Целевой frame — полная копия GameState; расчёты читают снимок, эффекты меняют GameState.
  * prepareTurn, шаги buildings, jobs и statuses используют полный frame; случайный отбор читает актуальное состояние.
- * Полный цикл, интерфейс и часть месячных шагов пока заготовки.
+ * Интерфейс, сохранения и публичный API игры подключаются отдельно.
  * Конец игры определяется по дате без отдельной фазы finished.
  */
 
 /** @typedef {import("./game_state.js").GameStateData} GameStateData */
 
 import { resolveEntity } from "./registry.js"
+import { GameState } from "./game_state.js"
+import { Balance } from "./constants.js"
+import { calculateModifiedValue } from "../systems/modifiers.js"
 import {
 	reconcileAssignments,
 	getJobEffects,
@@ -28,12 +31,46 @@ import {
 } from "../systems/buildings.js"
 
 /**
- * Шаг 0. Обрабатывает кнопку «Следующий месяц» через публичную команду игры.
- * Проверяет player и календарную границу, затем запускает advanceTurn.
- * Заготовка; подключение команды и интерфейса выполняется отдельно.
+ * Шаг 0. Запускает ход; привязка кнопки выполняется отдельно.
+ * advanceTurn проверяет фазу, очередь и календарную границу до любых изменений.
+ * @param {GameStateData} [gameState=GameState] Состояние прохождения.
  * @returns {void}
  */
-export function handleNextMonthClick() {}
+export function handleNextMonthClick(gameState = GameState) {
+	advanceTurn(gameState)
+}
+
+/**
+ * Организует шаги месяца. Ошибка прерывает расчёт без отката и перехода к следующим шагам.
+ * События накапливаются в compute и ждут внешнего выбора после смены даты.
+ * @param {GameStateData} gameState Основное состояние.
+ * @returns {void}
+ */
+export function advanceTurn(gameState) {
+	if (gameState.phase !== "player")
+		throw new Error("Следующий месяц доступен только в фазе player")
+	if (gameState.event_queue.length > 0)
+		throw new Error("Перед следующим месяцем завершите очередь событий")
+	if (isGameFinished(gameState))
+		throw new Error("Игра завершена: следующий месяц недоступен")
+
+	let frame = prepareTurn(gameState)
+	tickStatuses(gameState, frame)
+	resetDecisions(gameState, frame)
+	processBuildingTurnEffects(gameState, frame)
+	processStatusTurnEffects(gameState, frame)
+	processJobEffects(gameState, frame)
+	processJobProduction(gameState, frame)
+	completeJobs(gameState, frame)
+	processBuildingUpkeep(gameState, frame)
+	processSlaveUpkeep(gameState, frame)
+	expireStatuses(gameState, frame)
+	incrementTurn(gameState, frame)
+	frame = null
+	enqueueRandomEvent(gameState)
+	updateInterface(gameState)
+	processEventQueue(gameState)
+}
 
 /**
  * Шаг 1. Восстанавливает назначения, переводит игру в compute и создаёт полный frame.
@@ -170,12 +207,17 @@ export function processBuildingUpkeep(gameState, frame) {
 /**
  * Шаг 10. Рассчитывает содержание рабов по численности и модификаторам из frame.
  * Применяет расход к текущим деньгам GameState после содержания зданий; долг допустим.
- * Заготовка согласованного шага.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
  * @param {GameStateData} frame Полная копия состояния начала месяца для чтения.
  * @returns {void}
  */
-export function processSlaveUpkeep(gameState, frame) {}
+export function processSlaveUpkeep(gameState, frame) {
+	validateTurn(frame)
+	const money = gameState.money - calculateSlaveUpkeep(frame)
+	if (!Number.isSafeInteger(money))
+		throw new Error("Переполнение денег при оплате содержания рабов")
+	gameState.money = money
+}
 
 /**
  * Шаг 11. После содержания выполняет эффекты истечения нулевых статусов и удаляет их.
@@ -192,12 +234,19 @@ export function expireStatuses(gameState, frame) {
 /**
  * Шаг 12. Увеличивает turn на 1 в GameState и frame.
  * Кулдауны событий вычисляются из истории относительно turn и отдельно не уменьшаются.
- * Заготовка согласованного шага.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
  * @param {GameStateData} frame Полная копия состояния начала месяца для чтения.
  * @returns {void}
  */
-export function incrementTurn(gameState, frame) {}
+export function incrementTurn(gameState, frame) {
+	validateTurn(frame)
+	getCalendarDate(gameState.turn)
+	if (frame.turn !== gameState.turn)
+		throw new Error("Номер хода в снимке не совпадает с GameState")
+	getCalendarDate(gameState.turn + 1)
+	gameState.turn += 1
+	frame.turn += 1
+}
 
 /**
  * Шаг 13. После удаления frame выбирает не более одного случайного события.
@@ -213,7 +262,7 @@ export function enqueueRandomEvent(gameState) {
 /**
  * Шаг 14. Обновляет интерфейс по итоговому GameState перед открытием событий.
  * Точка подключения готовой модели и рендера; frame больше не используется.
- * Заготовка согласованного шага.
+ * Пока интерфейс не подключён, ничего не делает.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
  * @returns {void}
  */
@@ -224,11 +273,29 @@ export function updateInterface(gameState) {}
  * Остаётся в events, пока есть события, включая добавленные ответами.
  * Ответы читают и меняют актуальный GameState; до выбора обработка ждёт игрока.
  * При опустошении очереди вызывает enterPlayerPhase; пустая очередь не требует events.
- * Заготовка согласованного шага.
+ * Выбор ответа выполняет systems/events.chooseEventOption; после выбора нужно снова вызвать эту функцию.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
  * @returns {void}
  */
-export function processEventQueue(gameState) {}
+export function processEventQueue(gameState) {
+	if (gameState.event_queue.length > 0) {
+		gameState.phase = "events"
+		return
+	}
+	enterPlayerPhase(gameState)
+}
+
+/**
+ * Шаг 16. Возвращает управление в player только при пустой очереди, в том числе после конца игры.
+ * Сохранения и показ итогов подключаются отдельно.
+ * @param {GameStateData} gameState Основное состояние.
+ * @returns {void}
+ */
+export function enterPlayerPhase(gameState) {
+	if (gameState.event_queue.length > 0)
+		throw new Error("Нельзя перейти в player до завершения очереди событий")
+	gameState.phase = "player"
+}
 
 /**
  * Проверяет наличие полного снимка compute перед месячными шагами.
@@ -249,25 +316,6 @@ function validateTurn(frame) {
 }
 
 /**
- * Организует шаги 1–15 из player после проверки календарной границы.
- * После смены даты освобождает frame до enqueueRandomEvent; затем обновляет UI и очередь.
- * Заготовка: полный месячный цикл ещё не подключён.
- * @param {GameStateData} gameState Основное состояние для применения изменений.
- * @returns {void}
- */
-export function advanceTurn(gameState) {}
-
-/**
- * Возвращает управление в player только при пустой очереди событий.
- * Учитывает календарное окончание и годовое автосохранение после перехода месяца.
- * После окончания игры доступны просмотр и меню; игровые команды запрещены.
- * Заготовка перехода фазы.
- * @param {GameStateData} gameState Основное состояние для применения изменений.
- * @returns {void}
- */
-export function enterPlayerPhase(gameState) {}
-
-/**
  * Проверяет календарную границу января 1866 без отдельной фазы finished.
  * Достижение границы запрещает запуск следующего месяца и игровые команды.
  * @param {GameStateData} gameState Основное состояние для применения изменений.
@@ -280,17 +328,15 @@ export function isGameFinished(gameState) {
 
 /**
  * Точка формулы содержания рабов с modf_slaveUpkeep; жильё не ограничивает численность.
- * В месячном расчёте передавать frame. Заготовка авторской формулы.
+ * В месячном расчёте передавать frame. Коэффициент ограничен снизу нулём;
+ * округляется вниз общая сумма после умножения на численность и базовую стоимость.
  * @param {GameStateData} gameState Состояние для расчёта.
  * @returns {number} Результат расчёта.
  */
-export function calculateSlaveUpkeep(gameState) {}
-
-/**
- * Прежняя заготовка общей оплаты содержания.
- * ПОМЕНЯТЬ ПОЗЖЕ: заменить отдельными шагами processBuildingUpkeep и processSlaveUpkeep
- * с общим frame; не объединять их с ранними месячными эффектами.
- * @param {GameStateData} gameState Основное состояние для применения изменений.
- * @returns {void}
- */
-export function payMonthlyUpkeep(gameState) {}
+export function calculateSlaveUpkeep(gameState) {
+	const factor = Math.max(0, calculateModifiedValue(gameState, "modf_slaveUpkeep"))
+	const upkeep = Math.floor(gameState.slaves * Balance.SLAVE_UPKEEP * factor)
+	if (!Number.isSafeInteger(upkeep) || upkeep < 0)
+		throw new Error("Некорректная сумма содержания рабов")
+	return upkeep
+}

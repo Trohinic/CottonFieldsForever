@@ -1,6 +1,6 @@
 /** Проверки организации месячных фаз jobs в turn_manager. */
 
-import { jobId } from "./fixtures.js"
+import { jobId, eventDefinition } from "./fixtures.js"
 
 import test from "node:test"
 import assert from "node:assert/strict"
@@ -8,6 +8,9 @@ import { GameState } from "../src/core/game_state.js"
 import { Registry } from "../src/core/registry.js"
 import { Jobs } from "../src/content/jobs.js"
 import { initializeRandom } from "../src/utils/random.js"
+import { getGameEndTurn } from "../src/utils/other.js"
+import { addStatus } from "../src/systems/statuses.js"
+import { enqueueEvent, chooseEventOption } from "../src/systems/events.js"
 import { applyEffect, applyEffects } from "../src/systems/effects.js"
 import { calculateModifiedValue } from "../src/systems/modifiers.js"
 import { validateEffect } from "../src/validation/effects.js"
@@ -85,7 +88,11 @@ function addModifiers(state, modifiers) {
 	state.active_statuses.push({ id: "sts_test", tags: [], turns_left: -1, modifiers })
 }
 
-import { prepareTurn, processJobEffects, processJobProduction, completeJobs as completeTurnJobs } from "../src/core/turn_manager.js"
+import {
+	prepareTurn, processJobEffects, processJobProduction, completeJobs as completeTurnJobs,
+	advanceTurn, handleNextMonthClick, calculateSlaveUpkeep, processSlaveUpkeep,
+	incrementTurn, processEventQueue, enterPlayerPhase, isGameFinished,
+} from "../src/core/turn_manager.js"
 
 test("нулевые назначения и эффективность пропускают даже случайные ветви и операции сущностей", () => {
 	const state = createState()
@@ -263,5 +270,218 @@ test("случайные награды исполняются один раз �
 	assert.equal(state.money, GameState.money + 10)
 	assert.notDeepEqual(state.random_state, previous_random)
 	assert.deepEqual(month.random_state, previous_random)
+})
+
+test("полный ход выполняет месячные этапы по порядку, оплачивает содержание и меняет дату", (t) => {
+	const state = createState()
+	state.money = 10
+	register(t, "building", {
+		id: "bld_turn", name: "Здание", description: "", tags: [],
+		cost_money: 0, cost_production: 1, base_max_amount: -1, modifiers: [],
+		on_turn_effects: [money(10)],
+		upkeep_effects: [{ ...money(2), mode: "multiply" }],
+	})
+	state.buildings.push({ id: "bld_turn", definition_id: "bld_turn", amount: 1 })
+	addStatus(state, {
+		id: "sts_turn", name: "Статус", description: "", tags: [], turns_left: 1,
+		on_turn_effects: [{ ...money(3), mode: "multiply" }],
+		on_expire_effects: [{ ...money(2), mode: "multiply" }],
+	})
+	addTemporary(state, "producer", {
+		production_required: 10, per_slave_effects: [money(5)], on_complete_effects: [money(7)],
+	})
+	state.decisions.push({ id: "test", cooldown: 2, uses: 1, used_this_turn: true })
+	const random = structuredClone(state.random_state)
+	assert.equal(handleNextMonthClick(state), undefined)
+	// ((10 + 10) * 3 + 5 + 7) * 2 = 144; содержание 10 * 10; затем истечение * 2.
+	assert.equal(state.money, 88)
+	assert.equal(state.turn, 1)
+	assert.equal(state.phase, "player")
+	assert.deepEqual(state.jobs, [])
+	assert.deepEqual(state.active_statuses, [])
+	assert.deepEqual(state.decisions, [{ id: "test", cooldown: 1, uses: 1, used_this_turn: false }])
+	assert.deepEqual(state.random_state, random)
+})
+
+test("содержание округляет общую сумму, ограничивает отрицательный коэффициент и допускает долг", () => {
+	const state = createState()
+	state.slaves = 3
+	addModifiers(state, [{ type: "modf_slaveUpkeep", mode: "add_procent", amount: -15 }])
+	assert.equal(calculateSlaveUpkeep(state), 25)
+	const frame = prepareTurn(state)
+	state.slaves = 100
+	state.money = 2
+	state.active_statuses = []
+	processSlaveUpkeep(state, frame)
+	assert.equal(state.money, -23)
+	assert.throws(() => processSlaveUpkeep(state), /снимок/)
+	addModifiers(state, [{ type: "modf_slaveUpkeep", mode: "add_procent", amount: -200 }])
+	assert.equal(calculateSlaveUpkeep(state), 0)
+	state.active_statuses = []
+	state.slaves = 0
+	assert.equal(calculateSlaveUpkeep(state), 0)
+})
+
+test("общий снимок сохраняет исходные назначения, численность и бонусы до следующего месяца", () => {
+	const state = createState()
+	state.money = 0
+	addStatus(state, {
+		id: "sts_last", name: "Последний месяц", description: "", tags: [], turns_left: 1,
+		modifiers: [{ type: "modf_slaveUpkeep", mode: "multiply", amount: 0.5 }],
+		on_turn_effects: [{ type: "effct_changeSlaves", mode: "add", amount: 2 }],
+	})
+	addTemporary(state, "producer", {
+		production_required: 1000,
+		per_slave_effects: [money(10), { type: "effct_changeStress", mode: "add", amount: -30 }],
+	})
+	state.jobs[0].assigned_slaves = 20
+	advanceTurn(state)
+	// prepareTurn исправляет назначение 20 до исходной численности 10.
+	assert.equal(state.jobs[0].assigned_slaves, 10)
+	assert.equal(state.jobs[0].production_gained, 100)
+	assert.equal(state.slaves, 12)
+	assert.equal(state.stress, 0)
+	assert.equal(state.money, 50)
+	advanceTurn(state)
+	assert.equal(state.jobs[0].production_gained, 100)
+	assert.equal(state.money, -70)
+})
+
+test("новые работы и статусы ждут следующего месяца", () => {
+	const state = createState()
+	addTemporary(state, "creator", { per_slave_effects: [
+		{ type: "effct_addJob", job: temporary("new", { per_slave_effects: [money(999)] }) },
+		{ type: "effct_assignFreeSlaves", definition_id: "new", amount: 1 },
+		{ type: "effct_addStatus", status: {
+			id: "sts_new", name: "Новый", description: "", tags: [], turns_left: 2,
+			on_turn_effects: [money(999)],
+		} },
+	] })
+	advanceTurn(state)
+	assert.equal(state.jobs.find((job) => job.definition_id === "new").production_gained, 0)
+	assert.equal(state.active_statuses[0].turns_left, 2)
+	assert.equal(state.money, GameState.money - 100)
+})
+
+test("очередь ждёт ответа, сохраняет цепочки событий и возвращает player без нового расчёта", () => {
+	const state = createState()
+	const chained = eventDefinition("evnt_chained")
+	const first = eventDefinition("evnt_first", { options: [{
+		id: "accept", name: "Ответ", description: "", effects: [
+			{ type: "effct_addEventToQueue", event: chained },
+		],
+	}] })
+	addTemporary(state, "source", { per_slave_effects: [{ type: "effct_addEventToQueue", event: first }] })
+	advanceTurn(state)
+	assert.equal(state.phase, "events")
+	assert.equal(state.event_queue[0].definition_id, first.id)
+	assert.deepEqual(state.event_history, [])
+	const waiting = structuredClone(state)
+	assert.throws(() => advanceTurn(state), /player/)
+	assert.throws(() => enterPlayerPhase(state), /очереди/)
+	assert.deepEqual(state, waiting)
+	assert.equal(chooseEventOption(state, "accept").success, true)
+	processEventQueue(state)
+	assert.equal(state.phase, "events")
+	assert.equal(state.event_queue[0].definition_id, chained.id)
+	assert.equal(chooseEventOption(state, "accept").success, true)
+	processEventQueue(state)
+	assert.equal(state.phase, "player")
+	assert.equal(state.turn, 1)
+	assert.equal(state.event_history.length, 2)
+})
+
+test("случайный отбор видит новую дату и результаты месяца, добавляет событие в конец очереди", (t) => {
+	const state = createState()
+	const queued = eventDefinition("evnt_queued")
+	register(t, "event", eventDefinition("evnt_random", {
+		tags: ["random"], conditions: [{ type: "cond_hasFlag", flag: "ready" }],
+	}))
+	addTemporary(state, "source", { per_slave_effects: [
+		{ type: "effct_addEventToQueue", event: queued },
+		{ type: "effct_setFlag", flag: "ready", value: true },
+	] })
+	initializeRandom(state.random_state, 7)
+	advanceTurn(state)
+	assert.equal(state.phase, "events")
+	assert.deepEqual(state.event_queue.map((event) => event.definition_id), ["evnt_queued", "evnt_random"])
+	assert.match(state.event_queue[0].id, /1800_01/)
+	assert.match(state.event_queue[1].id, /1800_02/)
+})
+
+test("неверная фаза, незавершённая очередь и календарная граница запрещают ход без изменений", () => {
+	for (const fields of [
+		{ phase: "compute" }, { phase: "events" }, { turn: getGameEndTurn() }, { turn: -1 },
+	]) {
+		const state = Object.assign(createState(), fields)
+		const before = structuredClone(state)
+		assert.throws(() => advanceTurn(state))
+		assert.deepEqual(state, before)
+	}
+	const state = createState()
+	enqueueEvent(state, { event: eventDefinition() })
+	const before = structuredClone(state)
+	assert.throws(() => advanceTurn(state), /очередь/)
+	assert.deepEqual(state, before)
+	processEventQueue(state)
+	assert.equal(state.phase, "events")
+})
+
+test("декабрь 1865 рассчитывается, январь 1866 ждёт очередь и больше не запускается", (t) => {
+	const state = createState()
+	state.turn = getGameEndTurn() - 1
+	register(t, "event", eventDefinition("evnt_random", { tags: ["random"] }))
+	addTemporary(state, "source", { per_slave_effects: [
+		money(7), { type: "effct_addEventToQueue", event: eventDefinition() },
+	] })
+	const random = structuredClone(state.random_state)
+	advanceTurn(state)
+	assert.equal(state.turn, getGameEndTurn())
+	assert.equal(isGameFinished(state), true)
+	assert.equal(state.money, GameState.money + 7 - 100)
+	assert.equal(state.phase, "events")
+	assert.equal(state.event_queue.length, 1)
+	assert.deepEqual(state.random_state, random)
+	chooseEventOption(state, "accept")
+	processEventQueue(state)
+	assert.equal(state.phase, "player")
+	const finished = structuredClone(state)
+	assert.throws(() => advanceTurn(state), /завершена/)
+	assert.deepEqual(state, finished)
+})
+
+test("ошибка останавливает ход без отката ресурсов, таймеров, очереди и генератора", () => {
+	const state = createState()
+	const job = addTemporary(state, "source", { per_slave_effects: [
+		money(7),
+		{ type: "effct_randomChance", chance: 100, success: [], failure: [] },
+		{ type: "effct_addEventToQueue", event: eventDefinition() },
+	] })
+	addTemporary(state, "broken")
+	state.jobs.at(-1).per_slave_effects = [{ type: "unknown" }]
+	addStatus(state, { id: "sts_tick", name: "Таймер", description: "", tags: [], turns_left: 2 })
+	const random = structuredClone(state.random_state)
+	assert.throws(() => advanceTurn(state), /unknown/)
+	assert.equal(state.phase, "compute")
+	assert.equal(state.turn, 0)
+	assert.equal(state.money, GameState.money + 7)
+	assert.equal(state.active_statuses[0].turns_left, 1)
+	assert.equal(job.production_gained, 0)
+	assert.equal(state.event_queue.length, 1)
+	assert.notDeepEqual(state.random_state, random)
+	assert.throws(() => advanceTurn(state), /player/)
+})
+
+test("смена даты меняет только turn снимка, рассинхронизация не изменяет состояние", () => {
+	const state = createState()
+	state.turn = 11
+	const frame = prepareTurn(state)
+	const before = structuredClone(frame)
+	incrementTurn(state, frame)
+	assert.equal(state.turn, 12)
+	assert.deepEqual(frame, { ...before, turn: 12 })
+	const snapshot = structuredClone(state)
+	assert.throws(() => incrementTurn(state, before), /не совпадает/)
+	assert.deepEqual(state, snapshot)
 })
 
