@@ -2,6 +2,7 @@
 import { Concepts } from "../content/concepts.js"
 import { InterfaceDescriptions } from "./interface_descriptions.js"
 import { createRichText, createIconGroup } from "./rich_text.js"
+import { appendTooltipDetails } from "./entity_descriptions.js"
 
 const PIN_DELAY = 1000
 const CLOSE_DELAY = 500
@@ -14,7 +15,7 @@ const TOOLTIP_GAP = 6
  * @param {Function} resolve_object Поиск объекта по ключу data-tooltip.
  * @returns {Function} Отключение событий, таймеров и подсказок.
  */
-export function initializeTooltips(root, resolve_object = () => null) {
+export function initializeTooltips(root, resolve_object = () => null, options = {}) {
     const records = []
     let next_id = 0
 
@@ -60,20 +61,25 @@ export function initializeTooltips(root, resolve_object = () => null) {
         panel.className = "game-tooltip"
         panel.id = `Game-Tooltip-${++next_id}`
         panel.setAttribute("role", "tooltip")
-        panel.style.zIndex = String(1000 + depth)
+        const layer = anchor.closest("[data-tooltip-layer]")?.dataset.tooltipLayer
+            ?? anchor.closest(".game-tooltip")?.dataset.tooltipLayer ?? "1000"
+        panel.dataset.tooltipLayer = layer
+        panel.style.zIndex = String(Number(layer) + depth)
         panel.style.setProperty("--tooltip-pin-delay", `${PIN_DELAY}ms`)
         const heading = document.createElement("strong")
         heading.className = "tooltip-heading"
         if (definition.icon?.length) heading.append(createIconGroup(definition.icon), " ")
-        heading.append(createRichText(definition.name))
+        const resolve_entity = options.resolve_entity ?? (() => null)
+        heading.append(createRichText(definition.name ?? "", resolve_entity))
         const body = document.createElement("div")
         body.className = "tooltip-description"
-        body.append(createRichText(definition.description))
+        body.append(createRichText(definition.description ?? "", resolve_entity))
         const progress = document.createElement("div")
         progress.className = "tooltip-pin-progress"
         progress.setAttribute("aria-hidden", "true")
         progress.append(document.createElement("span"))
         panel.append(heading, body, progress)
+        appendTooltipDetails(panel, definition, resolve_entity, options.show_metadata?.() ?? false)
         document.body.append(panel)
         anchor.setAttribute("aria-describedby", panel.id)
         const record = { anchor, panel, depth, pinned: false, pin_timer: null, close_timer: null }

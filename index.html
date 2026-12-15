@@ -1,134 +1,16 @@
-<!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="UTF-8" />
-		<link rel="stylesheet" href="src/ui/styles/tooltip.css" />
-		<link rel="stylesheet" href="src/ui/styles/main.css" />
-		<link rel="stylesheet" href="src/ui/styles/header.css" />
-		<link rel="stylesheet" href="src/ui/styles/work.css" />
-		<link rel="stylesheet" href="src/ui/styles/desicions.css" />
-		<link rel="stylesheet" href="src/ui/styles/building.css" />
-
-		<!-- ¢ ↑ ↓-->
-
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<link rel="icon" type="image/png" href="public/icons/logo.png" />
-		<title>Main</title>
-	</head>
-
-	<body>
-		<header>
-			<div id="current-date">
-				<img id="season-icon" src="public/icons/seasons/autumn.png" />
-				<p class="value">%date</p>
-			</div>
-
-			<div id="plantation-stats">
-				<div id="money-stat" class="plantation-stat">
-					<img class="icon" src="public/icons/money.png" />
-					<div class="stat-text">
-						<p class="value">%money</p>
-						<p class="sub-value">%income</p>
-					</div>
-				</div>
-
-				<div id="slaves-stat" class="plantation-stat">
-					<img class="icon" src="public/icons/slave.png" />
-					<div class="stat-text">
-						<div class="yet-another-div">
-							<p class="value">%slaves</p>
-							<p class="max-value">%max_slaves</p>
-						</div>
-					</div>
-				</div>
-			</div>
-
-			<div id="slave-stats">
-				<div class="slave-stat" id="slave-power">
-					<img class="icon" src="public/icons/power.png" />
-					<p class="value">%slave_power</p>
-				</div>
-				<div class="slave-stat" id="slave-stress">
-					<img class="icon" src="public/icons/stress.png" />
-					<p class="value">%slave_stress</p>
-				</div>
-			</div>
-		</header>
-
-		<main>
-			<section id="work" class="window">
-				<div class="window-head">
-					<h1>Work</h1>
-				</div>
-				<hr />
-				<div class="window-body"></div>
-			</section>
-
-			<section id="building" class="window">
-				<div class="window-head">
-					<h1>Buildings</h1>
-				</div>
-				<hr />
-				<div class="window-body">
-					<div id="farm-buildings"><!--place buildings here--></div>
-					<hr />
-					<div id="other-buildings"><!--place buildings here--></div>
-				</div>
-			</section>
-
-			<div id="desicions-window" class="window">
-				<div class="window-head">
-					<h1>Decisions</h1>
-				</div>
-				<hr />
-				<div class="window-body"></div>
-			</div>
-		</main>
-		<button id="next-month-button" onclick="nextMonth()">Next Month</button>
-	</body>
-
-	<!--  
-
-WORK TEMPLATE
-
-    <div class="work-assigment" id="fields-work">
-        <img class="strenght-icon" src="public/icons/work_power/average.png">
-        <p class="name">Cock</p>
-        <input type="range">
-        <p class="amount">8/30</p>
-    </div>
-
-
-
-BUILDING TEMPLATE
-
-    <div class="building-project building-done has-tip" id="building-cotton-fields">
-        <input type="image" src="public/icons/buildings/fields/cotton.png"/>
-        <p>10</p>
-
-        <span class="tip"> 
-            <p>Cotton fields are cool!</p>
-            <div class="tip-sub-text">
-                <div> 1200 <img src="public/icons/cog.png" class="icon"> </div>
-                <p>10$</p>
-            </div>
-        </span>
-    </div>
-    
-
-
-
-MARKET ITEM
-
-    <div class="market-item">
-        <p class="name"><img src="public/icons/products/coffee.png" class="icon">FUCK</p>
-        <p class="cost">ME ¢</p>
-        <p class="change change-positive">I↑</p>
-        <div class="stored">LIKE<p class="income">COCKS</p></div>
-        
-        <input class="selling" type="range" min="0" max="200" step="50" value="100" list="values">
-    </div>
-
-
-
---></html>
+﻿<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cotton Fields Forever</title>
+    <link rel="icon" type="image/png" href="public/icons/logo.png" />
+    <link rel="stylesheet" href="src/ui/styles/game.css" />
+    <link rel="stylesheet" href="src/ui/styles/tooltip.css" />
+    <script type="module" src="src/main.js"></script>
+</head>
+<body>
+    <div id="App"></div>
+    <noscript>Для запуска игры включите JavaScript.</noscript>
+</body>
+</html>

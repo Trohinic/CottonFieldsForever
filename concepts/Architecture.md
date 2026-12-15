@@ -11,7 +11,7 @@
 | `main` | Запуск и связывание приложения |
 | `core/game` | Публичные команды, инициализация, `getGameView`, сохранения |
 | `core/game_session` | Закрытое техническое состояние сеанса, проверки доступа, обработка ошибок и автосохранение |
-| `core/game_view`, `core/new_game` | Построение независимой модели UI и применение стартового набора |
+| `core/game_view`, `core/entity_details`, `core/new_game` | Независимая модель UI, определения тултипов и применение стартового набора |
 | `core/game_state` | Единственный объект прохождения |
 | `core/turn_manager` | Фазы, снимок и порядок месячных шагов |
 | `core/registry`, `core/entity_ids` | Каталоги, разрешение ссылок и runtime ID |
@@ -57,7 +57,8 @@ modifier_sources → registry / validation/modifiers
 | `chooseEventOption` | Runtime ID первого события, `option_id` | `events` |
 | `saveGame / loadGame` | Слот сохранения | `player`, обычное меню |
 | `importSave / exportSave` | JSON-строка / получение данных файла | `player`, либо восстановление для импорта |
-| `executeDebugEffects` | Эффект, массив или JSON-текст | `player`, включённый debug |
+| `executeDebugEffects` | Эффект, массив или JSON-текст | `player / events`, включённый debug |
+| `changeDebugStress` | Целая прибавка без модификаторов | `player / events`, включённый debug |
 
 Фазами управляет API игры, а не UI. Переходы после действий, очередь и запрет игровых команд в конце прохождения определены в [Одном ходе](OneTurn.md). Ошибки останавливают действие по [общему правилу](Errors.md).
 

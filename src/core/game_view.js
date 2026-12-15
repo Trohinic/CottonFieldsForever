@@ -1,4 +1,4 @@
-/** Модель UI: только данные отображения, без ссылок на живое состояние и определений эффектов. */
+/** Независимая модель UI, включая определения для подсказок и вычисленные проверки условий. */
 import { GameRules } from "./constants.js"
 import { Registry, resolveEntity, getDefinition } from "./registry.js"
 import { getCalendarDate } from "../utils/other.js"
@@ -17,7 +17,8 @@ import {
 	calculateBuildingUpkeep,
 } from "../systems/buildings.js"
 import { getDecisionOptions } from "../systems/decisions.js"
-import { getCurrentEvent } from "../systems/events.js"
+import { getCurrentEvent, calculateDifficulty } from "../systems/events.js"
+import { buildEntityTooltips } from "./entity_details.js"
 import { calculateModifiedValue } from "../systems/modifiers.js"
 import {
 	calculateForecast,
@@ -64,7 +65,8 @@ export function commandPermissions(state, runtime) {
 		export: availability([...menu]),
 		load: availability(runtime.error ? [] : [...menu]),
 		debug_effects: availability([
-			...gameplay,
+			...gameplay.filter(item => item.code !== "WRONG_PHASE" && item.code !== "GAME_FINISHED"),
+			...(state.phase === "compute" ? [reason("WRONG_PHASE", "Дождитесь завершения расчёта")] : []),
 			...(!runtime.debug
 				? [reason("DEBUG_DISABLED", "Режим отладки выключен")]
 				: []),
@@ -241,18 +243,15 @@ export function buildGameView(state, runtime) {
 			is_dimmed: reasons.length > 0,
 		}
 	})
-	const statuses = state.active_statuses.flatMap((status) => {
+	const all_statuses = state.active_statuses.map((status) => {
 		const definition = resolveEntity("active_status", status)
-		return (status.is_visible ?? definition.is_visible ?? true)
-			? [
-					{
-						id: status.id,
-						definition_id: status.definition_id,
-						...display(definition),
-						turns_left: status.turns_left,
-					},
-				]
-			: []
+		return {
+			id: status.id,
+			definition_id: status.definition_id,
+			...display(definition),
+			turns_left: status.turns_left,
+			is_visible: status.is_visible ?? definition.is_visible ?? true,
+		}
 	})
 	const current_event = getCurrentEvent(state)
 	if (current_event) {
@@ -280,6 +279,9 @@ export function buildGameView(state, runtime) {
 		phase: state.phase,
 		is_finished: isGameFinished(state),
 		debug: runtime.debug,
+		entities: buildEntityTooltips(state),
+		hidden_statuses: runtime.debug ? all_statuses.filter(item => !item.is_visible) : [],
+		debug_summary: runtime.debug ? { grace: state.grace, difficulty: calculateDifficulty(state.turn) } : null,
 		permissions,
 		error: runtime.error,
 		notice: runtime.notice,
@@ -311,7 +313,7 @@ export function buildGameView(state, runtime) {
 		jobs,
 		buildings,
 		decisions,
-		statuses,
+		statuses: all_statuses.filter(item => item.is_visible),
 		current_event,
 	})
 }

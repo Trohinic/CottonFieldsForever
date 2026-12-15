@@ -321,7 +321,7 @@ export function importSave(serialized_save) {
 }
 
 /**
- * Выполняет эффекты в player при включённом debug; произвольный JavaScript не исполняется.
+ * Выполняет эффекты в player/events при включённом debug; произвольный JavaScript не исполняется.
  * Весь список проверяется до выполнения. Ошибка схемы безопасна, сбой исполнения блокирует игру без отката.
  * @param {Object|Object[]|string} input Один эффект, массив эффектов или их JSON-текст.
  * @returns {void}
@@ -356,4 +356,13 @@ export function getDebugState() {
 	requireInitialized()
 	if (!getSessionSnapshot().debug) reject("DEBUG_DISABLED", "Режим отладки выключен")
 	return structuredClone(GameState)
+}
+
+/** Изменяет стресс точно на delta, без игровых модификаторов, в пределах 0–100. Только debug. */
+export function changeDebugStress(delta) {
+	requirePermission("debug_effects")
+	if (!Number.isSafeInteger(delta)) reject("INVALID_ARGUMENT", "Изменение стресса должно быть целым")
+	runGameAction("changeDebugStress", () => {
+		GameState.stress = Math.min(GameRules.MAX_STRESS, Math.max(GameRules.MIN_STRESS, GameState.stress + delta))
+	}, "debug_effects")
 }

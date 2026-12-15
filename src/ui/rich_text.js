@@ -5,23 +5,26 @@ import { validateIconList } from "../validation/icons.js"
 
 /**
  * Создаёт фрагмент текста; неизвестные и некорректные вставки сохраняет буквально.
- * @param {string} text Исходная строка с <ключ;текст>, <ключ> и @иконка.
+ * @param {string} text Строка с <понятие;текст>, [определение;текст] и @иконка.
+ * @param {Function} resolve_entity Поиск определения; runtime ID не разрешаются.
  * @returns {DocumentFragment} Текст, ссылки на понятия и изображения.
  */
-export function createRichText(text) {
+export function createRichText(text, resolve_entity = () => null) {
     const fragment = document.createDocumentFragment()
-    const pattern = /<([^<>;\n]+)(?:;([^<>\n]*))?>|@([\p{L}\p{N}_]+)/gu
+    const pattern = /<([^<>;\n]+)(?:;([^<>\n]*))?>|@([\p{L}\p{N}_]+)|\[([^\[\];\n]+)(?:;([^\[\]\n]*))?\]/gu
     let last_index = 0
     for (const match of String(text).matchAll(pattern)) {
         fragment.append(String(text).slice(last_index, match.index))
         const concept = Object.hasOwn(Concepts, match[1]) ? Concepts[match[1]] : null
         const icon = Object.hasOwn(Icons, match[3]) ? Icons[match[3]] : null
-        if (concept) {
+        const entity = match[4] ? resolve_entity(match[4]) : null
+        if (entity || concept) {
             const link = document.createElement("button")
             link.type = "button"
             link.className = "concept-link"
-            link.dataset.tooltip = `concept:${match[1]}`
-            link.textContent = match[2] === undefined ? concept.name : match[2]
+            link.dataset.tooltip = entity ? `entity:${match[4]}` : `concept:${match[1]}`
+            const label = entity ? match[5] : match[2]
+            link.textContent = label === undefined ? (entity ?? concept).name : label
             fragment.append(link)
         } else if (icon) {
             fragment.append(createIcon(match[3]))
