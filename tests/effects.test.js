@@ -3,7 +3,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
-import { GameState } from "../src/core/game_state.js"
+import { ScenarioState as GameState } from "./fixtures.js"
 import { Registry } from "../src/core/registry.js"
 import { EffectHandlers, applyEffect, applyEffects } from "../src/systems/effects.js"
 import { validateEffect, validateEffectList } from "../src/validation/effects.js"

@@ -3,7 +3,7 @@
 import { buildingId, jobId } from "./fixtures.js"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { GameState } from "../src/core/game_state.js"
+import { ScenarioState as GameState } from "./fixtures.js"
 import { Registry, resolveEntity, hasTag } from "../src/core/registry.js"
 import { addJob, addJobProduction, cancelTemporaryJob, assignSlaves, getJobEffects, removeJobs } from "../src/systems/jobs.js"
 import { addBuilding, demolishBuilding, removeBuildings, syncBuildingJobs, startConstruction } from "../src/systems/buildings.js"

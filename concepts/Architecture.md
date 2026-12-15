@@ -10,6 +10,8 @@
 | --- | --- |
 | `main` | Запуск и связывание приложения |
 | `core/game` | Публичные команды, инициализация, `getGameView`, сохранения |
+| `core/game_session` | Закрытое техническое состояние сеанса, проверки доступа, обработка ошибок и автосохранение |
+| `core/game_view`, `core/new_game` | Построение независимой модели UI и применение стартового набора |
 | `core/game_state` | Единственный объект прохождения |
 | `core/turn_manager` | Фазы, снимок и порядок месячных шагов |
 | `core/registry`, `core/entity_ids` | Каталоги, разрешение ссылок и runtime ID |
@@ -26,6 +28,7 @@
 
 ```text
 main → ui/actions → core/game → turn_manager / systems / save_load
+                            ↘ core/game_session → turn_manager / game_view / validation / save_load
                  ↘ ui/render ← getGameView()
 registry → content
 systems → registry / constants / validation / чистые утилиты
@@ -51,9 +54,13 @@ modifier_sources → registry / validation/modifiers
 | `cancelConstruction` | Runtime ID стройки; обёртка отмены временной работы | `player` |
 | `demolishBuilding` | Runtime ID здания; снос одного экземпляра | `player` |
 | `takeDecision` | `decision_id` | `player` |
-| `chooseEventOption` | `option_id` первой записи очереди | `events` |
+| `chooseEventOption` | Runtime ID первого события, `option_id` | `events` |
 | `saveGame / loadGame` | Слот сохранения | `player`, обычное меню |
+| `importSave / exportSave` | JSON-строка / получение данных файла | `player`, либо восстановление для импорта |
+| `executeDebugEffects` | Эффект, массив или JSON-текст | `player`, включённый debug |
 
 Фазами управляет API игры, а не UI. Переходы после действий, очередь и запрет игровых команд в конце прохождения определены в [Одном ходе](OneTurn.md). Ошибки останавливают действие по [общему правилу](Errors.md).
 
 Неутверждённые формулы помечены `[ВСТАВИТЬ ФОРМУЛУ]`; реализация не подменяет их предположениями.
+
+Сигнатуры, модель данных, обработка ошибок и примеры вызовов описаны в [Публичном API](PublicAPI.md). UI запрашивает модель после успешной команды; подписок и автоматического рендера в API нет.

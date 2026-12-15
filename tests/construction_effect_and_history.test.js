@@ -1,7 +1,7 @@
 /** Проверки принудительной стройки и истории без определений событий. */
 import test from "node:test"
 import assert from "node:assert/strict"
-import { GameState } from "../src/core/game_state.js"
+import { ScenarioState as GameState } from "./fixtures.js"
 import { Registry } from "../src/core/registry.js"
 import { applyEffect, applyEffects } from "../src/systems/effects.js"
 import { cancelConstruction } from "../src/systems/buildings.js"

@@ -7,7 +7,7 @@ import { validateIconList, validateEntityIcons } from "../src/validation/icons.j
 import { Registry, getDefinition, resolveEntity } from "../src/core/registry.js"
 import { validateJobDefinition } from "../src/validation/jobs.js"
 import { applyEffects } from "../src/systems/effects.js"
-import { GameState } from "../src/core/game_state.js"
+import { ScenarioState as GameState } from "./fixtures.js"
 import { Jobs } from "../src/content/jobs.js"
 import { BuildingExample } from "../src/content/buildings.js"
 import { StatusExample } from "../src/content/statuses.js"

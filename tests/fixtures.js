@@ -1,4 +1,13 @@
 /** Поиск runtime-работы в тестовых сценариях по исходному определению. */
+import { createInitialState } from "../src/core/game_state.js"
+import { createEntityIdentity } from "../src/core/entity_ids.js"
+
+/** Явная плантация для существующих системных сценариев, независимая от запуска приложения. */
+export const ScenarioState = createInitialState()
+Object.assign(ScenarioState, { money: 1200, slaves: 10, stress: 20, grace: -20 })
+ScenarioState.jobs.push({ ...createEntityIdentity(ScenarioState, "job_cotton_field"), mode: "permanent", assigned_slaves: 0 })
+ScenarioState.buildings.push({ ...createEntityIdentity(ScenarioState, "bld_cotton_field"), amount: 1 })
+ScenarioState.buildings.push({ ...createEntityIdentity(ScenarioState, "bld_slave_shack"), amount: 1 })
 
 /**
  * Находит ID единственной нужной работы; неизвестное значение передаётся системе для проверки ошибки.

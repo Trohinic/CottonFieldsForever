@@ -4,7 +4,7 @@ import { jobId } from "./fixtures.js"
 
 import test from "node:test"
 import assert from "node:assert/strict"
-import { GameState } from "../src/core/game_state.js"
+import { ScenarioState as GameState } from "./fixtures.js"
 import { Registry } from "../src/core/registry.js"
 import { syncBuildingJobs } from "../src/systems/buildings.js"
 import { Jobs } from "../src/content/jobs.js"

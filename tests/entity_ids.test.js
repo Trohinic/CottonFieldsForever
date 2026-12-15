@@ -18,7 +18,7 @@ import { findLatestEvent, checkCondition } from "../src/systems/conditions.js"
 /** Создаёт пустую плантацию с общим нулевым счётчиком. @returns {Object} Состояние. */
 function state() {
 	const result = createInitialState()
-	Object.assign(result, { jobs: [], buildings: [], id_counter: 0, stress: 30, money: 100000 })
+	Object.assign(result, { jobs: [], buildings: [], id_counter: 0, slaves: 10, stress: 30, money: 100000 })
 	return result
 }
 
@@ -39,12 +39,11 @@ function register(t, kind, value) {
 	t.after(() => previous === undefined ? delete Registry[kind][value.id] : Registry[kind][value.id] = previous)
 }
 
-test("стартовые записи уникальны и учтены в общем счётчике", () => {
+test("пустое состояние не расходует runtime ID до инициализации", () => {
 	const s = createInitialState()
-	assert.equal(s.id_counter, 3)
-	assert.equal(s.jobs[0].id, "job_cotton_field_1800_01_1")
-	assert.equal(s.buildings[0].id, "bld_cotton_field_1800_01_2")
-	assert.equal(s.buildings[1].id, "bld_slave_shack_1800_01_3")
+	assert.equal(s.id_counter, 0)
+	assert.deepEqual(s.jobs, [])
+	assert.deepEqual(s.buildings, [])
 	assert.equal(Object.hasOwn(s, "jobs_created"), false)
 	validateEntityIdentities(s)
 })

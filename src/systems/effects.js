@@ -51,6 +51,15 @@ function changeNumber(current_value, effect) {
 	return Math.floor(result)
 }
 
+/** Изменение стресса до ограничения 0–100; используется также чистым прогнозом. */
+export function calculateStressValue(current, effect, read_state) {
+	if (effect.amount === (effect.mode === "add" ? 0 : 1)) return current
+	const increasing = effect.mode === "add" ? effect.amount > 0 : effect.amount > 1
+	const factor = Math.max(GameRules.MIN_STRESS_CHANGE_FACTOR,
+		calculateModifiedValue(read_state, increasing ? "modf_stressGain" : "modf_stressReduction"))
+	return changeNumber(current, { ...effect, amount: effect.amount * factor })
+}
+
 /**
  * Готовые обработчики известных типов: (state, effect, context) → void.
  * Решения поддерживают применение и кулдауны, события — постановку в очередь; добавление и удаление решений отложены.
@@ -61,22 +70,11 @@ export const EffectHandlers = {
 		state.money = changeNumber(state.money, effect)
 	},
 	effct_changeStress(state, effect, context) {
-		if (effect.amount === (effect.mode === "add" ? 0 : 1)) return
-		const increasing =
-			effect.mode === "add" ? effect.amount > 0 : effect.amount > 1
-		const modifier_type = increasing
-			? "modf_stressGain"
-			: "modf_stressReduction"
-		const factor = Math.max(
-			GameRules.MIN_STRESS_CHANGE_FACTOR,
-			calculateModifiedValue(context?.read_state ?? state, modifier_type),
-		)
-		const adjusted = { ...effect, amount: effect.amount * factor }
 		state.stress = Math.min(
 			GameRules.MAX_STRESS,
 			Math.max(
 				GameRules.MIN_STRESS,
-				changeNumber(state.stress, adjusted),
+				calculateStressValue(state.stress, effect, context?.read_state ?? state),
 			),
 		)
 	},

@@ -1,7 +1,19 @@
 /** Определения статусов: срок, видимость, модификаторы, месячные эффекты и эффекты естественного истечения. */
 
-/** Каталог defined-статусов по ID; пример не зарегистрирован. */
-export const Statuses = {}
+/** Каталог defined-статусов по ID; начальная вместимость зарегистрирована, пример погоды — нет. */
+export const Statuses = {
+	sts_starting_housing: {
+		id: "sts_starting_housing",
+		name: "Начальная вместимость",
+		description: "Базовые 20 мест на плантации.",
+		tags: ["starting"],
+		is_visible: false,
+		turns_left: -1,
+		modifiers: [{ type: "modf_maxSlaves", mode: "add", amount: 20 }],
+		on_turn_effects: [],
+		on_expire_effects: [],
+	},
+}
 
 /** Пример однократного месячного статуса; числовая сила условная. Тот же формат допустим для dynamic-статуса. */
 export const StatusExample = {
@@ -12,7 +24,14 @@ export const StatusExample = {
 	tags: ["weather", "drought", "negative"],
 	is_visible: true,
 	turns_left: 1, // -1 — бессрочно; экземпляр хранит оставшуюся длительность.
-	modifiers: [{ type: "modf_jobEfficiency", tag: "cotton", mode: "multiply", amount: 0.8 }],
+	modifiers: [
+		{
+			type: "modf_jobEfficiency",
+			tag: "cotton",
+			mode: "multiply",
+			amount: 0.8,
+		},
+	],
 	on_turn_effects: [],
 	on_expire_effects: [],
 }

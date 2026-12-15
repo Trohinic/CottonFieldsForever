@@ -3,7 +3,7 @@
 import { buildingId, jobId, withoutId } from "./fixtures.js"
 import test from "node:test"
 import assert from "node:assert/strict"
-import { GameState } from "../src/core/game_state.js"
+import { ScenarioState as GameState } from "./fixtures.js"
 import { Balance } from "../src/core/constants.js"
 import { Registry } from "../src/core/registry.js"
 import { Buildings } from "../src/content/buildings.js"
@@ -75,7 +75,7 @@ test("десять зданий валидны, баланс временный,
 		assert.deepEqual(building.construction_conditions, [])
 		assert.equal(Object.hasOwn(building, "max_amount"), false)
 	}
-	assert.equal(Balance.BASE_MAX_SLAVES, 20)
+	assert.equal(Object.hasOwn(Balance, "BASE_MAX_SLAVES"), false)
 	assert.equal(Object.hasOwn(Balance, "MAX_SLAVES"), false)
 	assert.deepEqual(GameState.buildings, [{ id: "bld_cotton_field_1800_01_2", definition_id: "bld_cotton_field", amount: 1 }, { id: "bld_slave_shack_1800_01_3", definition_id: "bld_slave_shack", amount: 1 }])
 	const state = structuredClone(GameState)

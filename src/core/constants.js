@@ -26,7 +26,6 @@ export const Balance = {
 	CONSTRUCTION_SLOTS: 1,
 	BASE_PRODUCTION_PER_SLAVE: 10, // Единая база производства для всех работ.
 	SLAVE_UPKEEP: 10, // Центы на одного раба в месяц.
-	BASE_MAX_SLAVES: 20,
 	SLAVE_PURCHASE_COST: 0,
 	SLAVE_BIRTH_RATE: 0,
 }

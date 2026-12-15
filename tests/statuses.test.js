@@ -4,7 +4,7 @@ import { jobId, withoutId } from "./fixtures.js"
 
 import test from "node:test"
 import assert from "node:assert/strict"
-import { GameState } from "../src/core/game_state.js"
+import { ScenarioState as GameState } from "./fixtures.js"
 import { Registry } from "../src/core/registry.js"
 import { prepareTurn, tickStatuses, processStatusTurnEffects, expireStatuses as expireTurnStatuses, processBuildingUpkeep } from "../src/core/turn_manager.js"
 import { addStatus, removeStatuses, setStatusDuration, changeStatusDuration, changeStatusVisibility, processStatuses, expireStatuses } from "../src/systems/statuses.js"

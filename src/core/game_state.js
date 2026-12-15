@@ -4,8 +4,6 @@
  * Новые технические поля сохраняются вместе с игровыми фактами.
  */
 
-import { createEntityIdentity } from "./entity_ids.js"
-
 /**
  * @typedef {Object} GameStateData
  * @property {number} turn Число месяцев после января 1800.
@@ -27,22 +25,22 @@ import { createEntityIdentity } from "./entity_ids.js"
  */
 
 /**
- * Факты прохождения; исходные игровые числа сохранены, новые поля описывают служебное состояние.
+ * Факты единственного прохождения; до initializeGame ресурсы и коллекции пусты.
  * @type {GameStateData}
  */
 export const GameState = createInitialState()
 
 /**
- * Создаёт начальное состояние с учётом всех трёх стартовых runtime-записей в счётчике.
+ * Создаёт пустое состояние. Стартовый сценарий применяется при initializeGame.
  * @returns {GameStateData} Новое независимое состояние.
  */
 export function createInitialState() {
 	const state = {
 		turn: 0,
-		money: 1200,
-		slaves: 10,
-		stress: 20,
-		grace: -20,
+		money: 0,
+		slaves: 0,
+		stress: 0,
+		grace: 0,
 
 		jobs: [],
 		buildings: [],
@@ -59,8 +57,5 @@ export function createInitialState() {
 		phase: "player",
 		id_counter: 0,
 	}
-	state.jobs.push({ ...createEntityIdentity(state, "job_cotton_field"), mode: "permanent", assigned_slaves: 0 })
-	state.buildings.push({ ...createEntityIdentity(state, "bld_cotton_field"), amount: 1 })
-	state.buildings.push({ ...createEntityIdentity(state, "bld_slave_shack"), amount: 1 })
 	return state
 }
