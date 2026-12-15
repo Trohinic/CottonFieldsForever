@@ -230,14 +230,15 @@ test("модель показывает только видимые ответы
 	assert.equal(getCurrentEvent(s), null)
 	const answer = eventDefinition().options[0]
 	enqueueEvent(s, { event: eventDefinition("evt", { options: [
-		{ ...answer, id: "hidden", is_visible_conditions: [{ type: "cond_hasFlag", flag: "show" }] },
-		{ ...answer, id: "paid", conditions: [{ type: "cond_moneyAtLeast", amount: 10 }] },
+		{ ...answer, id: "hidden", no_tooltip: true, is_visible_conditions: [{ type: "cond_hasFlag", flag: "show" }] },
+		{ ...answer, id: "paid", no_tooltip: false, conditions: [{ type: "cond_moneyAtLeast", amount: 10 }] },
 		answer,
 	] }) })
 	const before = structuredClone(s)
 	const view = getCurrentEvent(s)
 	assert.deepEqual(view.options.map((o) => [o.id, o.is_available]), [["paid", false], ["accept", true]])
 	assert.equal(view.options[0].description, "Ответ")
+	assert.deepEqual(view.options.map(o => o.no_tooltip), [false, true])
 	assert.deepEqual(s, before)
 	view.tags.push("modified")
 	view.options[0].icon.push("modified")
@@ -245,6 +246,7 @@ test("модель показывает только видимые ответы
 	s.money = 10
 	s.flags.push("show")
 	assert.equal(getCurrentEvent(s).options.length, 3)
+	assert.equal(getCurrentEvent(s).options[0].no_tooltip, true)
 	assert.equal(getCurrentEvent(s).options[1].is_available, true)
 })
 
@@ -353,6 +355,7 @@ test("схема проверяет ограничения, уникальные
 		{ max_uses: -2 }, { max_uses: 0.5 }, { grace_change: 0.1 }, { grace_change: null },
 		{ grace_change: Number.MAX_SAFE_INTEGER + 1 }, { conditions: null }, { tags: "random" },
 		{ options: [] }, { options: [eventDefinition().options[0], eventDefinition().options[0]] },
+		...[null, 0, "true"].map(no_tooltip => ({ options: [{ ...eventDefinition().options[0], no_tooltip }] })),
 		{ options: [{ id: "a", name: "", effects: [] }] },
 		{ options: [{ id: "a", name: "", description: "", effects: [], conditions: [{ type: "cond_all", conditions: [] }] }] },
 		{ options: [{ id: "a", name: "", description: "", effects: [], is_visible_conditions: null }] },

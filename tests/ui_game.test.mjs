@@ -5,6 +5,48 @@ import { join } from "node:path"
 import { setTimeout as delay } from "node:timers/promises"
 import { withBrowser } from "./browser.mjs"
 
+test("запуск загружает последнее локальное сохранение", async () => withBrowser(async ({ navigate, evaluate }) => {
+    await navigate("index.html?debug=1")
+    await evaluate(`(async () => {
+        const game = await import('/src/core/game.js');
+        const { saveToStorage } = await import('/src/utils/save_load.js');
+        const { GameRules } = await import('/src/core/constants.js');
+        const state = game.getDebugState();
+        const write = (name, money, saved_at) => {
+            saveToStorage({ ...state, money }, name);
+            const key = name === GameRules.AUTOSAVE_KEY ? name : GameRules.SAVE_KEY + ':' + name;
+            const save = JSON.parse(localStorage.getItem(key));
+            save.saved_at = saved_at;
+            localStorage.setItem(key, JSON.stringify(save));
+        };
+        write('newest', 123, '2026-12-15T12:00:00Z');
+        write(GameRules.AUTOSAVE_KEY, 456, '2026-12-14T12:00:00Z');
+        write('older', 789, '2026-12-13T12:00:00Z');
+        localStorage.setItem(GameRules.SAVE_KEY + ':broken', '{invalid');
+    })()`)
+    await navigate("index.html?debug=1&reload=manual")
+    assert.equal(await evaluate("(async () => (await import('/src/core/game.js')).getDebugState().money)()"), 123)
+    await evaluate(`(async () => {
+        const { GameRules } = await import('/src/core/constants.js');
+        localStorage.removeItem(GameRules.SAVE_KEY + ':newest');
+    })()`)
+    await navigate("index.html?debug=1&reload=auto")
+    assert.equal(await evaluate("(async () => (await import('/src/core/game.js')).getDebugState().money)()"), 456)
+}))
+
+test("no_tooltip управляет только тултипом кнопки ответа", async () => withBrowser(async ({ navigate, evaluate }) => {
+    await navigate("index.html")
+    await evaluate(`(async () => {
+        const { renderEvent } = await import('/src/ui/render.js');
+        const option = { icon: [], name: 'Ответ', description: '[bld_cotton_field]', is_available: true };
+        renderEvent(document.querySelector('#App'), { id: 'test', definition_id: 'test', icon: [], name: 'Событие', description: '', options: [
+            { ...option, id: 'default' }, { ...option, id: 'hidden', no_tooltip: true }, { ...option, id: 'shown', no_tooltip: false },
+        ] });
+    })()`)
+    assert.deepEqual(await evaluate('Array.from(document.querySelectorAll(".event-option"), button => button.hasAttribute("data-tooltip"))'), [false, false, true])
+    assert.equal(await evaluate('document.querySelectorAll(".event-option-description [data-tooltip]").length'), 3)
+}))
+
 test("игровой интерфейс: действия, файлы, перетаскивание, блокировки, тултипы и debug", { timeout: 60000 }, async () => withBrowser(async ({ command, evaluate, ready, navigate, hover, click, key, screenshot, profile, send }) => {
     const view = expression => evaluate(`(async () => { const game = await import('/src/core/game.js'); return ${expression}; })()`)
     const refresh = () => evaluate(`(async () => { const {refreshGame} = await import('/src/ui/actions.js'); refreshGame(document.querySelector('#App')); })()`)
@@ -163,12 +205,14 @@ test("игровой интерфейс: действия, файлы, пере�
     await key("~", "Backquote")
     const status = { id: "sts_browser", name: "Засуха", description: "Меньше урожая. [bld_cotton_field]", tags: ["weather"], is_visible: false, modifiers: [{ type: "modf_stressGain", mode: "multiply", amount: 0.5 }] }
     const event = { id: "evnt_browser", name: "Проверка события", description: "Пришла [sts_browser;засуха].", tags: [], weight: 10, base_cooldown: 0, max_uses: -1, conditions: [], options: [
-        { id: "expensive", name: "Дорогой ответ", description: "Недоступен", conditions: [{ type: "cond_moneyAtLeast", amount: 99999999 }], effects: [] },
+        { id: "expensive", name: "Дорогой ответ", description: "Недоступен", no_tooltip: false, conditions: [{ type: "cond_moneyAtLeast", amount: 99999999 }], effects: [] },
         { id: "accept", name: "Продолжить", description: "Завершить событие", effects: [] },
     ] }
     await effects([{ type: "effct_addStatus", status }, { type: "effct_addEventToQueue", event }])
     assert.equal(await view("game.getGameView().phase"), "events")
     const eventID = await view("game.getGameView().current_event.id")
+    assert.equal(await evaluate('document.querySelector(\'.event-option[data-id="accept"]\').hasAttribute("data-tooltip")'), false)
+    assert.equal(await evaluate('document.querySelector(\'.event-option[data-id="expensive"]\').dataset.tooltip'), "entity:option:evnt_browser:expensive")
     const stress = await view("game.getDebugState().stress")
     await click('[data-action="debug-stress-up"]')
     assert.equal(await view("game.getDebugState().stress"), stress + 20)

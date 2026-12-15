@@ -276,7 +276,7 @@ export function renderEvent(root, event) {
         const button = actionButton("", "event-option", option.id, option)
         button.className = "event-option"
         button.dataset.event = event.id
-        button.dataset.tooltip = `entity:option:${event.definition_id}:${option.id}`
+        if (option.no_tooltip === false) button.dataset.tooltip = `entity:option:${event.definition_id}:${option.id}`
         button.append(createIconGroup(option.icon), richText(root, option.name))
         const description = element("span", "event-option-description")
         description.append(richText(root, option.description))

@@ -74,7 +74,7 @@ export const Jobs = {
 	},
 	job_stables: {
 		id: "job_stables",
-		icon: ["stables"],
+		icon: ["horse"],
 		name: "Конюшни",
 		description:
 			"Тпру! Игого! Фрр! \n\n Каждый назначенный раб увеличивает <efficiency;эффективность> @power@arrow_up других работ на 10%",

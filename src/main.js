@@ -11,10 +11,12 @@ export function startApplication(root_element, seed = Date.now(), { debug = fals
     let action = "getSaveSlots"
     let args = []
     try {
-        const autosave = getSaveSlots().find(slot => slot.is_autosave)
-        if (autosave) {
+        const savedAt = slot => slot.saved_at ? Date.parse(slot.saved_at) : -Infinity
+        const slots = getSaveSlots().sort((a, b) => savedAt(b) - savedAt(a))
+        const latest = slots.find(slot => slot.is_valid) ?? slots[0]
+        if (latest) {
             action = "loadGame"
-            args = [autosave.name, { debug }]
+            args = [latest.name, { debug }]
             loadGame(...args)
         } else {
             action = "initializeGame"

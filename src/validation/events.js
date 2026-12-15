@@ -84,6 +84,8 @@ export function validateEventDefinition(definition) {
 			if (ids.has(option.id))
 				throw new Error(`Повторный id ответа: ${option.id}`)
 			ids.add(option.id)
+			if (Object.hasOwn(option, "no_tooltip") && typeof option.no_tooltip !== "boolean")
+				throw new Error("Ответ: no_tooltip: ожидалось boolean")
 			const conditions = Object.hasOwn(option, "conditions")
 				? option.conditions
 				: []

@@ -24,6 +24,7 @@ export const IconPaths = {
 	anvil: "anvil.png",
 	torture: "torture.png",
 	dumbell: "dumbell.png",
+	horse: "horse.png",
 	cotton: "products/cotton.png",
 	corn: "products/corn.png",
 	coffee: "products/coffee.png",

@@ -91,6 +91,7 @@ export function getCurrentEvent(state) {
 			icon: [...(option.icon ?? [])],
 			name: option.name,
 			description: option.description,
+			no_tooltip: option.no_tooltip ?? true,
 			is_available: checkConditions(
 				state,
 				option.conditions ?? [],
