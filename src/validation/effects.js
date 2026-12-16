@@ -35,6 +35,7 @@ const EffectFields = {
 	effct_removeDecision: {},
 	effct_setFlag: { flag: "string", value: "boolean" },
 	effct_setData: { key: "string", value: "json" },
+	effct_changeData: { key: "string", mode: "mode", amount: "number" },
 	effct_randomChance: {
 		chance: "number",
 		success: "array",

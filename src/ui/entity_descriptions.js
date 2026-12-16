@@ -195,6 +195,8 @@ export function describeEffect(item) {
 			return `Удалить решения: ${target(item)}`
 		case "effct_setFlag":
 			return `${item.value ? "Установить" : "Снять"} флаг «${item.flag}»`
+		case "effct_changeData":
+			return `Значение «${item.key}»: ${operation(item)}`
 		case "effct_setData":
 			return `Значение «${item.key}»: ${JSON.stringify(item.value)}`
 		case "effct_if":

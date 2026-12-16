@@ -172,6 +172,85 @@ export const Events = {
             },
         ],
     },
+    evnt_giant_pimpkin: {
+        id: "evnt_giant_pimpkin",
+        name: "Гигантская тыква",
+        description: "80.. нет, целых 100 фунтов! Этот гигант вырос на огороде: огромная оранжевая тыква, размером с упитанную свинью. \n\nРабы обступили её, они бы тоже не отказались от частички гигантской тыквы.\n\nЧто делать?",
+        tags: [
+            "good",
+            "garden",
+            "random",
+            "giant",
+        ],
+        icon: [],
+        weight: 5,
+        base_cooldown: 24,
+        grace_change: -1,
+        max_uses: -1,
+        conditions: [],
+        options: [
+            {
+                id: "opt_eat_pumpkin_myself",
+                name: "Съесть тыкву самому",
+                description: "После всего, почему бы не отведать тыкву самому?",
+                icon: [
+                    "feeding",
+                ],
+                no_tooltip: true,
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [
+                    {
+                        type: "effct_changeData",
+                        key: "obesity",
+                        mode: "add",
+                        amount: 1,
+                    },
+                ],
+            },
+            {
+                id: "opt_sell_pumpkin_at_city",
+                name: "Продать тыкву на городской выставке",
+                description: "",
+                icon: [
+                    "money",
+                ],
+                no_tooltip: false,
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [
+                    {
+                        type: "effct_changeMoney",
+                        mode: "add",
+                        amount: 10000,
+                    },
+                ],
+            },
+            {
+                id: "opt_give_it_to_slaves",
+                name: "Дать рабам",
+                description: "",
+                icon: [
+                    "slave",
+                ],
+                no_tooltip: false,
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [
+                    {
+                        type: "effct_changeStress",
+                        mode: "add",
+                        amount: -20,
+                    },
+                    {
+                        type: "effct_changeGrace",
+                        mode: "add",
+                        amount: 10,
+                    },
+                ],
+            },
+        ],
+    },
 }
 
 /** Пример отрицательного события; вес, потери и grace_change иллюстративны. */

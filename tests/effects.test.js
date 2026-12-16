@@ -8,6 +8,7 @@ import { Registry } from "../src/core/registry.js"
 import { EffectHandlers, applyEffect, applyEffects } from "../src/systems/effects.js"
 import { validateEffect, validateEffectList } from "../src/validation/effects.js"
 import { scaleEffect } from "../src/systems/effect_scaling.js"
+import { describeEffect } from "../src/ui/entity_descriptions.js"
 import { initializeRandom, nextRandom, rollChance, chooseWeighted } from "../src/utils/random.js"
 
 /** Создаёт независимое состояние. @returns {Object} Состояние теста. */
@@ -32,7 +33,7 @@ function money(mode, amount) {
 test("все типы документа доступны сразу после импорта", () => {
 	const documentation = readFileSync(new URL("../concepts/content/Effects.md", import.meta.url), "utf8")
 	const documented_types = [...new Set([...documentation.matchAll(/^\| `(effct_\w+)`/gm)].map((match) => match[1]))]
-	assert.equal(documented_types.length, 26)
+	assert.equal(documented_types.length, 27)
 	assert.deepEqual(Object.keys(EffectHandlers).sort(), documented_types.sort())
 	assert.ok(Object.values(EffectHandlers).every((handler) => typeof handler === "function"))
 })
@@ -182,6 +183,92 @@ test("вложенные ветви выполняются на месте об�
 	assert.deepEqual(effects, original)
 	applyEffect(state, { type: "effct_randomChance", chance: 0, success: [], failure: [money("add", 3)] })
 	assert.equal(state.money, 504)
+})
+
+test("effct_changeData меняет число по key последовательно, сохраняя дроби и остальные данные", () => {
+	const state = createState()
+	state.data = { score: 1.5, other: { value: true } }
+	const effects = [
+		{ type: "effct_changeData", key: "score", mode: "add", amount: 0.75 },
+		{ type: "effct_changeData", key: "score", mode: "multiply", amount: -0.5 },
+	]
+	const original = structuredClone(effects)
+	applyEffects(state, effects)
+	assert.deepEqual(state.data, { score: -1.125, other: { value: true } })
+	assert.deepEqual(effects, original)
+	applyEffects(state, [
+		{ type: "effct_setData", key: "new", value: 5 },
+		{ type: "effct_changeData", key: "new", mode: "multiply", amount: 0 },
+		{ type: "effct_changeData", key: "new", mode: "add", amount: 2 },
+	])
+	assert.equal(state.data.new, 2)
+})
+
+test("effct_changeData требует конечное число для существующего ключа и сохраняет данные при ошибке", () => {
+	for (const value of ["2", null, true, [], {}, NaN, Infinity, undefined]) {
+		const state = createState()
+		state.data = { score: value }
+		const before = structuredClone(state)
+		assert.throws(() => applyEffect(state, {
+			type: "effct_changeData", key: "score", mode: "add", amount: 1,
+		}), /effct_changeData.*конечное число/)
+		assert.deepEqual(state, before)
+	}
+})
+
+test("effct_changeData создаёт отсутствующий ключ со значением amount при любом режиме", () => {
+	for (const mode of ["add", "multiply"])
+		for (const key of ["missing", "__proto__", "constructor", "toString"])
+			for (const amount of [0, -1.5, 2]) {
+				const state = createState()
+				state.data = { other: true }
+				applyEffect(state, { type: "effct_changeData", key, mode, amount })
+				assert.equal(Object.hasOwn(state.data, key), true)
+				assert.equal(state.data[key], amount)
+				assert.equal(state.data.other, true)
+				assert.equal(Object.getPrototypeOf(state.data), Object.prototype)
+				assert.equal(JSON.parse(JSON.stringify(state.data))[key], amount)
+				applyEffect(state, { type: "effct_changeData", key, mode, amount: 2 })
+				assert.equal(state.data[key], mode === "add" ? amount + 2 : amount * 2)
+			}
+})
+
+test("effct_changeData отклоняет переполнение без записи и останавливает список без отката", () => {
+	for (const mode of ["add", "multiply"]) {
+		const state = createState()
+		state.data = { score: Number.MAX_VALUE }
+		const money_before = state.money
+		assert.throws(() => applyEffects(state, [money("add", 1), {
+			type: "effct_changeData", key: "score", mode, amount: Number.MAX_VALUE,
+		}, money("add", 10)]), /effct_changeData.*бесконечный/)
+		assert.equal(state.data.score, Number.MAX_VALUE)
+		assert.equal(state.money, money_before + 1)
+	}
+})
+
+test("effct_changeData проверяет контракт даже в невыбранной ветви до первого изменения", () => {
+	const valid = { type: "effct_changeData", key: "score", mode: "add", amount: 1 }
+	for (const invalid of [
+		{ ...valid, key: 1 }, { ...valid, key: undefined },
+		{ ...valid, mode: "set" }, { ...valid, mode: undefined },
+		{ ...valid, amount: "1" }, { ...valid, amount: undefined },
+		{ ...valid, amount: Infinity }, { ...valid, amount: NaN },
+	]) {
+		const state = createState()
+		const before = structuredClone(state)
+		assert.throws(() => applyEffects(state, [money("add", 1), {
+			type: "effct_if", condition: [], then: [], else: invalid,
+		}]), /effct_changeData/)
+		assert.deepEqual(state, before)
+	}
+})
+
+test("effct_changeData масштабируется как числовой эффект и описывает ключ и операцию", () => {
+	const effect = { type: "effct_changeData", key: "score", mode: "add", amount: 0.5 }
+	assert.equal(scaleEffect(effect, 3).amount, 1.5)
+	assert.equal(scaleEffect({ ...effect, mode: "multiply", amount: 2 }, 3).amount, 4)
+	assert.equal(describeEffect(effect), "Значение «score»: +0,5")
+	assert.equal(describeEffect({ ...effect, mode: "multiply", amount: 2 }), "Значение «score»: ×2")
 })
 
 test("невалидная поздняя запись предотвращает все изменения и содержит источник", () => {

@@ -83,9 +83,22 @@
 | --- | --- | --- |
 | `effct_setFlag` | `true` добавляет уникальный флаг, `false` удаляет | `flag: string, value: boolean` |
 | `effct_setData` | Записывает факт | `key: string, value: JSON-значение` |
+| `effct_changeData` | Прибавляет к числу в `data[key]` или умножает его; отсутствующий ключ создаёт со значением `amount` | `key: string, mode, amount: number` |
 | `effct_if` | Выполняет выбранную условную ветвь | `condition`, `then`, `else?` |
 | `effct_randomChance` | Выбирает успех или неудачу | `chance: number` 0–100; `success: effect[], failure: effect[]` |
 | `effct_randomList` | Выбирает одну ветвь по весу | `options: { weight: number, effects: effect[] }[]` |
+
+`effct_changeData` меняет конечное число в `GameState.data[key]`. Если собственного ключа нет, записывает `amount` независимо от режима. Для существующего ключа `add` вычисляет `current + amount`, `multiply` — `current × amount`. Дробная часть сохраняется, округления и ограничения диапазона нет. Нечисловое значение существующего ключа или бесконечный результат — ошибка исполнения; значение ключа при ошибке не меняется. Масштабирование выполняется по общим правилам числовых эффектов.
+
+```js
+[
+    { type: "effct_changeData", key: "influence", mode: "multiply", amount: 1.5 },
+    { type: "effct_changeData", key: "influence", mode: "add", amount: 0.5 },
+    { type: "effct_changeData", key: "influence", mode: "multiply", amount: 2 }
+]
+```
+
+Если ключа `influence` не было, получится `data.influence = 4`.
 
 ## Условные и случайные ветви
 
