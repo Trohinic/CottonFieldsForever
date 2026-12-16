@@ -1,7 +1,7 @@
 /** Безопасное преобразование игрового текста в DOM: понятия и иконки, без исполнения HTML. */
-import { Concepts } from "../content/concepts.js"
-import { Icons } from "./icons.js"
-import { validateIconList } from "../validation/icons.js"
+import { Concepts } from "../../content/concepts.js"
+import { Icons } from "../icons.js"
+import { validateIconList } from "../../validation/icons.js"
 
 /**
  * Создаёт фрагмент текста; неизвестные и некорректные вставки сохраняет буквально.

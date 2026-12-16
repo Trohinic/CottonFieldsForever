@@ -255,7 +255,7 @@ test("игровой интерфейс: действия, файлы, пере�
     await screenshot("cotton-game-event.png")
 
     // Только definition ID: runtime ID и HTML остаются обычным текстом.
-    const refs = await evaluate(`(async () => { const {createRichText}=await import('/src/ui/rich_text.js'); const {getUI}=await import('/src/ui/state.js'); const ui=getUI(document.querySelector('#App')); const runtime=ui.view.hidden_statuses[0].id; const box=document.createElement('div'); box.append(createRichText('[sts_browser] [sts_browser;погода] ['+runtime+'] [missing] <img src=x onerror=alert(1)>', id=>ui.view.entities[id])); return {links:[...box.querySelectorAll('button')].map(n=>n.textContent),literal:box.textContent.includes('['+runtime+']') && box.textContent.includes('[missing]'),images:box.querySelectorAll('img').length}; })()`)
+    const refs = await evaluate(`(async () => { const {createRichText}=await import('/src/ui/tooltips/rich_text.js'); const {getUI}=await import('/src/ui/state.js'); const ui=getUI(document.querySelector('#App')); const runtime=ui.view.hidden_statuses[0].id; const box=document.createElement('div'); box.append(createRichText('[sts_browser] [sts_browser;погода] ['+runtime+'] [missing] <img src=x onerror=alert(1)>', id=>ui.view.entities[id])); return {links:[...box.querySelectorAll('button')].map(n=>n.textContent),literal:box.textContent.includes('['+runtime+']') && box.textContent.includes('[missing]'),images:box.querySelectorAll('img').length}; })()`)
     assert.deepEqual(refs, { links: ["Засуха", "погода"], literal: true, images: 0 })
     await click('[data-id="accept"]')
     assert.equal(await view("game.getGameView().phase"), "player")

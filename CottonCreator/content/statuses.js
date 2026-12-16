@@ -46,6 +46,33 @@ export const Statuses = {
         on_turn_effects: [],
         on_expire_effects: [],
     },
+    sts_giant_pumpkin_bad_slaves_poisoning: {
+        id: "sts_giant_pumpkin_bad_slaves_poisoning",
+        name: "Отравление тыквой",
+        description: "Понос мешает трудоспособности",
+        tags: [
+            "poisoning",
+            "negative",
+            "slave",
+            "effeciency",
+        ],
+        icon: [
+            "power",
+            "arrow_down",
+        ],
+        is_visible: true,
+        turns_left: 1,
+        modifiers: [
+            {
+                type: "modf_jobEfficiency",
+                tag: "all",
+                mode: "add_procent",
+                amount: -10,
+            },
+        ],
+        on_turn_effects: [],
+        on_expire_effects: [],
+    },
 }
 
 /** Пример однократного месячного статуса; числовая сила условная. Тот же формат допустим для dynamic-статуса. */

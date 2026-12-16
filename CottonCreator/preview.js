@@ -1,6 +1,6 @@
-import { createRichText, createIconGroup } from "../src/ui/rich_text.js"
-import { appendTooltipDetails } from "../src/ui/entity_descriptions.js"
-import { initializeTooltips } from "../src/ui/tooltips.js"
+import { createRichText, createIconGroup } from "../src/ui/tooltips/rich_text.js"
+import { appendTooltipDetails } from "../src/ui/tooltips/entity_descriptions.js"
+import { initializeTooltips } from "../src/ui/tooltips/tooltips.js"
 
 const effects = {
 	on_turn_effects: "Каждый месяц",

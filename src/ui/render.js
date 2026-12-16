@@ -1,8 +1,9 @@
 /** Рендер модели API; UI не меняет игровые факты и не рассчитывает ход. */
 import { getUI, element } from "./state.js"
-import { createIcon, createIconGroup, createRichText } from "./rich_text.js"
-import { initializeTooltips } from "./tooltips.js"
-import { InterfaceDescriptions } from "./interface_descriptions.js"
+import { MONTHS, RESOURCE_NAMES } from "./labels.js"
+import { createIcon, createIconGroup, createRichText } from "./tooltips/rich_text.js"
+import { initializeTooltips } from "./tooltips/tooltips.js"
+import { InterfaceDescriptions } from "./tooltips/interface_descriptions.js"
 import {
 	formatNumber as number,
 	formatMoney as money,
@@ -11,20 +12,7 @@ import {
 	signed,
 } from "../utils/formatting.js"
 
-const MONTHS = [
-	"Январь",
-	"Февраль",
-	"Март",
-	"Апрель",
-	"Май",
-	"Июнь",
-	"Июль",
-	"Август",
-	"Сентябрь",
-	"Октябрь",
-	"Ноябрь",
-	"Декабрь",
-]
+
 const query = (root, selector) => root.querySelector(selector)
 const limit = (value) => (value === -1 ? "∞" : number(value))
 export const richText = (root, text) =>
@@ -195,7 +183,7 @@ function renderHeader(root, view) {
 	debug_stats.replaceChildren()
 	if (!debug_stats.hidden) {
 		for (const [label, value] of [
-			["Благодать", number(view.debug_summary.grace)],
+			[RESOURCE_NAMES.grace, number(view.debug_summary.grace)],
 			["Сложность", percent(view.debug_summary.difficulty * 100)],
 		]) {
 			const stat = element("div")

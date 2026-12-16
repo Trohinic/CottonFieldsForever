@@ -8,7 +8,7 @@ import { Registry } from "../src/core/registry.js"
 import { EffectHandlers, applyEffect, applyEffects } from "../src/systems/effects.js"
 import { validateEffect, validateEffectList } from "../src/validation/effects.js"
 import { scaleEffect } from "../src/systems/effect_scaling.js"
-import { describeEffect } from "../src/ui/entity_descriptions.js"
+import { describeEffect } from "../src/ui/tooltips/entity_descriptions.js"
 import { initializeRandom, nextRandom, rollChance, chooseWeighted } from "../src/utils/random.js"
 
 /** Создаёт независимое состояние. @returns {Object} Состояние теста. */

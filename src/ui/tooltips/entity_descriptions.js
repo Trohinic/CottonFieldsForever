@@ -1,52 +1,18 @@
 /** Краткие подписи примитивов. Получает только модель API; ничего не исполняет. */
 import { createRichText } from "./rich_text.js"
+import { MODIFIER_NAMES, TAG_NAMES, MONTH_NAMES, SEASON_NAMES, RESOURCE_NAMES } from "../labels.js"
 import {
 	formatNumber,
 	formatMoney,
 	formatPercent,
 	signed,
-} from "../utils/formatting.js"
+} from "../../utils/formatting.js"
 
-const MODIFIERS = {
-	modf_jobCapacity: "Рабочие места",
-	modf_jobEfficiency: "Эффективность труда",
-	modf_maxSlaves: "Вместимость жилья",
-	modf_slavePurchaseCost: "Цена покупки раба",
-	modf_slaveUpkeep: "Содержание рабов",
-	modf_slaveBirthRate: "Рождаемость",
-	modf_constructionSpeed: "Скорость строительства",
-	modf_constructionSlots: "Строительные слоты",
-	modf_farmSize: "Размер владений",
-	modf_maxBuildings: "Лимит зданий",
-	modf_buildingUpkeep: "Содержание зданий",
-	modf_eventWeight: "Вес событий",
-	modf_eventWeightBonus: "Прибавка к весу событий",
-	modf_stressGain: "Прирост стресса",
-	modf_stressReduction: "Снижение стресса",
-	modf_graceDecline: "Убыль благодати",
-}
-const TAGS = {
-	all: "все",
-	field: "поля",
-	cotton: "хлопок",
-	corn: "кукуруза",
-	coffee: "кофе",
-	tobacco: "табак",
-	watermelon: "арбузы",
-	construction: "строительство",
-	riot: "восстания",
-	housing: "жильё",
-	negative: "отрицательные",
-	good: "положительные",
-	random: "случайные",
-	forge: "кузня",
-	stables: "конюшни",
-	church: "церковь",
-	permanent: "постоянные",
-}
+
+
 const tagName = (tag) =>
 	(Array.isArray(tag) ? tag : [tag])
-		.map((item) => TAGS[item] ?? item)
+		.map((item) => TAG_NAMES[item] ?? item)
 		.join(" и ")
 const reference = (id) => `[${id}]`
 const target = (item) =>
@@ -68,10 +34,10 @@ const operation = (item, formatter = formatNumber) =>
 
 export function describeCondition(item) {
 	const labels = {
-		money: "Казна",
-		slaves: "Рабы",
-		stress: "Стресс",
-		grace: "Благодать",
+		money: RESOURCE_NAMES.money,
+		slaves: RESOURCE_NAMES.slaves,
+		stress: RESOURCE_NAMES.stress,
+		grace: RESOURCE_NAMES.grace,
 		year: "Год",
 	}
 	for (const [field, label] of Object.entries(labels)) {
@@ -84,24 +50,7 @@ export function describeCondition(item) {
 				return `${label} ${comparison} ${field === "money" ? formatMoney(item.amount) : formatNumber(item.amount ?? item.year)}`
 		}
 	}
-	const names = {
-		Winter: "зима",
-		Spring: "весна",
-		Summer: "лето",
-		Autumn: "осень",
-		January: "январь",
-		February: "февраль",
-		March: "март",
-		April: "апрель",
-		May: "май",
-		June: "июнь",
-		July: "июль",
-		August: "август",
-		September: "сентябрь",
-		October: "октябрь",
-		November: "ноябрь",
-		December: "декабрь",
-	}
+
 	switch (item.type) {
 		case "cond_all":
 			return `Все условия: ${item.conditions.map(describeCondition).join("; ")}`
@@ -110,9 +59,9 @@ export function describeCondition(item) {
 		case "cond_not":
 			return `Не выполнено: ${describeCondition(item.condition)}`
 		case "cond_seasonIs":
-			return `Сезон: ${names[item.season] ?? item.season}`
+			return `Сезон: ${SEASON_NAMES[item.season] ?? item.season}`
 		case "cond_monthIs":
-			return `Месяц: ${names[item.month] ?? item.month}`
+			return `Месяц: ${MONTH_NAMES[item.month] ?? item.month}`
 		case "cond_hasBuilding":
 			return `Есть здание: ${tagName(item.tag)}`
 		case "cond_hasBuildingsAtLeast":
@@ -147,15 +96,15 @@ export function describeModifier(item) {
 		item.mode === "add_procent"
 			? `${signed(item.amount)}%`
 			: operation(item)
-	return `${MODIFIERS[item.type] ?? item.type}: ${amount}${item.tag ? ` (${tagName(item.tag)})` : ""}`
+	return `${MODIFIER_NAMES[item.type] ?? item.type}: ${amount}${item.tag ? ` (${tagName(item.tag)})` : ""}`
 }
 
 export function describeEffect(item) {
 	const numeric = {
-		effct_changeMoney: ["Казна", formatMoney],
-		effct_changeStress: ["Стресс", formatNumber],
-		effct_changeGrace: ["Благодать", formatNumber],
-		effct_changeSlaves: ["Рабы", formatNumber],
+		effct_changeMoney: [RESOURCE_NAMES.money, formatMoney],
+		effct_changeStress: [RESOURCE_NAMES.stress, formatNumber],
+		effct_changeGrace: [RESOURCE_NAMES.grace, formatNumber],
+		effct_changeSlaves: [RESOURCE_NAMES.slaves, formatNumber],
 		effct_changeJobProgress: ["Прогресс работы", formatNumber],
 		effct_changeStatusDuration: ["Срок статуса", formatNumber],
 		effct_changeDecisionCooldown: ["Откат решения", formatNumber],

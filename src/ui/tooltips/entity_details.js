@@ -1,6 +1,6 @@
 /** Независимые определения для подсказок; условия вычисляются без исполнения эффектов. */
-import { Registry, resolveEntity } from "./registry.js"
-import { checkCondition } from "../systems/conditions.js"
+import { Registry, resolveEntity } from "../../core/registry.js"
+import { checkCondition } from "../../systems/conditions.js"
 
 const EFFECT_GROUPS = {
 	on_turn_effects: "Каждый месяц",

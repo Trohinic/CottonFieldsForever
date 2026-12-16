@@ -172,8 +172,8 @@ export const Events = {
             },
         ],
     },
-    evnt_giant_pimpkin: {
-        id: "evnt_giant_pimpkin",
+    evnt_giant_pumpkin: {
+        id: "evnt_giant_pumpkin",
         name: "Гигантская тыква",
         description: "80.. нет, целых 100 фунтов! Этот гигант вырос на огороде: огромная оранжевая тыква, размером с упитанную свинью. \n\nРабы обступили её, они бы тоже не отказались от частички гигантской тыквы.\n\nЧто делать?",
         tags: [
@@ -248,6 +248,343 @@ export const Events = {
                         amount: 10,
                     },
                 ],
+            },
+        ],
+    },
+    evnt_giant_pumpkin_bad: {
+        id: "evnt_giant_pumpkin_bad",
+        name: "Гигантская тыква",
+        description: "Раб отводит вас в огород, где посреди чернокожей толпы лежит огромная тыква бледно-оранжвого цвета, на все 90, нет, 100 фунтов!\n\nЧто с ней делать?",
+        tags: [
+            "giant",
+            "garden",
+            "random",
+        ],
+        icon: [],
+        weight: 4,
+        base_cooldown: 50,
+        grace_change: 1,
+        max_uses: -1,
+        conditions: [],
+        options: [
+            {
+                id: "opt_eat_it_myself",
+                name: "Съесть тыкву самому",
+                description: "Я заслужил",
+                icon: [
+                    "feeding",
+                ],
+                no_tooltip: true,
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [
+                    {
+                        type: "effct_changeData",
+                        key: "obesity",
+                        mode: "add",
+                        amount: 1,
+                    },
+                    {
+                        type: "effct_randomChance",
+                        chance: 50,
+                        success: [
+                            {
+                                type: "effct_addEventToQueue",
+                                definition_id: "evnt_giant_pumpkin_bad_poisoning",
+                            },
+                        ],
+                        failure: [],
+                    },
+                ],
+            },
+            {
+                id: "opt_give_to_slaves",
+                name: "Отдать рабам",
+                description: "",
+                icon: [
+                    "slave",
+                ],
+                no_tooltip: true,
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [],
+            },
+            {
+                id: "opt_sell_on_market",
+                name: "Продать на выставке",
+                description: "Она будет под 50 долларов!",
+                icon: [
+                    "money",
+                ],
+                no_tooltip: true,
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [
+                    {
+                        type: "effct_randomChance",
+                        chance: 50,
+                        success: [
+                            {
+                                type: "effct_changeMoney",
+                                mode: "add",
+                                amount: 5000,
+                            },
+                        ],
+                        failure: [
+                            {
+                                type: "effct_addEventToQueue",
+                                definition_id: "evnt_giant_pumpkin_bad_market",
+                            },
+                        ],
+                    },
+                ],
+            },
+        ],
+    },
+    evnt_giant_pumpkin_bad_poisoning: {
+        id: "evnt_giant_pumpkin_bad_poisoning",
+        name: "Вы отравились!",
+        description: "Тыква оказалась нехорошей, вас рвало и дристало весь день, пришлось позвать врача",
+        tags: [
+            "system",
+        ],
+        icon: [],
+        weight: -1000,
+        base_cooldown: 0,
+        grace_change: 0,
+        max_uses: -1,
+        conditions: [],
+        options: [
+            {
+                id: "opt_pay_doctor",
+                name: "Я ненавижу тебя, тыква...",
+                description: "",
+                icon: [],
+                no_tooltip: false,
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [
+                    {
+                        type: "effct_changeMoney",
+                        mode: "add",
+                        amount: -1500,
+                    },
+                ],
+            },
+        ],
+    },
+    evnt_giant_pumpkin_bad_slaves_poisoning: {
+        id: "evnt_giant_pumpkin_bad_slaves_poisoning",
+        name: "Рабы отравились!",
+        description: "После сытного ужина тыквой рабы один за другим начали тошнить и дристать. Они были *очень* благодарны вашему подарку",
+        tags: [
+            "system",
+        ],
+        icon: [],
+        weight: -1000,
+        base_cooldown: 0,
+        grace_change: -5,
+        max_uses: -1,
+        conditions: [],
+        options: [
+            {
+                id: "opt_call_doctor",
+                name: "Позовите врача!",
+                description: "",
+                icon: [],
+                no_tooltip: false,
+                conditions: [
+                    {
+                        type: "cond_moneyAtLeast",
+                        amount: 10000,
+                    },
+                ],
+                is_visible_conditions: [],
+                effects: [
+                    {
+                        type: "effct_changeMoney",
+                        mode: "add",
+                        amount: -10000,
+                    },
+                    {
+                        type: "effct_changeGrace",
+                        mode: "add",
+                        amount: 20,
+                    },
+                ],
+            },
+            {
+                id: "opt_they_be_fine",
+                name: "Никто ещё не умирал от небольшого поноса",
+                description: "Откуда мне было знать?",
+                icon: [],
+                no_tooltip: false,
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [
+                    {
+                        type: "effct_changeStress",
+                        mode: "add",
+                        amount: 10,
+                    },
+                    {
+                        type: "effct_changeGrace",
+                        mode: "add",
+                        amount: -5,
+                    },
+                    {
+                        type: "effct_addStatus",
+                        definition_id: "sts_giant_pumpkin_bad_slaves_poisoning",
+                    },
+                ],
+            },
+        ],
+    },
+    evnt_giant_pumpkin_bad_market: {
+        id: "evnt_giant_pumpkin_bad_market",
+        name: "Зараженная тыква!",
+        description: "Покупатели выстроились в большую очередь перед вашей тыквой, пока один из них пристально не посмотрел на вашу тыкву и не выкрикнул:\n\n\"Ты нас всех отравить захотел!? Вся тыква в грибке!\"\n\nПришлось вернуть всем деньги и заплатить штраф, чтоб их побрало!",
+        tags: [
+            "system",
+        ],
+        icon: [],
+        weight: -1000,
+        base_cooldown: 0,
+        grace_change: 0,
+        max_uses: -1,
+        conditions: [],
+        options: [
+            {
+                id: "opt_pay_fine",
+                name: "Я не знал, честно!",
+                description: "",
+                icon: [
+                    "money",
+                    "double_arrow_down",
+                ],
+                no_tooltip: false,
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [
+                    {
+                        type: "effct_changeMoney",
+                        mode: "add",
+                        amount: -10000,
+                    },
+                ],
+            },
+        ],
+    },
+    evnt_annual_slave_market: {
+        id: "evnt_annual_slave_market",
+        name: "Ежегодный аукцион рабов",
+        description: "В городе собрались самые уважаемые и богатые работорговцы штата, чтобы купить и продать рабов по выгодным ценам",
+        tags: [
+            "random",
+            "market",
+        ],
+        icon: [
+            "market",
+            "slave",
+        ],
+        weight: 20,
+        base_cooldown: 24,
+        grace_change: 0,
+        max_uses: -1,
+        conditions: [
+            {
+                type: "cond_seasonIs",
+                season: "Autumn",
+            },
+        ],
+        options: [
+            {
+                id: "opt_buy_a_couple",
+                name: "Куплю парочку (5)",
+                description: "",
+                icon: [],
+                no_tooltip: false,
+                conditions: [
+                    {
+                        type: "cond_moneyAtLeast",
+                        amount: 10000,
+                    },
+                ],
+                is_visible_conditions: [],
+                effects: [
+                    {
+                        type: "effct_changeMoney",
+                        mode: "add",
+                        amount: -10000,
+                    },
+                    {
+                        type: "effct_changeSlaves",
+                        mode: "add",
+                        amount: 5,
+                    },
+                ],
+            },
+            {
+                id: "opt_buy_a_bunch",
+                name: "Куплю дюжину (20)",
+                description: "",
+                icon: [],
+                no_tooltip: false,
+                conditions: [
+                    {
+                        type: "cond_moneyAtLeast",
+                        amount: 40000,
+                    },
+                ],
+                is_visible_conditions: [],
+                effects: [
+                    {
+                        type: "effct_changeMoney",
+                        mode: "add",
+                        amount: -40000,
+                    },
+                    {
+                        type: "effct_changeSlaves",
+                        mode: "add",
+                        amount: 20,
+                    },
+                ],
+            },
+            {
+                id: "opt_buy_a_lot",
+                name: "Куплю много (50)",
+                description: "",
+                icon: [],
+                no_tooltip: false,
+                conditions: [
+                    {
+                        type: "cond_moneyAtLeast",
+                        amount: 100000,
+                    },
+                ],
+                is_visible_conditions: [],
+                effects: [
+                    {
+                        type: "effct_changeMoney",
+                        mode: "add",
+                        amount: -100000,
+                    },
+                    {
+                        type: "effct_changeSlaves",
+                        mode: "add",
+                        amount: 50,
+                    },
+                ],
+            },
+            {
+                id: "opt_no",
+                name: "Пожалуй, откажусь",
+                description: "",
+                icon: [],
+                no_tooltip: true,
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [],
             },
         ],
     },

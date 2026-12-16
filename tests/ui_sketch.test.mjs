@@ -90,7 +90,7 @@ test("sketch assets, assignments, rich text and nested tooltip lifecycle", { tim
         })()`)
         assert.deepEqual(job_icons.displayed, job_icons.expected)
         assert.deepEqual(await evaluate(`(async () => {
-            const { createIconGroup } = await import('../src/ui/rich_text.js')
+            const { createIconGroup } = await import('../src/ui/tooltips/rich_text.js')
             return [createIconGroup().childElementCount, createIconGroup([]).childElementCount, [...createIconGroup(['cotton', 'arrow_down']).children].map(image => image.alt)]
         })()`), [0, 0, ['@cotton', '@arrow_down']])
         assert.equal(await evaluate('document.querySelector(".decision-name .icon-group").childElementCount'), 0)
@@ -110,7 +110,7 @@ test("sketch assets, assignments, rich text and nested tooltip lifecycle", { tim
         await evaluate(`(() => { const input = document.querySelector('input[type="range"]'); input.value = 10; input.dispatchEvent(new Event('input')); })()`)
         assert.equal(await evaluate('document.querySelector("input[type=range]").value'), "6")
         assert.equal(await evaluate('document.querySelector("[data-free-count]").textContent'), "0")
-        assert.deepEqual(await evaluate(`(async () => { const {createRichText} = await import('../src/ui/rich_text.js'); const box = document.createElement('div'); box.append(createRichText('<stress> <stress;напряжение> @money <unknown> @missing_icon_key <img src=x onerror=alert(1)>')); return { links: [...box.querySelectorAll('button')].map(x=>x.textContent), icons: box.querySelectorAll('img').length, literal: box.textContent.includes('<img src=x onerror=alert(1)>') }; })()`), { links: ["Стресс", "напряжение"], icons: 1, literal: true })
+        assert.deepEqual(await evaluate(`(async () => { const {createRichText} = await import('../src/ui/tooltips/rich_text.js'); const box = document.createElement('div'); box.append(createRichText('<stress> <stress;напряжение> @money <unknown> @missing_icon_key <img src=x onerror=alert(1)>')); return { links: [...box.querySelectorAll('button')].map(x=>x.textContent), icons: box.querySelectorAll('img').length, literal: box.textContent.includes('<img src=x onerror=alert(1)>') }; })()`), { links: ["Стресс", "напряжение"], icons: 1, literal: true })
         await hover('h1[data-tooltip="ui:work"]')
         assert.equal(await count(), 1)
         assert.equal(await evaluate(`(() => {

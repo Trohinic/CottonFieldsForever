@@ -19,7 +19,7 @@ import {
 } from "../systems/buildings.js"
 import { getDecisionOptions } from "../systems/decisions.js"
 import { getCurrentEvent, calculateDifficulty } from "../systems/events.js"
-import { buildEntityTooltips } from "./entity_details.js"
+import { buildEntityTooltips } from "../ui/tooltips/entity_details.js"
 import { calculateModifiedValue } from "../systems/modifiers.js"
 import {
 	calculateForecast,
