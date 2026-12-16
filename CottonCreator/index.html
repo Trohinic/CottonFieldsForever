@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CottonCreator</title>
+    <link rel="icon" href="../public/icons/logo.png">
+    <link rel="stylesheet" href="../src/ui/styles/game.css">
+    <link rel="stylesheet" href="../src/ui/styles/tooltip.css">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="app.js"></script>
+</head>
+<body>
+    <header class="creator-header">
+        <a class="creator-brand" href="./">Cotton<span>Creator</span></a>
+        <span class="creator-subtitle">Контент игры</span>
+        <div class="creator-tools"><button id="undo" disabled>Отменить удаление</button><button id="reload">Перечитать</button><span id="connection" class="connection">Подключение…</span></div>
+    </header>
+    <main class="workspace">
+        <section class="catalog-panel" aria-label="Список сущностей">
+            <nav id="kinds" aria-label="Kinds"></nav>
+            <div class="catalog-search"><input id="search" type="search" placeholder="Поиск по id, name, tags" aria-label="Поиск сущностей" autocomplete="off"><span id="count"></span></div>
+            <button id="add" class="add-button" disabled>＋ ДОБАВИТЬ</button>
+            <div class="table-labels"><span>id / name</span><span>tags</span><span></span></div>
+            <div id="entity-list" role="listbox" tabindex="0" aria-label="Сущности" aria-keyshortcuts="ArrowUp ArrowDown Enter"></div>
+        </section>
+        <section class="editor-panel" aria-label="Редактор">
+            <div class="panel-title"><span>Редактор</span><span id="file-name"></span></div>
+            <div id="editor-empty" class="empty-state"><span class="empty-symbol">＋</span><p>Выбери сущность<br>или добавь новую</p></div>
+            <form id="editor" hidden novalidate><div id="fields"></div><div id="errors" role="alert" hidden></div><footer class="editor-footer"><button id="save" class="primary" type="submit">СОХРАНИТЬ</button><button id="cancel" type="button">Отмена</button><span>Ctrl+S</span></footer></form>
+        </section>
+        <section class="preview-panel" aria-label="Предпросмотр">
+            <div class="panel-title"><span>Предпросмотр</span><span class="live-label">● LIVE</span></div>
+            <div id="preview-empty" class="empty-state"><span class="empty-symbol">◌</span><p>Здесь появится<br>готовая подсказка</p></div>
+            <div id="preview"></div>
+        </section>
+    </main>
+    <div id="toast" role="status" hidden></div>
+    <div id="suggestions" role="listbox" aria-label="Автодополнение" hidden></div>
+    <dialog id="icon-dialog" aria-labelledby="icon-title"><div class="dialog-heading"><h2 id="icon-title">icon</h2><button id="icon-close" aria-label="Закрыть">×</button></div><input id="icon-search" type="search" placeholder="Поиск иконки" aria-label="Поиск иконки"><div id="icon-grid" role="grid" aria-label="Иконки"></div><div id="icon-picked"></div></dialog>
+    <dialog id="delete-dialog" aria-labelledby="delete-title"><h2 id="delete-title">Удалить сущность?</h2><p id="delete-name"></p><div id="delete-references"></div><div class="dialog-actions"><button id="delete-cancel">Отмена</button><button id="delete-confirm" class="danger">УДАЛИТЬ</button></div></dialog>
+    <noscript>Для редактора нужен JavaScript.</noscript>
+</body>
+</html>
