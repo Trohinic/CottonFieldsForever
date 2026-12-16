@@ -1,29 +1,53 @@
 /** Состояние интерфейса отдельно от прохождения и его сохранений. */
 const applications = new WeakMap()
 const PREFERENCES_KEY = "cotton-fields-ui-preferences"
-const DEFAULTS = { hidden_statuses: false, extra_stats: false, entity_metadata: false }
+const DEFAULTS = {
+	hidden_statuses: false,
+	extra_stats: false,
+	entity_metadata: false,
+}
 
 export function getUI(root) {
-    if (!applications.has(root)) {
-        const preferences = { ...DEFAULTS }
-        try {
-            const stored = JSON.parse(localStorage.getItem(PREFERENCES_KEY))
-            for (const key of Object.keys(DEFAULTS)) if (typeof stored?.[key] === "boolean") preferences[key] = stored[key]
-        } catch { /* Недоступное хранилище не мешает запуску игры. */ }
-        applications.set(root, { preferences, view: null, tips: new Map(), menu: false, debug_menu: false,
-            confirmation: null, recovery: null, error_dialog: false, error_report: null,
-            last_notice: null, last_command: null, event_id: null, event_position: null, dispose_tooltips: null })
-    }
-    return applications.get(root)
+	if (!applications.has(root)) {
+		const preferences = { ...DEFAULTS }
+		try {
+			const stored = JSON.parse(localStorage.getItem(PREFERENCES_KEY))
+			for (const key of Object.keys(DEFAULTS))
+				if (typeof stored?.[key] === "boolean")
+					preferences[key] = stored[key]
+		} catch {
+			/* Недоступное хранилище не мешает запуску игры. */
+		}
+		applications.set(root, {
+			preferences,
+			view: null,
+			tips: new Map(),
+			menu: false,
+			debug_menu: false,
+			confirmation: null,
+			recovery: null,
+			error_dialog: false,
+			error_report: null,
+			last_notice: null,
+			last_command: null,
+			event_id: null,
+			event_position: null,
+			dispose_tooltips: null,
+		})
+	}
+	return applications.get(root)
 }
 
 export function savePreferences(root) {
-    localStorage.setItem(PREFERENCES_KEY, JSON.stringify(getUI(root).preferences))
+	localStorage.setItem(
+		PREFERENCES_KEY,
+		JSON.stringify(getUI(root).preferences),
+	)
 }
 
 export function element(tag, class_name = "", text = "") {
-    const node = document.createElement(tag)
-    node.className = class_name
-    node.textContent = text
-    return node
+	const node = document.createElement(tag)
+	node.className = class_name
+	node.textContent = text
+	return node
 }
