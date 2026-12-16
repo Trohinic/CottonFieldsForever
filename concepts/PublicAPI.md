@@ -45,7 +45,7 @@ const updated = game.getGameView()
     permissions, error, notice,
     summary: {
         turn, date, money, slaves, free_slaves, max_slaves, stress, power,
-        forecast: { money, stress },
+        forecast: { money, stress, money_sources },
         construction_slots, construction_slots_used, farm_size, farm_size_used
     },
     jobs, buildings, decisions, statuses, current_event
@@ -53,6 +53,8 @@ const updated = game.getGameView()
 ```
 
 `forecast` равен `null` после завершения игры или при технической блокировке. `date` содержит `year`, `month` (1–12), `month_name`, `season`. Все числовые показатели исходные: деньги в центах, эффективность и сила — множители.
+
+`forecast.money_sources` — разбивка прогноза денег: `{ kind, definition_id, stage, money }`. `kind`: `building`, `active_status`, `job` или `slaves` (содержание рабов, `definition_id: null`). `stage`: `monthly`, `completion`, `upkeep` или `expiry`. Записи агрегированы по виду, определению, этапу и знаку; нулевые изменения исключены. Сумма `money` всех записей равна `forecast.money`. Разбивка собирается во время общего расчёта с сохранением порядка денежных операций и округлений.
 
 Сущности содержат `id`, необходимые `definition_id`/`runtime_id`, `name`, `description`, `icon`, `tags`. API готовит тексты и для dynamic-контента, которого нет в каталогах. Изменение представления или `getDebugState()` не изменяет игру и определения.
 

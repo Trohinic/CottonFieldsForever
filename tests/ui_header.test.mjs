@@ -2,7 +2,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 import { withBrowser } from "./browser.mjs"
 
-test("ресурсы навбара: пороги предупреждений и выравнивание", { timeout: 45000 }, async () => withBrowser(async ({ navigate, evaluate, screenshot, command }) => {
+test("ресурсы навбара: пороги предупреждений и выравнивание", { timeout: 45000 }, async () => withBrowser(async ({ navigate, evaluate, screenshot, command, hover, key }) => {
     await navigate("index.html")
     const render = summary => evaluate(`(async () => {
         const { getGameView } = await import('/src/core/game.js');
@@ -30,6 +30,26 @@ test("ресурсы навбара: пороги предупреждений �
             assert.deepEqual(await state(selector), { low: false, high: warning, warnings: Number(warning) })
         }
     }
+    for (const [selector, summary, title, concept] of [
+        ['#money-stat', { money: -1 }, 'Недостаточно денег', 'forecast'],
+        ['#slaves-stat', { slaves: 11, max_slaves: 10 }, 'Не хватает жилья', 'housing'],
+        ['#slave-power', { power: 0.9 }, 'Сила рабов снижена', 'efficiency'],
+        ['#slave-stress', { stress: 29 }, 'Низкий стресс', 'stress'],
+        ['#slave-stress', { stress: 71 }, 'Высокий стресс', 'stress'],
+    ]) {
+        await render(summary)
+        const warning = `${selector} .stat-warning`
+        await hover(warning)
+        assert.equal(await evaluate(`document.querySelector('.game-tooltip .tooltip-heading')?.textContent.trim()`), title)
+        assert.equal(await evaluate(`!!document.querySelector('.game-tooltip [data-tooltip="concept:${concept}"]')`), true)
+        await key('Escape')
+        await evaluate(`document.querySelector(${JSON.stringify(warning)}).focus()`)
+        assert.equal(await evaluate(`document.querySelector('.game-tooltip.is-pinned .tooltip-heading')?.textContent.trim()`), title)
+        assert.equal(await evaluate(`document.querySelector(${JSON.stringify(warning)}).getAttribute('aria-describedby') === document.querySelector('.game-tooltip').id`), true)
+        await key('Escape')
+    }
+    await render({ money: 0, slaves: 10, max_slaves: 10, power: 1, stress: 50 })
+    assert.equal(await evaluate(`document.querySelectorAll('.stat-warning[data-tooltip], .stat-warning[tabindex]').length`), 0)
     assert.equal(await evaluate(`document.querySelectorAll('.stat-text small, .stat-text .sub-value img').length`), 0)
     assert.equal(await evaluate(`document.querySelector('header').textContent.includes('/ месяц')`), false)
     assert.equal(await evaluate(`document.querySelector('#money-stat > img').getAttribute('src').endsWith('/money.png')`), true)

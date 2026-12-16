@@ -78,7 +78,7 @@ export function initializeTooltips(
 		let definition = resolve_object(key)
 		if (key.startsWith("concept:")) definition = Concepts[key.slice(8)]
 		if (key.startsWith("ui:"))
-			definition = InterfaceDescriptions[key.slice(3)]
+			definition ??= InterfaceDescriptions[key.slice(3)]
 		if (!definition) return
 		const panel = document.createElement("aside")
 		panel.className = "game-tooltip"

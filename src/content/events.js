@@ -6,7 +6,7 @@ export const Events = {
 		id: "evnt_tutorial",
 		icon: [],
 		name: "Туториал",
-		description: "Привет, это туториал!",
+		description: "Привет, это туториал! \n [job_cotton_field]",
 		tags: ["tutorial"],
 		weight: -1000,
 		base_cooldown: 0,

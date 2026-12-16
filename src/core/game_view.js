@@ -298,7 +298,7 @@ export function buildGameView(state, runtime) {
 			forecast:
 				isGameFinished(state) || runtime.error
 					? null
-					: calculateForecast(state),
+					: calculateForecast(state, { include_sources: true }),
 			construction_slots: calculateConstructionSlots(state),
 			construction_slots_used: jobs.filter((job) =>
 				job.tags.includes("construction"),

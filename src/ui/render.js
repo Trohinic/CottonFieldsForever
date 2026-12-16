@@ -2,6 +2,7 @@
 import { getUI, element } from "./state.js"
 import { createIcon, createIconGroup, createRichText } from "./rich_text.js"
 import { initializeTooltips } from "./tooltips.js"
+import { InterfaceDescriptions } from "./interface_descriptions.js"
 import {
 	formatNumber as number,
 	formatMoney as money,
@@ -61,6 +62,27 @@ function attachTip(root, node, item) {
 
 function renderHeader(root, view) {
 	const s = view.summary
+	const money_tip = { ...InterfaceDescriptions.money, sections: [] }
+	if (s.forecast) {
+		const sources = s.forecast.money_sources ?? []
+		const format = (value) => signed(value, (amount) => money(amount, { icon: false }))
+		const sourceText = (source) => {
+			if (source.kind === "slaves") return "Содержание рабов"
+			const label = source.stage === "upkeep" ? "Содержание"
+				: source.stage === "completion" ? "Завершение работы"
+				: source.stage === "expiry" ? "Окончание статуса"
+				: { job: "Работа", building: "Здание", active_status: "Статус" }[source.kind]
+			return `${label} [${source.definition_id}]`
+		}
+		for (const [title, sign] of [["Доходы", 1], ["Расходы", -1]]) {
+			const items = sources.filter((source) => Math.sign(source.money) === sign)
+				.map((source) => ({ text: `${sourceText(source)}: ${format(source.money)}` }))
+			money_tip.sections.push({ title, items: items.length ? items : [{ text: "Нет" }] })
+		}
+		money_tip.sections.push({ title: "Итого за месяц", items: [{ text: format(s.forecast.money) }] })
+		money_tip.description += " Разбивка показывает прогноз на следующий месяц при текущих назначениях. Случайные события и награды не учитываются."
+	}
+	getUI(root).tips.set("ui:money", money_tip)
 	const date = query(root, "#current-date")
 	const season = createIcon(s.date.season.toLowerCase())
 	const date_text = element("div")
@@ -69,7 +91,7 @@ function renderHeader(root, view) {
 		element("p", "value", s.date.year),
 	)
 	date.replaceChildren(season, date_text)
-	function stat(selector, icon, label, value, { note = "", maximum = "", warning = "" } = {}) {
+	function stat(selector, icon, label, value, { note = "", maximum = "", warning = "", warning_tip = "" } = {}) {
 		const text = element("div", "stat-text")
 		const line = element("p", "value stat-value")
 		line.append(element("span", `stat-number${warning ? ` is-${warning}` : ""}`, value))
@@ -87,6 +109,10 @@ function renderHeader(root, view) {
 		alert.classList.toggle("is-inactive", !warning)
 		alert.alt = warning ? (warning === "low" ? "Недостаточно" : "Предупреждение") : ""
 		alert.setAttribute("aria-hidden", String(!warning))
+		if (warning) {
+			alert.dataset.tooltip = `ui:${warning_tip}`
+			alert.tabIndex = 0
+		}
 		node.replaceChildren(createIcon(icon), text, alert)
 	}
 	stat(
@@ -97,6 +123,7 @@ function renderHeader(root, view) {
 		{
 			note: s.forecast ? signed(s.forecast.money, (value) => money(value, { income: true, icon: false })) : "",
 			warning: s.money < 0 ? "high" : "",
+			warning_tip: "warning_money",
 		},
 	)
 	stat(
@@ -104,14 +131,14 @@ function renderHeader(root, view) {
 		"slave",
 		"Рабы / жильё",
 		number(s.slaves),
-		{ maximum: number(s.max_slaves), warning: s.slaves > s.max_slaves ? "high" : "" },
+		{ maximum: number(s.max_slaves), warning: s.slaves > s.max_slaves ? "high" : "", warning_tip: "warning_slaves" },
 	)
 	stat(
 		"#slave-power",
 		"power",
 		"Сила рабов",
 		signed(Math.round((s.power - 1) * 100), percent),
-		{ warning: Math.round((s.power - 1) * 100) < 0 ? "high" : "" },
+		{ warning: Math.round((s.power - 1) * 100) < 0 ? "high" : "", warning_tip: "warning_power" },
 	)
 	stat(
 		"#slave-stress",
@@ -122,6 +149,7 @@ function renderHeader(root, view) {
 			maximum: "100",
 			note: s.forecast ? signed(s.forecast.stress) : "",
 			warning: s.stress < 30 ? "low" : s.stress > 70 ? "high" : "",
+			warning_tip: s.stress < 30 ? "warning_stress_low" : "warning_stress_high",
 		},
 	)
 	const debug_stats = query(root, "#debug-stats")
