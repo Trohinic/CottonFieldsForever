@@ -7,6 +7,7 @@ export const IconPaths = {
 	slave: "slave.png",
 	power: "power.png",
 	stress: "stress.png",
+	exclamation_mark: "exclamation_mark.png",
 	cog: "cog.png",
 	crate: "crate.png",
 	feeding: "feeding.png",

@@ -69,48 +69,60 @@ function renderHeader(root, view) {
 		element("p", "value", s.date.year),
 	)
 	date.replaceChildren(season, date_text)
-	function stat(selector, icon, label, value, note = "") {
-		const text = element("div")
-		const line = element("p", "value")
-		line.append(richText(root, value))
-		if (label) text.append(element("small", "", label))
+	function stat(selector, icon, label, value, { note = "", maximum = "", warning = "" } = {}) {
+		const text = element("div", "stat-text")
+		const line = element("p", "value stat-value")
+		line.append(element("span", `stat-number${warning ? ` is-${warning}` : ""}`, value))
+		if (maximum) line.append(element("span", "stat-maximum", `/${maximum}`))
 		text.append(line)
 		if (note) {
 			const sub = element("p", "sub-value")
 			sub.append(richText(root, note))
 			text.append(sub)
 		}
-		query(root, selector).replaceChildren(
-			...(icon ? [createIcon(icon), text] : [text]),
-		)
+		const node = query(root, selector)
+		node.setAttribute("aria-label", label)
+		const alert = createIcon("exclamation_mark")
+		alert.classList.add("stat-warning")
+		alert.classList.toggle("is-inactive", !warning)
+		alert.alt = warning ? (warning === "low" ? "Недостаточно" : "Предупреждение") : ""
+		alert.setAttribute("aria-hidden", String(!warning))
+		node.replaceChildren(createIcon(icon), text, alert)
 	}
 	stat(
 		"#money-stat",
-		null,
-		"",
-		money(s.money),
-		s.forecast
-			? `${signed(s.forecast.money, (value) => money(value, { income: true }))} / месяц`
-			: "",
+		"money",
+		"Деньги и доход",
+		money(s.money, { icon: false }),
+		{
+			note: s.forecast ? signed(s.forecast.money, (value) => money(value, { income: true, icon: false })) : "",
+			warning: s.money < 0 ? "high" : "",
+		},
 	)
 	stat(
 		"#slaves-stat",
 		"slave",
 		"Рабы / жильё",
-		`${number(s.slaves)} / ${number(s.max_slaves)}`,
+		number(s.slaves),
+		{ maximum: number(s.max_slaves), warning: s.slaves > s.max_slaves ? "high" : "" },
 	)
 	stat(
 		"#slave-power",
 		"power",
 		"Сила рабов",
 		signed(Math.round((s.power - 1) * 100), percent),
+		{ warning: Math.round((s.power - 1) * 100) < 0 ? "high" : "" },
 	)
 	stat(
 		"#slave-stress",
 		"stress",
 		"Стресс",
-		`${s.stress} / 100`,
-		s.forecast ? `${signed(s.forecast.stress)} / месяц` : "",
+		String(s.stress),
+		{
+			maximum: "100",
+			note: s.forecast ? signed(s.forecast.stress) : "",
+			warning: s.stress < 30 ? "low" : s.stress > 70 ? "high" : "",
+		},
 	)
 	const debug_stats = query(root, "#debug-stats")
 	debug_stats.hidden = !(view.debug && getUI(root).preferences.extra_stats)
