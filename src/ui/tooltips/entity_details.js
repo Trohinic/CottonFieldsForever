@@ -2,9 +2,10 @@
 import { Registry, resolveEntity } from "../../core/registry.js"
 import { checkCondition } from "../../systems/conditions.js"
 
+// Разделы эффектов по моменту применения; содержание выводится отдельно в конце.
 const EFFECT_GROUPS = {
 	on_turn_effects: "Каждый месяц",
-	per_slave_effects: "За единицу эффективного труда в месяц",
+	per_slave_effects: "За назначенного раба",
 	on_complete_effects: "При завершении работы",
 	on_expire_effects: "При истечении",
 	take_effects: "При принятии решения",
@@ -12,6 +13,7 @@ const EFFECT_GROUPS = {
 	upkeep_effects: "Содержание за месяц",
 	on_construction_finished_effects: "При получении здания",
 }
+// Разделы проверок, определяющих видимость и доступность действий.
 const CONDITION_GROUPS = {
 	is_visible_conditions: "Условия видимости",
 	construction_conditions: "Условия строительства",
@@ -41,6 +43,7 @@ export function buildEntityTooltips(state) {
 		const addSection = (title, items) => {
 			if (items?.length) sections.push({ title, items })
 		}
+		// Эффекты: отдельная секция для каждой непустой группы из определения.
 		for (const [field, title] of Object.entries(EFFECT_GROUPS).filter(
 			([field]) => field !== "upkeep_effects",
 		))
@@ -48,16 +51,20 @@ export function buildEntityTooltips(state) {
 				title,
 				definition[field]?.map((effect) => ({ effect })),
 			)
+		// Условия: результат каждой проверки вместе с вложенными условиями.
 		for (const [field, title] of Object.entries(CONDITION_GROUPS))
 			addSection(title, definition[field]?.map(describeCheck))
+		// Модификаторы: общие изменения характеристик от этого объекта.
 		addSection(
 			"Модификаторы",
 			definition.modifiers?.map((modifier) => ({ modifier })),
 		)
+		// За раба: модификаторы, масштабируемые числом назначенных рабов.
 		addSection(
-			"Модификаторы за каждого раба",
+			EFFECT_GROUPS.per_slave_effects,
 			definition.per_slave_modifiers?.map((modifier) => ({ modifier })),
 		)
+		// Параметры: стоимость, цель производства, откат и лимит использований.
 		const facts = []
 		if (definition.cost_money !== undefined)
 			facts.push({ label: "Цена", money: definition.cost_money })
@@ -77,10 +84,12 @@ export function buildEntityTooltips(state) {
 				text: `Максимум использований: ${definition.max_uses}`,
 			})
 		addSection("Параметры", facts)
+		// Содержание за месяц: регулярные затраты после остальных параметров.
 		addSection(
 			EFFECT_GROUPS.upkeep_effects,
 			definition.upkeep_effects?.map((effect) => ({ effect })),
 		)
+		// Шапка и описание подсказки вместе с подготовленными секциями.
 		result[id] = {
 			id,
 			name: definition.name ?? id,
