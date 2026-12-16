@@ -4,6 +4,7 @@ import { useCatalogs, referencesTo, validateEntity, applyAction } from './model.
 import { Icons } from '../src/ui/icons.js'
 import { Concepts } from '../src/content/concepts.js'
 import { initializePreview } from './preview.js'
+import { indentCode, expandCodeOnFocus } from './code-editing.js'
 
 const $ = selector => document.querySelector(selector)
 const list = $('#entity-list'), form = $('#editor'), fields = $('#fields'), popup = $('#suggestions')
@@ -61,10 +62,13 @@ function visibleEntities() {
     return Object.values(catalogs[kind] ?? {}).filter(entity => `${entity.id} ${entity.name} ${(entity.tags ?? []).join(' ')}`.toLocaleLowerCase().includes(query))
 }
 function renderList() {
-    list.replaceChildren()
+    const rows = $('#entity-rows')
+    rows.replaceChildren()
     const entities = visibleEntities()
     $('#count').textContent = entities.length
+    $('#add').setAttribute('aria-selected', String(selectedId === null))
     list.removeAttribute('aria-activedescendant')
+    if (selectedId === null) list.setAttribute('aria-activedescendant', 'add')
     entities.forEach((entity, index) => {
         const row = node('div', 'entity-row')
         row.id = `entity-row-${index}`; row.dataset.id = entity.id; row.setAttribute('role', 'option')
@@ -80,22 +84,35 @@ function renderList() {
         actions.append(copy, remove)
         row.append(identity, node('span', 'entity-tags', (entity.tags ?? []).join(' ')), actions)
         row.addEventListener('click', () => { if (busy) return; openEntity(entity); list.focus({ preventScroll: true }) })
-        list.append(row)
+        rows.append(row)
     })
-    if (!entities.length) list.append(node('div', 'list-empty', $('#search').value ? 'Ничего не найдено' : 'Пока нет сущностей'))
+    if (!entities.length) rows.append(node('div', 'list-empty', $('#search').value ? 'Ничего не найдено' : 'Пока нет сущностей'))
 }
 function focusFirst() { controls[0]?.input.focus() }
 list.addEventListener('keydown', event => {
-    if (event.target !== list || busy) return
+    if (![list, $('#add')].includes(event.target) || busy) return
+    if (event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+        event.preventDefault()
+        const keys = Object.keys(kinds), index = keys.indexOf(kind)
+        changeKind(keys[(index + (event.key === 'ArrowRight' ? 1 : -1) + keys.length) % keys.length])
+        list.focus({ preventScroll: true })
+        return
+    }
     const entities = visibleEntities()
-    if (event.key === 'Enter' && selectedId && draft) { event.preventDefault(); focusFirst(); return }
-    if (!['ArrowDown', 'ArrowUp'].includes(event.key) || !entities.length) return
+    if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault()
+        if (selectedId && draft) focusFirst()
+        else $('#add').click()
+        return
+    }
+    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return
     event.preventDefault()
-    let index = entities.findIndex(entity => entity.id === selectedId)
-    if (index < 0) index = event.key === 'ArrowDown' ? 0 : entities.length - 1
-    else index = Math.max(0, Math.min(entities.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))
-    openEntity(entities[index])
-    list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+    const current = entities.findIndex(entity => entity.id === selectedId) + 1
+    const index = (current + (event.key === 'ArrowDown' ? 1 : -1) + entities.length + 1) % (entities.length + 1)
+    if (index === 0) { clearEditor(); renderList() }
+    else openEntity(entities[index - 1])
+    list.focus({ preventScroll: true })
+    document.getElementById(list.getAttribute('aria-activedescendant'))?.scrollIntoView({ block: 'nearest' })
 })
 
 function clearEditor() {
@@ -166,6 +183,7 @@ function makeField(parent, spec, owner, path, prefix = '') {
         input.autocomplete = 'off'; input.spellcheck = spec.type === 'multiline'; input.dataset.fieldType = spec.type
         if (spec.type === 'code') {
             input.className = 'code'; input.value = printLiteral(current ?? null); input.rows = Math.max(4, Math.min(13, input.value.split('\n').length))
+            expandCodeOnFocus(input)
             const insert = button('＋ заготовка', event => { event.preventDefault(); input.focus(); showSuggestions(input, true) })
             insert.tabIndex = -1; label.append(insert)
             read = () => parseLiteral(input.value).value
@@ -245,8 +263,11 @@ function fieldKey(event) {
     const input = event.currentTarget
     if (suggestion?.input === input && !popup.hidden) {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); suggestion.index = (suggestion.index + (event.key === 'ArrowDown' ? 1 : -1) + suggestion.items.length) % suggestion.items.length; paintSuggestions(); return }
-        if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey) { event.preventDefault(); chooseSuggestion(); return }
+        if (['Enter', 'Tab'].includes(event.key) && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey) { event.preventDefault(); chooseSuggestion(); return }
         if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeSuggestions(); return }
+    }
+    if (event.key === 'Tab' && input.classList.contains('code') && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault(); indentCode(input, event.shiftKey); closeSuggestions(); return
     }
     if ((event.ctrlKey || event.metaKey) && event.code === 'Space') { event.preventDefault(); showSuggestions(input, true); return }
     if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey) {
@@ -342,6 +363,9 @@ function chooseSuggestion() {
         inserted = printLiteral(item.template)
         const indent = input.value.slice(0, from).split('\n').at(-1).match(/^\s*/)[0]
         inserted = inserted.replaceAll('\n', `\n${indent}`)
+        const existingComma = /^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\n]*(?:\n|$))*,/.exec(input.value.slice(end))
+        inserted += existingComma ? existingComma[0] : ','
+        if (existingComma) end += existingComma[0].length
     } else if (marker === '[') {
         inserted = `[${item.value}]`; if (input.value[end] === ']') end++
     } else if (marker === '<') {
@@ -412,7 +436,9 @@ function renderIcons(focusName) {
     grid.replaceChildren()
     for (const [name, url] of Object.entries(Icons).filter(([name]) => name.toLowerCase().includes(query))) {
         const cell = button('', () => {
-            if (!iconsTarget.values.includes(name)) iconsTarget.values.push(name)
+            const index = iconsTarget.values.indexOf(name)
+            if (index < 0) iconsTarget.values.push(name)
+            else iconsTarget.values.splice(index, 1)
             iconsTarget.onChange(); renderIcons(name)
         }, 'icon-cell')
         cell.dataset.icon = name; cell.title = name; cell.setAttribute('role', 'gridcell'); cell.setAttribute('aria-selected', String(iconsTarget.values.includes(name)))
@@ -436,16 +462,19 @@ $('#icon-grid').addEventListener('keydown', event => {
     cells[Math.max(0, Math.min(cells.length - 1, index + step))].focus()
 })
 $('#icon-close').addEventListener('click', () => $('#icon-dialog').close())
-$('#icon-dialog').addEventListener('close', () => iconsTarget?.returnFocus?.focus())
+$('#icon-dialog').addEventListener('close', () => {
+    if (document.activeElement === document.body || $('#icon-dialog').contains(document.activeElement)) iconsTarget?.returnFocus?.focus()
+})
 for (const dialog of [$('#icon-dialog'), $('#delete-dialog')]) dialog.addEventListener('keydown', event => {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); dialog.close() }
 })
 
+function changeKind(next) {
+    if (busy) return
+    kind = next; $('#search').value = ''; clearEditor(); renderList(); paintTabs()
+}
 for (const [key, spec] of Object.entries(kinds)) {
-    const tab = button(spec.title, () => {
-        if (busy) return
-        kind = key; $('#search').value = ''; clearEditor(); renderList(); paintTabs()
-    })
+    const tab = button(spec.title, () => changeKind(key))
     tab.dataset.kind = key; tab.setAttribute('role', 'tab'); $('#kinds').append(tab)
 }
 $('#kinds').setAttribute('role', 'tablist')
@@ -454,6 +483,9 @@ paintTabs()
 $('#search').addEventListener('input', renderList)
 $('#search').addEventListener('keydown', event => { if (event.key === 'ArrowDown') { event.preventDefault(); list.focus(); list.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })) } })
 $('#add').addEventListener('click', () => { if (busy) return; openEntity(newEntity(kind), null); focusFirst() })
+$('#add').addEventListener('focus', () => {
+    if (!busy && draft) { clearEditor(); renderList() }
+})
 $('#cancel').addEventListener('click', () => { if (busy) return; clearEditor(); renderList(); $('#add').focus() })
 $('#reload').addEventListener('click', load)
 form.addEventListener('submit', event => { event.preventDefault(); save() })

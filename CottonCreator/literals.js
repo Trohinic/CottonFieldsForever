@@ -94,7 +94,9 @@ export function parseLiteral(source, start = 0, partial = false) {
 }
 
 export function printLiteral(value) {
-    return JSON.stringify(value, null, 4).replace(/^(\s*)"([A-Za-z_$][\w$]*)":/gm, '$1$2:')
+    return JSON.stringify(value, null, 4)
+        .replace(/^(\s*)"([A-Za-z_$][\w$]*)":/gm, '$1$2:')
+        .replace(/(?=\n\s*[}\]])/g, ',')
 }
 
 export function readCatalog(source, exportName) {

@@ -20,9 +20,11 @@
         <section class="catalog-panel" aria-label="Список сущностей">
             <nav id="kinds" aria-label="Kinds"></nav>
             <div class="catalog-search"><input id="search" type="search" placeholder="Поиск по id, name, tags" aria-label="Поиск сущностей" autocomplete="off"><span id="count"></span></div>
-            <button id="add" class="add-button" disabled>＋ ДОБАВИТЬ</button>
-            <div class="table-labels"><span>id / name</span><span>tags</span><span></span></div>
-            <div id="entity-list" role="listbox" tabindex="0" aria-label="Сущности" aria-keyshortcuts="ArrowUp ArrowDown Enter"></div>
+            <div id="entity-list" role="listbox" tabindex="0" aria-label="Сущности" aria-keyshortcuts="ArrowUp ArrowDown Enter Shift+ArrowLeft Shift+ArrowRight">
+                <button id="add" class="add-button" role="option" aria-selected="true" disabled>＋ ДОБАВИТЬ</button>
+                <div class="table-labels" role="presentation"><span>id / name</span><span>tags</span><span></span></div>
+                <div id="entity-rows" role="presentation"></div>
+            </div>
         </section>
         <section class="editor-panel" aria-label="Редактор">
             <div class="panel-title"><span>Редактор</span><span id="file-name"></span></div>

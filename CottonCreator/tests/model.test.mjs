@@ -14,6 +14,19 @@ test('data parser accepts nested JS data, preserves strings, refuses executable 
     assert.equal(parseLiteral('{"__proto__": {"test": 1}}').value.test, undefined)
 })
 
+test('literal formatting adds trailing commas to nested arrays and objects, leaving empty lists and strings intact', () => {
+    const data = { lists: [[1], [{ type: 'effct_if', then: [{ type: 'effct_changeMoney', amount: 10 }], else: [] }]], empty: [], text: '], }\\n' }
+    const printed = printLiteral(data)
+    assert.deepEqual(parseLiteral(printed).value, data)
+    assert.ok(printed.includes('1,\n'))
+    assert.ok(printed.includes('amount: 10,\n'))
+    assert.ok(printed.includes('},\n'))
+    assert.ok(printed.includes('],\n'))
+    assert.equal(printLiteral([]), '[]')
+    assert.equal(printLiteral({}), '{}')
+    assert.equal(printLiteral('], }'), '"], }"')
+})
+
 test('snippets cover all game primitive types and new definitions have usable defaults', async () => {
     for (const [file, name, prefix] of [['effects.js', 'EffectFields', 'effct_'], ['conditions.js', 'ConditionFields', 'cond_']]) {
         const source = await readFile(new URL(`../../src/validation/${file}`, import.meta.url), 'utf8')
