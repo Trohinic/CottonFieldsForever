@@ -2,17 +2,50 @@
 
 /** Каталог defined-статусов по ID; начальная вместимость зарегистрирована, пример погоды — нет. */
 export const Statuses = {
-	sts_starting_housing: {
-		id: "sts_starting_housing",
-		name: "Начальная вместимость",
-		description: "Базовые 20 мест на плантации.",
-		tags: ["starting"],
-		is_visible: false,
-		turns_left: -1,
-		modifiers: [{ type: "modf_maxSlaves", mode: "add", amount: 20 }],
-		on_turn_effects: [],
-		on_expire_effects: [],
-	},
+    sts_starting_housing: {
+        id: "sts_starting_housing",
+        name: "Начальная вместимость",
+        description: "Базовые 20 мест на плантации.",
+        tags: [
+            "starting",
+        ],
+        is_visible: false,
+        turns_left: -1,
+        modifiers: [
+            {
+                type: "modf_maxSlaves",
+                mode: "add",
+                amount: 20,
+            },
+        ],
+        on_turn_effects: [],
+        on_expire_effects: [],
+    },
+    sts_event_cotton_owlets: {
+        id: "sts_event_cotton_owlets",
+        name: "Борьба с совками",
+        description: "",
+        tags: [
+            "negative",
+            "insects",
+        ],
+        icon: [
+            "cotton",
+            "arrow_down",
+        ],
+        is_visible: true,
+        turns_left: 5,
+        modifiers: [
+            {
+                type: "modf_jobEfficiency",
+                tag: "cotton",
+                mode: "add_procent",
+                amount: -10,
+            },
+        ],
+        on_turn_effects: [],
+        on_expire_effects: [],
+    },
 }
 
 /** Пример однократного месячного статуса; числовая сила условная. Тот же формат допустим для dynamic-статуса. */

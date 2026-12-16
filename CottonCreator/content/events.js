@@ -133,16 +133,42 @@ export const Events = {
         ],
         options: [
             {
-                id: "opt_1",
+                id: "opt_pick_cotton",
                 name: "Пройтись по полям и избавиться от зараженных коробочек",
                 description: "",
                 icon: [
                     "stress",
                 ],
-                no_tooltip: true,
+                no_tooltip: false,
                 conditions: [],
                 is_visible_conditions: [],
-                effects: [],
+                effects: [
+                    {
+                        type: "effct_changeStress",
+                        mode: "add",
+                        amount: 5,
+                    },
+                    {
+                        type: "effct_addStatus",
+                        definition_id: "sts_event_cotton_owlets",
+                    },
+                ],
+            },
+            {
+                id: "opt_burn_field",
+                name: "Поле уже не спасти, придётся его сжечь",
+                description: "",
+                icon: [],
+                no_tooltip: false,
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [
+                    {
+                        type: "effct_removeBuilding",
+                        definition_id: "bld_cotton_field",
+                        amount: 1,
+                    },
+                ],
             },
         ],
     },

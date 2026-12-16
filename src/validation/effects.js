@@ -5,7 +5,7 @@ import { getDefinition } from "../core/registry.js"
 import { isJsonValue } from "../utils/json.js"
 import { validateJobAddition, validateJobAssignment } from "./jobs.js"
 import { validateEntityIcons } from "./icons.js"
-import { validateBuildingDefinition } from "./buildings.js"
+import { validateBuildingDefinition, validateBuildingInteger } from "./buildings.js"
 import { validateStatusAddition } from "./statuses.js"
 import { validateConditionTree } from "./conditions.js"
 import { validateEventAddition } from "./events.js"
@@ -126,6 +126,8 @@ export function validateEffect(effect) {
 		}
 		if (["effct_changeJobProgress", "effct_changeStatusDuration", "effct_changeDecisionCooldown"].includes(effect.type)) validateEntitySelector(effect)
 		if (["effct_setStatusDuration", "effct_removeStatus", "effct_changeStatusVisibility", "effct_removeJob", "effct_removeBuilding", "effct_removeDecision", "effct_setDecisionCooldown"].includes(effect.type)) validateEntitySelector(effect)
+		if (effect.type === "effct_removeBuilding" && Object.hasOwn(effect, "amount"))
+			validateBuildingInteger(effect.amount, "amount")
 		if (effect.type === "effct_addBuilding") {
 			validateBuildingDefinition(getDefinition("building", effect.definition_id))
 			if (effect.amount < 0)

@@ -10,6 +10,8 @@ import { Buildings } from "../src/content/buildings.js"
 import { initializeRandom } from "../src/utils/random.js"
 import { validateBuildingDefinition } from "../src/validation/buildings.js"
 import { applyEffects } from "../src/systems/effects.js"
+import { describeEffect } from "../src/ui/entity_descriptions.js"
+import { scaleEffect } from "../src/systems/effect_scaling.js"
 import { calculateModifiedValue } from "../src/systems/modifiers.js"
 import { addJob, assignSlaves, calculateJobCapacity, changeJobProgress, getFreeSlaves } from "../src/systems/jobs.js"
 import {
@@ -262,6 +264,79 @@ test("несколько видов зданий разделяют работу
 	removeBuildings(state, "other")
 	assert.deepEqual(state.jobs, [])
 	assert.equal(getFreeSlaves(state), 40)
+})
+
+test("effct_removeBuilding делит общий amount между видами, освобождает работников и сохраняет стройки", (context) => {
+	const other = register(context, { tags: ["field"], job_ids: [], modifiers: [] })
+	const state = createState()
+	startConstruction(state, "bld_forge")
+	const construction = structuredClone(state.jobs[0])
+	addBuilding(state, "bld_cotton_field", 3)
+	addBuilding(state, "bld_slave_shack", 1)
+	addBuilding(state, other.id, 2)
+	assignSlaves(state, jobId(state, "job_cotton_field"), 30)
+	const cotton = state.buildings[0]
+	const money_before = state.money
+	applyEffects(state, [{ type: "effct_removeBuilding", tag: "field", amount: 2 }])
+	assert.equal(state.buildings[0], cotton)
+	assert.equal(cotton.amount, 1)
+	assert.equal(state.jobs.find((job) => job.definition_id === "job_cotton_field").assigned_slaves, 10)
+	assert.equal(state.buildings.find((building) => building.definition_id === other.id).amount, 2)
+	applyEffects(state, [{ type: "effct_removeBuilding", tag: "field", amount: 2 }])
+	assert.deepEqual(state.buildings.map((building) => [building.definition_id, building.amount]), [
+		["bld_slave_shack", 1], [other.id, 1],
+	])
+	assert.deepEqual(state.jobs, [construction])
+	assert.equal(state.money, money_before)
+	assert.equal(state.slaves, 40)
+})
+
+test("effct_removeBuilding поддерживает id, definition_id, self, ноль и превышение количества", () => {
+	for (const selector_type of ["id", "definition_id", "self"]) {
+		const state = createState()
+		addBuilding(state, "bld_cotton_field", 3)
+		const building = state.buildings[0]
+		const selector = selector_type === "self" ? { id: "self" }
+			: { [selector_type]: building[selector_type] }
+		const effect = { type: "effct_removeBuilding", ...selector, amount: 0 }
+		const before = structuredClone(state)
+		applyEffects(state, [effect], { building })
+		assert.deepEqual(state, before)
+		applyEffects(state, [{ ...effect, amount: 1 }], { building })
+		assert.equal(state.buildings[0].amount, 2)
+		applyEffects(state, [{ ...effect, amount: 10 }], { building })
+		assert.deepEqual(state.buildings, [])
+		assert.deepEqual(state.jobs, [])
+		applyEffects(state, [{ ...effect, amount: 1 }], { building })
+		assert.deepEqual(state.buildings, [])
+	}
+	const state = createState()
+	addBuilding(state, "bld_cotton_field", 3)
+	applyEffects(state, [{ type: "effct_removeBuilding", tag: "missing", amount: 1 }])
+	assert.equal(state.buildings[0].amount, 3)
+	applyEffects(state, [{ type: "effct_removeBuilding", tag: "all" }])
+	assert.deepEqual(state.buildings, [])
+})
+
+test("effct_removeBuilding проверяет amount до исполнения всего списка", () => {
+	for (const amount of [-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, "1", null, undefined]) {
+		const state = createState()
+		addBuilding(state, "bld_cotton_field", 2)
+		const before = structuredClone(state)
+		assert.throws(() => applyEffects(state, [money(10), {
+			type: "effct_if", condition: [], then: [],
+			else: { type: "effct_removeBuilding", tag: "all", amount },
+		}]), /amount/)
+		assert.deepEqual(state, before)
+	}
+})
+
+test("effct_removeBuilding показывает количество в подсказке и не масштабирует его", () => {
+	const effect = { type: "effct_removeBuilding", tag: "field", amount: 2 }
+	assert.equal(describeEffect(effect), "Удалить здания: поля ×2")
+	assert.equal(describeEffect({ ...effect, amount: 0 }), "Удалить здания: поля ×0")
+	assert.equal(describeEffect({ type: effect.type, tag: "field" }), "Удалить здания: поля (все)")
+	assert.deepEqual(scaleEffect(effect, 3), effect)
 })
 
 test("синхронизация восстанавливает работу с нулевым назначением и не трогает временные", () => {

@@ -159,7 +159,7 @@ export const EffectHandlers = {
 		setDecisionCooldown(state, effect, effect.cooldown, context)
 	},
 	effct_removeBuilding(state, effect, context) {
-		removeBuildings(state, effect, context)
+		removeBuildings(state, effect, context, effect.amount)
 	},
 	effct_removeJob(state, effect, context) {
 		removeJobs(state, effect, context)

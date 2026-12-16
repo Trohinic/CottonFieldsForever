@@ -186,7 +186,7 @@ export function describeEffect(item) {
 		case "effct_setDecisionCooldown":
 			return `Откат решения (${target(item)}): ${item.cooldown} мес.`
 		case "effct_removeBuilding":
-			return `Удалить здания: ${target(item)}`
+			return `Удалить здания: ${target(item)}${item.amount === undefined ? " (все)" : ` ×${item.amount}`}`
 		case "effct_removeJob":
 			return `Удалить работы: ${target(item)}`
 		case "effct_removeStatus":
