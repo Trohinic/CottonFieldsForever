@@ -10,7 +10,7 @@ button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 2px solid #6a8962; outline-offset: 2px; }
 input, textarea, select { background: white; border: 1px solid #d5dbd0; border-radius: 5px; padding: 6px 7.333px; width: 100%; outline-offset: 1px; }
 input:focus, textarea:focus, select:focus { border-color: #719269; outline: 2px solid #dde7d7; }
-textarea { display: block; resize: vertical; min-height: 76px; line-height: 1.55; }
+textarea { display: block; resize: vertical; min-height: 0; line-height: 1.55; }
 .creator-header { display: flex; height: 44px; align-items: center; gap: 14.667px; padding: 0 16.667px; border: 0; border-bottom: 1px solid var(--border); background: #fff; }
 .creator-header > * { min-height: 0; height: auto; }
 .creator-brand { color: #2d422e; font-size: 21px; letter-spacing: -.7px; font-weight: 700; text-decoration: none; }
@@ -49,7 +49,7 @@ textarea { display: block; resize: vertical; min-height: 76px; line-height: 1.55
 .field { margin-bottom: 12.667px; }
 .field-label { display: block; font: 12px/1.4 Consolas, monospace; color: #65705d; margin-bottom: 4.667px; }
 .field-label button { float: right; font: 10px/1.2 'Segoe UI', sans-serif; padding: 1.333px 3.333px; }
-.field .code { font: 12px/1.6 Consolas, 'Courier New', monospace; background: #f9faf7; min-height: 112px; tab-size: 4; white-space: pre; }
+.field .code { font: 12px/1.6 Consolas, 'Courier New', monospace; background: #f9faf7; min-height: 0; tab-size: 4; white-space: pre; }
 .field .code:focus { background: #fff; }
 .id-control { display: flex; border: 1px solid #d5dbd0; border-radius: 5px; overflow: hidden; }
 .id-prefix { background: #f2f5ed; color: #809074; font: 12px/1.5 Consolas, monospace; padding: 6.667px; border-right: 1px solid #d5dbd0; }

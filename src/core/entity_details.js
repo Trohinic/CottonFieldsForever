@@ -3,80 +3,131 @@ import { Registry, resolveEntity } from "./registry.js"
 import { checkCondition } from "../systems/conditions.js"
 
 const EFFECT_GROUPS = {
-    on_turn_effects: "Каждый месяц",
-    per_slave_effects: "За единицу эффективного труда в месяц",
-    on_complete_effects: "При завершении работы",
-    on_expire_effects: "При истечении",
-    take_effects: "При принятии решения",
-    effects: "При выборе",
-    upkeep_effects: "Содержание за месяц",
-    on_construction_finished_effects: "При получении здания",
+	on_turn_effects: "Каждый месяц",
+	per_slave_effects: "За единицу эффективного труда в месяц",
+	on_complete_effects: "При завершении работы",
+	on_expire_effects: "При истечении",
+	take_effects: "При принятии решения",
+	effects: "При выборе",
+	upkeep_effects: "Содержание за месяц",
+	on_construction_finished_effects: "При получении здания",
 }
 const CONDITION_GROUPS = {
-    is_visible_conditions: "Условия видимости",
-    construction_conditions: "Условия строительства",
-    take_conditions: "Условия принятия",
-    conditions: "Условия",
+	is_visible_conditions: "Условия видимости",
+	construction_conditions: "Условия строительства",
+	take_conditions: "Условия принятия",
+	conditions: "Условия",
 }
 
 export function buildEntityTooltips(state) {
-    const result = Object.create(null)
-    const visited = new WeakSet()
+	const result = Object.create(null)
+	const visited = new WeakSet()
 
-    function add(definition, id = definition.id, context = {}) {
-        if (!id || visited.has(definition)) return
-        visited.add(definition)
-        const sections = []
-        const describeCheck = condition => ({
-            condition, fulfilled: checkCondition(state, condition, { source: definition, ...context }),
-            children: (condition.conditions ?? (condition.condition ? [condition.condition] : [])).map(describeCheck),
-        })
-        const addSection = (title, items) => { if (items?.length) sections.push({ title, items }) }
-        for (const [field, title] of Object.entries(EFFECT_GROUPS).filter(([field]) => field !== "upkeep_effects"))
-            addSection(title, definition[field]?.map(effect => ({ effect })))
-        for (const [field, title] of Object.entries(CONDITION_GROUPS))
-            addSection(title, definition[field]?.map(describeCheck))
-        addSection("Модификаторы", definition.modifiers?.map(modifier => ({ modifier })))
-        addSection("Модификаторы за единицу эффективного труда", definition.per_slave_modifiers?.map(modifier => ({ modifier })))
-        const facts = []
-        if (definition.cost_money !== undefined) facts.push({ label: "Цена", money: definition.cost_money })
-        if (definition.cost_production !== undefined) facts.push({ label: "Постройка", production: definition.cost_production })
-        if (definition.production_required !== undefined) facts.push({ text: `Цель производства: ${definition.production_required}` })
-        if (definition.base_cooldown !== undefined) facts.push({ text: `Откат: ${definition.base_cooldown} мес.` })
-        if (definition.max_uses !== undefined && definition.max_uses !== -1) facts.push({ text: `Максимум использований: ${definition.max_uses}` })
-        addSection("Параметры", facts)
-        addSection(EFFECT_GROUPS.upkeep_effects, definition.upkeep_effects?.map(effect => ({ effect })))
-        result[id] = {
-            id, name: definition.name ?? id, description: definition.description ?? "",
-            icon: [...(definition.icon ?? [])], tags: [...(definition.tags ?? [])], sections,
-        }
-        // Вложения эффектов могут ссылаться на ещё не созданные dynamic-определения.
-        function visit(value) {
-            if (!value || typeof value !== "object") return
-            for (const [key, nested] of Object.entries(value)) {
-                if (["job", "status", "event"].includes(key) && nested?.id && Array.isArray(nested.tags)) add(nested)
-                else if (nested && typeof nested === "object") visit(nested)
-            }
-        }
-        visit(definition)
-        for (const option of definition.options ?? []) {
-            if (option.id) add(option, `option:${id}:${option.id}`, { ...context, option })
-        }
-    }
+	function add(definition, id = definition.id, context = {}) {
+		if (!id || visited.has(definition)) return
+		visited.add(definition)
+		const sections = []
+		const describeCheck = (condition) => ({
+			condition,
+			fulfilled: checkCondition(state, condition, {
+				source: definition,
+				...context,
+			}),
+			children: (
+				condition.conditions ??
+				(condition.condition ? [condition.condition] : [])
+			).map(describeCheck),
+		})
+		const addSection = (title, items) => {
+			if (items?.length) sections.push({ title, items })
+		}
+		for (const [field, title] of Object.entries(EFFECT_GROUPS).filter(
+			([field]) => field !== "upkeep_effects",
+		))
+			addSection(
+				title,
+				definition[field]?.map((effect) => ({ effect })),
+			)
+		for (const [field, title] of Object.entries(CONDITION_GROUPS))
+			addSection(title, definition[field]?.map(describeCheck))
+		addSection(
+			"Модификаторы",
+			definition.modifiers?.map((modifier) => ({ modifier })),
+		)
+		addSection(
+			"Модификаторы за каждого раба",
+			definition.per_slave_modifiers?.map((modifier) => ({ modifier })),
+		)
+		const facts = []
+		if (definition.cost_money !== undefined)
+			facts.push({ label: "Цена", money: definition.cost_money })
+		if (definition.cost_production !== undefined)
+			facts.push({
+				label: "Постройка",
+				production: definition.cost_production,
+			})
+		if (definition.production_required !== undefined)
+			facts.push({
+				text: `Цель производства: ${definition.production_required}`,
+			})
+		if (definition.base_cooldown !== undefined)
+			facts.push({ text: `Откат: ${definition.base_cooldown} мес.` })
+		if (definition.max_uses !== undefined && definition.max_uses !== -1)
+			facts.push({
+				text: `Максимум использований: ${definition.max_uses}`,
+			})
+		addSection("Параметры", facts)
+		addSection(
+			EFFECT_GROUPS.upkeep_effects,
+			definition.upkeep_effects?.map((effect) => ({ effect })),
+		)
+		result[id] = {
+			id,
+			name: definition.name ?? id,
+			description: definition.description ?? "",
+			icon: [...(definition.icon ?? [])],
+			tags: [...(definition.tags ?? [])],
+			sections,
+		}
+		// Вложения эффектов могут ссылаться на ещё не созданные dynamic-определения.
+		function visit(value) {
+			if (!value || typeof value !== "object") return
+			for (const [key, nested] of Object.entries(value)) {
+				if (
+					["job", "status", "event"].includes(key) &&
+					nested?.id &&
+					Array.isArray(nested.tags)
+				)
+					add(nested)
+				else if (nested && typeof nested === "object") visit(nested)
+			}
+		}
+		visit(definition)
+		for (const option of definition.options ?? []) {
+			if (option.id)
+				add(option, `option:${id}:${option.id}`, { ...context, option })
+		}
+	}
 
-    for (const [kind, catalog] of Object.entries(Registry)) {
-        for (const definition of Object.values(catalog)) {
-            const key = kind === "active_status" ? "status" : kind
-            add(definition, definition.id, { [key]: definition })
-        }
-    }
-    for (const [kind, instances] of [["job", state.jobs], ["active_status", state.active_statuses], ["event", state.event_queue]]) {
-        for (const instance of instances) {
-            const definition = resolveEntity(kind, instance)
-            if (definition === Registry[kind][instance.definition_id]) continue
-            // Dynamic jobs/statuses store runtime fields beside their definition. Only display fields leave this module.
-            add(definition, instance.definition_id, { [kind === "active_status" ? "status" : kind]: instance })
-        }
-    }
-    return result
+	for (const [kind, catalog] of Object.entries(Registry)) {
+		for (const definition of Object.values(catalog)) {
+			const key = kind === "active_status" ? "status" : kind
+			add(definition, definition.id, { [key]: definition })
+		}
+	}
+	for (const [kind, instances] of [
+		["job", state.jobs],
+		["active_status", state.active_statuses],
+		["event", state.event_queue],
+	]) {
+		for (const instance of instances) {
+			const definition = resolveEntity(kind, instance)
+			if (definition === Registry[kind][instance.definition_id]) continue
+			// Dynamic jobs/statuses store runtime fields beside their definition. Only display fields leave this module.
+			add(definition, instance.definition_id, {
+				[kind === "active_status" ? "status" : kind]: instance,
+			})
+		}
+	}
+	return result
 }

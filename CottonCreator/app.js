@@ -183,7 +183,6 @@ function makeField(parent, spec, owner, path, prefix = '') {
         input.autocomplete = 'off'; input.spellcheck = spec.type === 'multiline'; input.dataset.fieldType = spec.type
         if (spec.type === 'code') {
             input.className = 'code'; input.value = printLiteral(current ?? null); input.rows = Math.max(4, Math.min(13, input.value.split('\n').length))
-            expandCodeOnFocus(input)
             const insert = button('＋ заготовка', event => { event.preventDefault(); input.focus(); showSuggestions(input, true) })
             insert.tabIndex = -1; label.append(insert)
             read = () => parseLiteral(input.value).value
@@ -205,6 +204,7 @@ function makeField(parent, spec, owner, path, prefix = '') {
         if (spec.name !== 'id') wrapper.append(input)
     }
     input.id = inputId
+    if (input.tagName === 'TEXTAREA') expandCodeOnFocus(input)
     input.dataset.path = path
     controls.push({ input, read, owner, spec, path, wrapper })
     input.addEventListener('input', () => { updatePreview(); if (input.tagName === 'TEXTAREA' || spec.type === 'tags') showSuggestions(input) })
@@ -391,7 +391,7 @@ async function commit(action) {
     } catch (error) { showErrors([error.message]); toast(error.message, true); return false }
     finally { busy = false; $('#save').disabled = false }
 }
-async function save() {
+async function save({ keepOpen = false } = {}) {
     if (!draft || busy) return
     closeSuggestions()
     let entity
@@ -400,7 +400,11 @@ async function save() {
         const candidate = applyAction(catalogs, { action: 'save', kind, originalId, entity })
         validateEntity(candidate, kind, candidate[kind][entity.id])
     } catch (error) { showErrors([error.message]); $('#errors').scrollIntoView({ block: 'nearest' }); return }
-    if (await commit({ action: 'save', kind, originalId, entity })) { clearEditor(); renderList(); $('#add').focus(); toast('Сохранено') }
+    if (await commit({ action: 'save', kind, originalId, entity })) {
+        if (keepOpen) { originalId = entity.id; selectedId = entity.id; renderList(); updatePreview() }
+        else { clearEditor(); renderList(); $('#add').focus() }
+        toast('Сохранено')
+    }
 }
 function confirmDelete(entity) {
     if (busy) return
@@ -491,7 +495,7 @@ $('#reload').addEventListener('click', load)
 form.addEventListener('submit', event => { event.preventDefault(); save() })
 document.addEventListener('keydown', event => {
     if ($('#icon-dialog').open || $('#delete-dialog').open) return
-    if ((event.ctrlKey || event.metaKey) && (event.code === 'KeyS' || event.key === 'Enter')) { event.preventDefault(); save() }
+    if ((event.ctrlKey || event.metaKey) && (event.code === 'KeyS' || event.key === 'Enter')) { event.preventDefault(); save({ keepOpen: event.code === 'KeyS' }) }
     if (event.key === 'Escape' && !event.defaultPrevented) {
         if (suggestion) closeSuggestions()
         else if (draft && !busy) { clearEditor(); renderList(); $('#add').focus() }

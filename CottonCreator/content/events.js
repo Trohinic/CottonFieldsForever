@@ -2,29 +2,150 @@
 
 /** Каталог defined-событий по ID; пример не участвует в случайной выборке. */
 export const Events = {
-	evnt_tutorial: {
-		id: "evnt_tutorial",
-		icon: [],
-		name: "Туториал",
-		description: "Привет, это туториал! \n [job_cotton_field]",
-		tags: ["tutorial"],
-		weight: -1000,
-		base_cooldown: 0,
-		grace_change: 0,
-		max_uses: 1,
-		conditions: [],
-		options: [
-			{
-				id: "opt_okay",
-				icon: [],
-				name: "Хорошо",
-				description: "",
-				conditions: [],
-				is_visible_conditions: [],
-				effects: [],
-			},
-		],
-	},
+    evnt_tutorial_1: {
+        id: "evnt_tutorial_1",
+        icon: [],
+        name: "Туториал",
+        description: "Cotton Fields Forever - это браузерная пошаговая стратегия в сеттинге южной плантации чернокожих 1800х годов. \n\nХотите пройти обучения?",
+        tags: [
+            "tutorial",
+        ],
+        weight: -1000,
+        base_cooldown: 0,
+        grace_change: 0,
+        max_uses: 1,
+        conditions: [],
+        options: [
+            {
+                id: "opt_yes_tutorial",
+                icon: [],
+                name: "Да, конечно (туториал)",
+                description: "",
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [],
+                no_tooltip: true,
+            },
+            {
+                id: "opt_no_tutorial",
+                name: "Мне не нужен туториал, приятель",
+                description: "",
+                icon: [],
+                no_tooltip: true,
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [],
+            },
+        ],
+    },
+    evnt_early_development: {
+        id: "evnt_early_development",
+        name: "Игра всё ещё в разработке",
+        description: "Приветствую! Меня зовут Trohinic и я только начал делать эту игру, так что если возникнут какие-либо баги, пиши мне в тгк c прикреплённым файлом сохранения\n\n@CottonFieldsForever\n\nУдачной игры!",
+        tags: [
+            "system",
+        ],
+        icon: [],
+        weight: -1000,
+        base_cooldown: 0,
+        grace_change: 0,
+        max_uses: 1,
+        conditions: [],
+        options: [
+            {
+                id: "opt_1",
+                name: "Всё, понял, спасибо за прекрасную игру!",
+                description: "",
+                icon: [
+                    "summer",
+                ],
+                no_tooltip: true,
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [],
+            },
+        ],
+    },
+    evnt_unusual_big_cotton: {
+        id: "evnt_unusual_big_cotton",
+        name: "Необычайно большой хлопок",
+        description: "Управляющий приносит вам хлопок размером с кулак! Урожай выдался удивительно хорошим",
+        tags: [
+            "good",
+            "cotton",
+            "harvest",
+            "random",
+        ],
+        icon: [
+            "cotton",
+        ],
+        weight: 10,
+        base_cooldown: 6,
+        grace_change: -1,
+        max_uses: -1,
+        conditions: [
+            {
+                type: "cond_hasJob",
+                tag: "cotton",
+            },
+        ],
+        options: [
+            {
+                id: "opt_1",
+                name: "Отлично! ",
+                description: "",
+                icon: [
+                    "money",
+                ],
+                no_tooltip: false,
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [
+                    {
+                        type: "effct_changeMoney",
+                        mode: "add",
+                        amount: 10000,
+                    },
+                ],
+            },
+        ],
+    },
+    evnt_insects_parasite_cotton: {
+        id: "evnt_insects_parasite_cotton",
+        name: "Насекомые вредители",
+        description: "Вы прибываете на поля и видите ужасающую картину: сотни пустых коробочек хлопка, а вокруг гусеницы - Хлопковые Совки. Они выедают бутоны оставляя вас ни с чем.\n\nЕсли не избавиться от насекомых, то они перейдут на другие поля!",
+        tags: [
+            "negative",
+            "random",
+            "harvest",
+            "insects",
+        ],
+        icon: [],
+        weight: 10,
+        base_cooldown: 12,
+        grace_change: 10,
+        max_uses: -1,
+        conditions: [
+            {
+                type: "cond_hasBuilding",
+                tag: "cotton",
+            },
+        ],
+        options: [
+            {
+                id: "opt_1",
+                name: "Пройтись по полям и избавиться от зараженных коробочек",
+                description: "",
+                icon: [
+                    "stress",
+                ],
+                no_tooltip: true,
+                conditions: [],
+                is_visible_conditions: [],
+                effects: [],
+            },
+        ],
+    },
 }
 
 /** Пример отрицательного события; вес, потери и grace_change иллюстративны. */
