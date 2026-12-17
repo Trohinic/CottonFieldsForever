@@ -102,7 +102,7 @@
             {
               "type": "effct_changeMoney",
               "mode": "add",
-              "amount": 10000
+              "amount": 2000
             }
           ]
         }

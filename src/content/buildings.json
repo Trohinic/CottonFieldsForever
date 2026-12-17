@@ -6,7 +6,7 @@
         "cotton_field"
       ],
       "name": "Хлопковые поля",
-      "description": "Основной источник дохода плантации. \n\n Добавляет 10 мест к общей работе «Хлопковые поля»",
+      "description": "Основной источник дохода плантации. \n\n Добавляет 10 мест к общей работе [job_cotton_field]",
       "tags": [
         "field",
         "cotton"
@@ -14,14 +14,8 @@
       "is_visible_conditions": [],
       "construction_conditions": [],
       "cost_money": 10000,
-      "cost_production": 2000,
-      "upkeep_effects": [
-        {
-          "type": "effct_changeMoney",
-          "mode": "add",
-          "amount": -100
-        }
-      ],
+      "cost_production": 1000,
+      "upkeep_effects": [],
       "base_max_amount": -1,
       "job_ids": [
         "job_cotton_field"
@@ -43,7 +37,7 @@
         "corn_field"
       ],
       "name": "Кукурузные поля",
-      "description": "Желтое золото. На самом деле любое золото желтое, но это ещё можно есть \n\nДобавляет 10 мест к общей работе «Кукурузные поля»",
+      "description": "Желтое золото. На самом деле любое золото желтое, но это ещё можно есть \n\nДобавляет 10 мест к общей работе [bld_corn_field]",
       "tags": [
         "field",
         "corn"
@@ -57,13 +51,7 @@
       "construction_conditions": [],
       "cost_money": 10000,
       "cost_production": 2000,
-      "upkeep_effects": [
-        {
-          "type": "effct_changeMoney",
-          "mode": "add",
-          "amount": -100
-        }
-      ],
+      "upkeep_effects": [],
       "base_max_amount": -1,
       "job_ids": [
         "job_corn_field"
@@ -85,14 +73,14 @@
         "coffee_field"
       ],
       "name": "Кофейные поля",
-      "description": "Источни энергии, горькости и проблем со сноим. \n\n Добавляет 10 мест к общей работе «Кофейные поля».",
+      "description": "Источни энергии, горькости и проблем со сноим. \n\n Добавляет 10 мест к общей работе [bld_coffee_field]",
       "tags": [
         "field",
         "coffee"
       ],
       "is_visible_conditions": [],
       "construction_conditions": [],
-      "cost_money": 10000,
+      "cost_money": 15000,
       "cost_production": 2000,
       "upkeep_effects": [
         {
@@ -122,15 +110,15 @@
         "tobacco_field"
       ],
       "name": "Табачные поля",
-      "description": "Добавляет 5 мест к общей работе «Табачные поля».",
+      "description": "Все мы любим дунуть сладко\n\nДобавляет 5 мест к общей работе [bld_tobacco_field]",
       "tags": [
         "field",
         "tobacco"
       ],
       "is_visible_conditions": [],
       "construction_conditions": [],
-      "cost_money": 10000,
-      "cost_production": 2000,
+      "cost_money": 20000,
+      "cost_production": 2500,
       "upkeep_effects": [
         {
           "type": "effct_changeMoney",
@@ -156,10 +144,10 @@
     {
       "id": "bld_watermelon_field",
       "icon": [
-        "unknown"
+        "watermelon_field"
       ],
       "name": "Арбузные поля",
-      "description": "Добавляет 10 мест к общей работе «Арбузные поля».",
+      "description": "Добавляет 10 мест к общей работе [bld_watermelon_field]",
       "tags": [
         "field",
         "watermelon"
@@ -196,7 +184,7 @@
         "church"
       ],
       "name": "Церковь",
-      "description": "Снижает прирост стресса и вес событий с тегом riot вдвое.",
+      "description": "Снижает прирост стресса и успокаивает души невольников.",
       "tags": [
         "church"
       ],
@@ -223,7 +211,8 @@
           "type": "modf_eventWeight",
           "tag": "riot",
           "mode": "multiply",
-          "amount": 0.5
+          "amount": 0.5,
+          "is_visible": false
         }
       ],
       "on_turn_effects": [],
@@ -242,8 +231,8 @@
       ],
       "is_visible_conditions": [],
       "construction_conditions": [],
-      "cost_money": 10000,
-      "cost_production": 2000,
+      "cost_money": 5000,
+      "cost_production": 1000,
       "upkeep_effects": [
         {
           "type": "effct_changeMoney",
@@ -269,7 +258,7 @@
         "stables"
       ],
       "name": "Конюшни",
-      "description": "Добавляет 1 мест к общей работе «Конюшни».",
+      "description": "Кони очень красивые\n\nДобавляет 1 мест к общей работе [job_stables]",
       "tags": [
         "stables"
       ],
@@ -302,17 +291,17 @@
     {
       "id": "bld_forge",
       "icon": [
-        "unknown"
+        "forge"
       ],
       "name": "Кузня",
-      "description": "Добавляет 1 мест к общей работе «Кузня».",
+      "description": "Полезное в хозяйстве дело\n\nДобавляет 1 мест к общей работе [bld_forge]",
       "tags": [
         "forge"
       ],
       "is_visible_conditions": [],
       "construction_conditions": [],
-      "cost_money": 10000,
-      "cost_production": 2000,
+      "cost_money": 50000,
+      "cost_production": 5000,
       "upkeep_effects": [
         {
           "type": "effct_changeMoney",
@@ -338,16 +327,16 @@
     {
       "id": "bld_overseer",
       "icon": [
-        "unknown"
+        "overseer"
       ],
       "name": "Хижина надсмотрщика",
-      "description": "Добавляет 1 мест к общей работе «Хижина надсмотрщика».",
+      "description": "Добавляет 1 мест к общей работе [bld_overseer]",
       "tags": [
         "overseer"
       ],
       "is_visible_conditions": [],
       "construction_conditions": [],
-      "cost_money": 10000,
+      "cost_money": 30000,
       "cost_production": 2000,
       "upkeep_effects": [
         {

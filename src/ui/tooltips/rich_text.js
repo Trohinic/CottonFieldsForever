@@ -33,7 +33,9 @@ export function createRichText(text, resolve_entity = () => null) {
 				label === undefined ? (entity ?? concept).name : label
 			fragment.append(link)
 		} else if (icon) {
-			fragment.append(createIcon(match[3]))
+			const image = createIcon(match[3])
+			image.classList.add("text-icon")
+			fragment.append(image)
 		} else {
 			fragment.append(match[0])
 		}

@@ -136,6 +136,10 @@
 	vertical-align: -0.1875rem;
 	image-rendering: pixelated;
 }
+.text-icon {
+	margin-left: 5px;
+	margin-right: 5px;
+}
 .icon-group,
 .game-tooltip .icon-group {
 	display: inline-flex;

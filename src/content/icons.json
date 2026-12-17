@@ -203,6 +203,58 @@
     {
       "id": "smokehouse",
       "path": "../../public/icons/buildings/smokehouse.png"
+    },
+    {
+      "id": "blue_flask",
+      "path": "../../public/icons/blue_flask.png"
+    },
+    {
+      "id": "watermelon_field",
+      "path": "../../public/icons/buildings/fields/watermelon.png"
+    },
+    {
+      "id": "forge",
+      "path": "../../public/icons/buildings/forge.png"
+    },
+    {
+      "id": "overseer",
+      "path": "../../public/icons/buildings/overseer.png"
+    },
+    {
+      "id": "cross",
+      "path": "../../public/icons/cross.png"
+    },
+    {
+      "id": "heart_with_horns",
+      "path": "../../public/icons/heart_with_horns.png"
+    },
+    {
+      "id": "hourglass",
+      "path": "../../public/icons/hourglass.png"
+    },
+    {
+      "id": "house",
+      "path": "../../public/icons/house.png"
+    },
+    {
+      "id": "lock",
+      "path": "../../public/icons/lock.png"
+    },
+    {
+      "id": "lock_unlocked",
+      "path": "../../public/icons/lock_unlocked.png"
+    },
+    {
+      "id": "looking_glass",
+      "path": "../../public/icons/looking_glass.png"
+    },
+    {
+      "id": "shovel",
+      "path": "../../public/icons/shovel.png"
+    },
+    {
+      "id": "skull",
+      "path": "../../public/icons/skull.png"
     }
   ]
 }

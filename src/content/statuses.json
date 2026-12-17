@@ -70,6 +70,29 @@
       ],
       "on_turn_effects": [],
       "on_expire_effects": []
+    },
+    {
+      "id": "sts_expanded_plantation",
+      "name": "Расширенная плантация",
+      "description": "Больше земель под постройки и поля",
+      "tags": [
+        "expand"
+      ],
+      "icon": [
+        "construction"
+      ],
+      "is_visible": true,
+      "turns_left": -1,
+      "modifiers": [
+        {
+          "type": "modf_farmSize",
+          "is_visible": true,
+          "mode": "add",
+          "amount": 5
+        }
+      ],
+      "on_turn_effects": [],
+      "on_expire_effects": []
     }
   ]
 }

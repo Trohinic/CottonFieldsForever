@@ -197,6 +197,29 @@
         }
       ],
       "on_complete_effects": []
+    },
+    {
+      "id": "job_expanding_lands",
+      "name": "Расширение плантации",
+      "description": "Вырубка лесов, осушение болот, подготовка места",
+      "tags": [
+        "expand"
+      ],
+      "icon": [
+        "construction"
+      ],
+      "mode": "temporary",
+      "base_capacity": -1,
+      "per_slave_effects": [],
+      "per_slave_modifiers": [],
+      "on_complete_effects": [
+        {
+          "type": "effct_addStatus",
+          "is_visible": true,
+          "definition_id": "sts_expanded_plantation"
+        }
+      ],
+      "production_required": 5000
     }
   ]
 }

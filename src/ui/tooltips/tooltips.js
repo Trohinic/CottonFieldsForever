@@ -132,7 +132,8 @@ export function initializeTooltips(
 		progress.className = "tooltip-pin-progress"
 		progress.setAttribute("aria-hidden", "true")
 		progress.append(document.createElement("span"))
-		panel.append(heading, body, progress)
+		if (!key.startsWith("entity:option:")) panel.append(heading, body)
+		panel.append(progress)
 		appendTooltipDetails(
 			panel,
 			definition,

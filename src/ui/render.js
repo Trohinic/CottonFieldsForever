@@ -40,6 +40,11 @@ function attachTip(root, node, item) {
 	const definition = ui.view.entities[id]
 	if (!definition) return
 	const sections = [...definition.sections]
+	if (item.turns_left !== undefined)
+		sections.push({
+			title: "Длительность",
+			items: [{ text: `Осталось ходов: ${item.turns_left === -1 ? "бессрочно" : item.turns_left}` }],
+		})
 	if (item.reasons?.length)
 		sections.push({
 			title: "Недоступно",
@@ -349,7 +354,7 @@ function renderDecisions(root, view) {
 		if (decision.cooldown > 0) {
 			const cooldown = element("span", "decision-cooldown", "")
 			cooldown.append(
-				createIcon("unknown"),
+				createIcon("hourglass"),
 				document.createTextNode(`${decision.cooldown} мес.`),
 			)
 			cooldown.setAttribute(
@@ -358,12 +363,6 @@ function renderDecisions(root, view) {
 			)
 			name.append(cooldown)
 		}
-		const note =
-			decision.reasons.map((item) => item.message).join(" · ") ||
-			decision.description
-		const text = element("span", "decision-details")
-		text.append(richText(root, note))
-		button.append(text)
 		attachTip(root, button, decision)
 		item.append(button)
 		list.append(item)
