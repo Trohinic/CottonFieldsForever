@@ -102,7 +102,7 @@ export function createCreatorServer({ root = projectRoot, contentDir = resolve(r
     let queue = Promise.resolve()
     const exclusive = task => { const operation = queue.then(task); queue = operation.catch(() => {}); return operation }
     async function packageOptions() {
-        const options = [{ id: 'creator', name: 'Копия редактора', directory: contentDir, inherited: [] }, { id: 'game', name: 'Контент игры', directory: resolve(root, 'content'), inherited: [] }]
+        const options = [{ id: 'creator', name: 'Копия редактора', directory: contentDir, inherited: [] }, { id: 'game', name: 'Контент игры', directory: resolve(root, 'src/content'), inherited: [] }]
         const directories = await readdir(resolve(root, 'mods'), { withFileTypes: true }).catch(error => { if (error.code === 'ENOENT') return []; throw error })
         const order = JSON.parse(await readFile(resolve(root, 'mods/load_order.json'), 'utf8'))
         if (!Array.isArray(order)) throw new Error('mods/load_order.json: ожидался массив')
@@ -115,7 +115,7 @@ export function createCreatorServer({ root = projectRoot, contentDir = resolve(r
             const index = order.indexOf(dir.name)
             const earlier = index < 0 ? order : order.slice(0, index)
             if (earlier.some(folder => typeof folder !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(folder))) throw new Error('Недопустимое имя папки в load_order.json')
-            options.push({ id: `mod:${dir.name}`, name: `Мод: ${dir.name}`, directory, inherited: [{ directory: resolve(root, 'content') }, ...earlier.map(folder => ({ directory: resolve(root, 'mods', folder), folder }))] })
+            options.push({ id: `mod:${dir.name}`, name: `Мод: ${dir.name}`, directory, inherited: [{ directory: resolve(root, 'src/content') }, ...earlier.map(folder => ({ directory: resolve(root, 'mods', folder), folder }))] })
         }
         return options
     }
@@ -169,7 +169,7 @@ export function createCreatorServer({ root = projectRoot, contentDir = resolve(r
             let pathname = decodeURIComponent(url.pathname)
             if (pathname === '/') pathname = '/CottonCreator/index.html'
             if (pathname.endsWith('/')) pathname += 'index.html'
-            if (pathname !== '/index.html' && !['/CottonCreator/', '/src/', '/public/', '/content/', '/mods/'].some(prefix => pathname.startsWith(prefix)) || pathname.split(/[\\/]/).some(part => part.startsWith('.'))) return json(404, { error: 'Файл не найден' })
+            if (pathname !== '/index.html' && !['/CottonCreator/', '/src/', '/public/', '/mods/'].some(prefix => pathname.startsWith(prefix)) || pathname.split(/[\\/]/).some(part => part.startsWith('.'))) return json(404, { error: 'Файл не найден' })
             const path = resolve(root, `.${pathname}`)
             if (!inside(root, path) || !inside(await realpath(root), await realpath(path))) return json(403, { error: 'Недопустимый путь' })
             if (!['.html', '.js', '.css', '.png', '.svg', '.ico', '.json', '.webp', '.jpg', '.jpeg'].includes(extname(path))) return json(404, { error: 'Файл не найден' })

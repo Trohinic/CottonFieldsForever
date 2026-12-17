@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { withBrowser } from './browser.mjs'
 
-const building = JSON.parse(await readFile(new URL('../content/buildings.json', import.meta.url))).buildings[0]
+const building = JSON.parse(await readFile(new URL('../src/content/buildings.json', import.meta.url))).buildings[0]
 
 test('browser loads ordered JSON mods, preserves startup content, and displays save compatibility warning', { timeout: 30000 }, () => withBrowser(async ({ command, navigate, evaluate, ready }) => {
     await command('Page.enable')

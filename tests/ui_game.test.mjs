@@ -59,7 +59,7 @@ test("игровой интерфейс: действия, файлы, пере�
         const original = window.fetch;
         window.fetch = async (url, options) => {
             const response = await original(url, options);
-            if (new URL(url, location.href).pathname !== '/content/starting_setup.json') return response;
+            if (new URL(url, location.href).pathname !== '/src/content/starting_setup.json') return response;
             const data = await response.json(); data.starting_setup.intro_event_id = null;
             return new Response(JSON.stringify(data), {headers:{'Content-Type':'application/json'}});
         };

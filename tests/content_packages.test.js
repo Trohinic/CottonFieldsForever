@@ -8,15 +8,15 @@ import { createNewGameState } from '../src/core/new_game.js'
 import { serializeGame, restoreGame } from '../src/utils/save_load.js'
 import * as game from '../src/core/game.js'
 
-const base = await readPackage(new URL('../content/manifest.json', import.meta.url), async url => JSON.parse(await readFile(url, 'utf8')))
+const base = await readPackage(new URL('../src/content/manifest.json', import.meta.url), async url => JSON.parse(await readFile(url, 'utf8')))
 const initial = assemblePackages([base])
 installContent(initial)
 afterEach(() => installContent(initial))
 
 function fixture(mods = {}, order = Object.keys(mods)) {
     const root = 'https://cff.test/'
-    const files = new Map([[root + 'content/manifest.json', base.manifest], [root + 'mods/load_order.json', order]])
-    for (const file of base.files) files.set(root + 'content/' + file.name, file.data)
+    const files = new Map([[root + 'src/content/manifest.json', base.manifest], [root + 'mods/load_order.json', order]])
+    for (const file of base.files) files.set(root + 'src/content/' + file.name, file.data)
     for (const [folder, data] of Object.entries(mods)) {
         files.set(root + `mods/${folder}/manifest.json`, { format_version: 1, id: folder, name: folder, version: '1.0', files: Object.keys(data) })
         for (const [name, value] of Object.entries(data)) files.set(root + `mods/${folder}/${name}`, value)
@@ -25,7 +25,7 @@ function fixture(mods = {}, order = Object.keys(mods)) {
         if (!files.has(url.href)) throw new Error('Файл не найден')
         return structuredClone(files.get(url.href))
     }
-    return { files, readJSON, load: () => loadGameContent({ baseManifest: new URL(root + 'content/manifest.json'), loadOrder: new URL(root + 'mods/load_order.json'), readJSON }) }
+    return { files, readJSON, load: () => loadGameContent({ baseManifest: new URL(root + 'src/content/manifest.json'), loadOrder: new URL(root + 'mods/load_order.json'), readJSON }) }
 }
 
 test('manifest order, full replacement, forward references, source diagnostics and package-relative icons', async () => {
@@ -84,7 +84,7 @@ test('missing files, invalid JSON, manifest versions, paths and load order repor
     source.files.set('https://cff.test/mods/load_order.json', ['../outside'])
     await assert.rejects(source.load(), /load_order.json/)
     const invalidJSON = async url => { if (url.href.endsWith('one.json')) return JSON.parse('{broken'); return fixture({ bad: { 'one.json': {} } }).readJSON(url) }
-    await assert.rejects(loadGameContent({ baseManifest: new URL('https://cff.test/content/manifest.json'), loadOrder: new URL('https://cff.test/mods/load_order.json'), readJSON: invalidJSON }), /bad\/one.json/)
+    await assert.rejects(loadGameContent({ baseManifest: new URL('https://cff.test/src/content/manifest.json'), loadOrder: new URL('https://cff.test/mods/load_order.json'), readJSON: invalidJSON }), /bad\/one.json/)
 })
 
 test('saves record packages and warn on version/order changes; missing definitions still reject restoration', async () => {

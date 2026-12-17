@@ -7,7 +7,7 @@ import { newEntity } from '../schema.js'
 import { createCreatorServer } from '../server.mjs'
 
 test('HTTP save validates data, writes isolated files, detects conflicts, preserves examples and supports undo', () => withServer(async ({ url, contentDir }) => {
-    const gameSource = await readFile(join(root, 'content/events.json'), 'utf8')
+    const gameSource = await readFile(join(root, 'src/content/events.json'), 'utf8')
     const initial = await (await fetch(url + '/api/catalogs')).json()
     let revision = initial.revision
     const send = async input => {
@@ -25,7 +25,7 @@ test('HTTP save validates data, writes isolated files, detects conflicts, preser
     const source = await readFile(join(contentDir, 'events.json'), 'utf8')
     assert.ok(JSON.parse(await readFile(join(contentDir, 'examples.json'), 'utf8')).examples.some(entry => entry.id === 'EventExample'))
     assert.ok(source.includes('Проверка'))
-    assert.equal(await readFile(join(root, 'content/events.json'), 'utf8'), gameSource)
+    assert.equal(await readFile(join(root, 'src/content/events.json'), 'utf8'), gameSource)
     const conflict = await send({ action: 'delete', kind: 'event', id: entity.id, revision: initial.revision })
     assert.equal(conflict.response.status, 409)
     const renamed = await send({ action: 'save', kind: 'job', originalId: 'job_cotton_field', entity: { ...initial.catalogs.job.job_cotton_field, id: 'job_renamed' } })
@@ -46,12 +46,12 @@ test('HTTP save validates data, writes isolated files, detects conflicts, preser
 }))
 
 test('editor writes only the selected mod, preserves file ownership, supports inherited definitions and empty manifests', () => temporaryContent(async directory => {
-    await cp(join(root, 'content'), join(directory, 'content'), { recursive: true })
+    await cp(join(root, 'src/content'), join(directory, 'src/content'), { recursive: true })
     await cp(join(root, 'public/icons'), join(directory, 'public/icons'), { recursive: true })
     for (const folder of ['earlier', 'selected', 'empty']) await mkdir(join(directory, 'mods', folder, 'content'), { recursive: true })
     const write = (file, value) => writeFile(join(directory, file), JSON.stringify(value, null, 2))
     const manifest = (id, files) => ({ format_version: 1, id, name: id, version: '1.0', files })
-    const building = JSON.parse(await readFile(join(directory, 'content/buildings.json'), 'utf8')).buildings[0]
+    const building = JSON.parse(await readFile(join(directory, 'src/content/buildings.json'), 'utf8')).buildings[0]
     await write('mods/load_order.json', ['earlier', 'selected'])
     await write('mods/earlier/manifest.json', manifest('earlier', ['content.json']))
     await write('mods/earlier/content.json', { buildings: [{ ...building, name: 'Earlier mod' }] })
@@ -59,9 +59,9 @@ test('editor writes only the selected mod, preserves file ownership, supports in
     await write('mods/selected/content/jobs.json', { jobs: [] })
     await write('mods/selected/content/theme.json', { concepts: [{ id: 'local_concept', name: 'Local', description: '' }] })
     await write('mods/empty/manifest.json', manifest('empty', []))
-    const originalBase = await readFile(join(directory, 'content/buildings.json'), 'utf8')
+    const originalBase = await readFile(join(directory, 'src/content/buildings.json'), 'utf8')
     const originalTheme = await readFile(join(directory, 'mods/selected/content/theme.json'), 'utf8')
-    const server = createCreatorServer({ root: directory, contentDir: join(directory, 'content') })
+    const server = createCreatorServer({ root: directory, contentDir: join(directory, 'src/content') })
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
     const url = `http://127.0.0.1:${server.address().port}`
     try {
@@ -83,7 +83,7 @@ test('editor writes only the selected mod, preserves file ownership, supports in
         const saved = JSON.parse(await readFile(join(directory, 'mods/selected/content/jobs.json'), 'utf8'))
         assert.equal(saved.jobs[0].id, 'job_renamed')
         assert.deepEqual(saved.buildings[0].job_ids, ['job_renamed'])
-        assert.equal(await readFile(join(directory, 'content/buildings.json'), 'utf8'), originalBase)
+        assert.equal(await readFile(join(directory, 'src/content/buildings.json'), 'utf8'), originalBase)
         assert.equal(await readFile(join(directory, 'mods/selected/content/theme.json'), 'utf8'), originalTheme)
         const ownBuilding = current.catalogs.building[building.id]
         assert.equal((await send({ action: 'delete', kind: 'building', id: building.id })).status, 200)
