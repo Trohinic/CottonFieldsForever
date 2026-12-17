@@ -302,7 +302,7 @@
     {
       "id": "bld_forge",
       "icon": [
-        "forge"
+        "unknown"
       ],
       "name": "Кузня",
       "description": "Добавляет 1 мест к общей работе «Кузня».",

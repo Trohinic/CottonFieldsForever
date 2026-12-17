@@ -53,7 +53,7 @@ export function validateLoadedContent() {
         }
     }
     try {
-        if (!isObject(StartingSetup.resources) || !Array.isArray(StartingSetup.buildings) || !Array.isArray(StartingSetup.statuses) || !(StartingSetup.intro_event_id === null || typeof StartingSetup.intro_event_id === 'string')) throw new Error('Ожидались resources, buildings, statuses и intro_event_id')
+        if (!isObject(StartingSetup.resources) || !Array.isArray(StartingSetup.buildings) || !Array.isArray(StartingSetup.statuses) || !Array.isArray(StartingSetup.events)) throw new Error('Ожидались resources, buildings, statuses и events')
         if (Object.keys(StartingSetup.resources).some(key => !['money', 'slaves', 'stress', 'grace'].includes(key))) throw new Error('resources: разрешены только money, slaves, stress, grace')
         validateGameState(createNewGameState(1))
     } catch (error) { throw new Error(`${ContentInfo.sources.starting_setup ?? 'starting_setup'}: starting_setup: ${error.message}`, { cause: error }) }

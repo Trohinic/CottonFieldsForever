@@ -25,7 +25,7 @@ test('browser loads ordered JSON mods, preserves startup content, and displays s
     await evaluate(`(async () => {
         const { StartingSetup } = await import('/src/core/content.js');
         const game = await import('/src/core/game.js');
-        StartingSetup.intro_event_id = null; game.initializeGame(7, {debug:true});
+        StartingSetup.events = []; game.initializeGame(7, {debug:true});
         const save = JSON.parse(game.exportSave().content);
         save.content_packages[1].version = '0.5';
         game.importSave(JSON.stringify(save));

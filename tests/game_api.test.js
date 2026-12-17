@@ -137,15 +137,21 @@ test("решение открывает очередь без нового ме�
 	assert.equal(game.getGameView().decisions.length, 0)
 })
 
-test("вступительное событие настраивается стартовым набором", (t) => {
+test("стартовые события ставятся в очередь в порядке массива", (t) => {
 	prepare(t)
 	const intro = eventDefinition("evnt_intro")
+	const second = eventDefinition("evnt_intro_second")
 	register(t, "event", intro)
-	const previous = StartingSetup.intro_event_id
-	t.after(() => { StartingSetup.intro_event_id = previous })
-	StartingSetup.intro_event_id = intro.id
+	register(t, "event", second)
+	const previous = StartingSetup.events
+	t.after(() => { StartingSetup.events = previous })
+	StartingSetup.events = [{ definition_id: intro.id }, { definition_id: second.id }]
 	game.initializeGame(5)
+	assert.deepEqual(GameState.event_queue.map(event => event.definition_id), [intro.id, second.id])
 	assert.equal(game.getGameView().current_event.definition_id, intro.id)
+	game.chooseEventOption(GameState.event_queue[0].id, "accept")
+	assert.equal(GameState.phase, "events")
+	assert.equal(game.getGameView().current_event.definition_id, second.id)
 	game.chooseEventOption(GameState.event_queue[0].id, "accept")
 	assert.equal(GameState.phase, "player")
 })

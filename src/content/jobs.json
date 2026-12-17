@@ -6,7 +6,7 @@
         "cotton"
       ],
       "name": "Хлопковые поля",
-      "description": "Зное солнце... пора собирать хлопок. \n\n Каждый назначенный раб базово производит 1 @money / мес",
+      "description": "Зное солнце... пора собирать хлопок. \n",
       "tags": [
         "field",
         "cotton",
@@ -21,7 +21,8 @@
           "amount": 100
         }
       ],
-      "per_slave_modifiers": []
+      "per_slave_modifiers": [],
+      "on_complete_effects": []
     },
     {
       "id": "job_corn_field",
@@ -29,7 +30,7 @@
         "corn"
       ],
       "name": "Кукурузные поля",
-      "description": "Кукуруза всему голова \n\n Каждый назначенный раб базово производит 1 @money / мес.",
+      "description": "Кукуруза всему голова",
       "tags": [
         "field",
         "corn",
@@ -44,7 +45,8 @@
           "amount": 100
         }
       ],
-      "per_slave_modifiers": []
+      "per_slave_modifiers": [],
+      "on_complete_effects": []
     },
     {
       "id": "job_coffee_field",
@@ -52,7 +54,7 @@
         "coffee"
       ],
       "name": "Кофейные поля",
-      "description": "Просто чёрного кофе мне! \n\n Каждый назначенный раб увеличивает скорость <construction;строительства> @construction@arrow_up на 1%",
+      "description": "Просто чёрного кофе мне! ",
       "tags": [
         "field",
         "coffee",
@@ -67,7 +69,8 @@
           "mode": "add_procent",
           "amount": 1
         }
-      ]
+      ],
+      "on_complete_effects": []
     },
     {
       "id": "job_tobacco_field",
@@ -75,7 +78,7 @@
         "tobacco"
       ],
       "name": "Табачные поля",
-      "description": "Ничто так не расслабляет, как старый добрый табак \n\n Каждый назначенный раб снижает <stress;стресс> @stress@arrow_down на 1 в месяц",
+      "description": "Ничто так не расслабляет, как старый добрый табак ",
       "tags": [
         "field",
         "tobacco",
@@ -90,7 +93,8 @@
           "amount": -1
         }
       ],
-      "per_slave_modifiers": []
+      "per_slave_modifiers": [],
+      "on_complete_effects": []
     },
     {
       "id": "job_watermelon_field",
@@ -98,7 +102,7 @@
         "watermelon"
       ],
       "name": "Арбузные поля",
-      "description": "Вкусные и сочные арбузы, утоляют голод и жажду \n\n Каждый назначенный раб уменьшает содержание рабов @feeding@arrow_up на 1%",
+      "description": "Вкусные и сочные арбузы, утоляют голод и жажду \n",
       "tags": [
         "field",
         "watermelon",
@@ -113,7 +117,8 @@
           "mode": "add_procent",
           "amount": -1
         }
-      ]
+      ],
+      "on_complete_effects": []
     },
     {
       "id": "job_stables",
@@ -121,7 +126,7 @@
         "horse"
       ],
       "name": "Конюшни",
-      "description": "Тпру! Игого! Фрр! \n\n Каждый назначенный раб увеличивает <efficiency;эффективность> @power@arrow_up других работ на 10%",
+      "description": "Тпру! Игого! Фрр! \n",
       "tags": [
         "stables",
         "permanent"
@@ -136,7 +141,8 @@
           "mode": "add_procent",
           "amount": 10
         }
-      ]
+      ],
+      "on_complete_effects": []
     },
     {
       "id": "job_forge",
@@ -144,7 +150,7 @@
         "anvil"
       ],
       "name": "Кузня",
-      "description": "Куй железо пока горячо! \n\n Каждый назначенный раб увеличивает <efficiency;эффективность> @power@arrow_up других работ на 20%",
+      "description": "Куй железо пока горячо! ",
       "tags": [
         "forge",
         "permanent"
@@ -159,7 +165,8 @@
           "mode": "add_procent",
           "amount": 20
         }
-      ]
+      ],
+      "on_complete_effects": []
     },
     {
       "id": "job_overseer",
@@ -167,7 +174,7 @@
         "servant"
       ],
       "name": "Надсмотрщики",
-      "description": "Пристально и жестоко следят за выполнением работ \n\n Каждый назначенный раб добавляет 3 <stress;стресса> @stress@arrow_up в месяц и и увеличивает <efficiency;эффективность> @power@arrow_up других работ на 10%",
+      "description": "Пристально и жестоко следят за выполнением работ ",
       "tags": [
         "overseer",
         "permanent"
@@ -188,7 +195,8 @@
           "mode": "add_procent",
           "amount": 10
         }
-      ]
+      ],
+      "on_complete_effects": []
     }
   ]
 }

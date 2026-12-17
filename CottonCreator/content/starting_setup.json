@@ -21,6 +21,6 @@
         "definition_id": "sts_starting_housing"
       }
     ],
-    "intro_event_id": "evnt_tutorial_1"
+    "events": [{ "definition_id": "evnt_tutorial_1" }]
   }
 }

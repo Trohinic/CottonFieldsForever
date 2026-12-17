@@ -13,8 +13,7 @@ export function createNewGameState(seed = Date.now()) {
 	for (const building of StartingSetup.buildings)
 		addBuilding(state, building.definition_id, building.amount)
 	for (const status of StartingSetup.statuses) addStatus(state, status)
-	if (StartingSetup.intro_event_id !== null)
-		enqueueEvent(state, { definition_id: StartingSetup.intro_event_id })
+	for (const event of StartingSetup.events) enqueueEvent(state, event)
 	if (state.event_queue.length) state.phase = "events"
 	return state
 }

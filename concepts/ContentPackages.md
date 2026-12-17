@@ -35,7 +35,7 @@
 
 Каждый элемент массива — полное определение с `id`. Схемы игровых сущностей, эффектов и условий остались прежними. У понятий теперь тоже есть `id`. Определения модификаторов имеют `id`, `default_base`, `requires_tag` и необязательный `target_kind`.
 
-Раздел `starting_setup` — один объект с `resources`, `buildings`, `statuses`, `intro_event_id`, как в `src/content/starting_setup.json`. Он может встречаться один раз в пакете и заменяется целиком. В `resources` допускаются только `money`, `slaves`, `stress`, `grace`.
+Раздел `starting_setup` — один объект с `resources`, `buildings`, `statuses`, `events`, как в `src/content/starting_setup.json`. `events` — массив объектов `{ "definition_id": "evnt_..." }`: события добавляются в очередь по порядку, пустой массив отключает стартовые события. Раздел может встречаться один раз в пакете и заменяется целиком. В `resources` допускаются только `money`, `slaves`, `stress`, `grace`.
 
 Раздел `examples` содержит массив записей `{ "id": "ExampleName", "definition": { ... } }`. Он сохраняет авторские примеры, но не регистрирует их как игровые сущности.
 

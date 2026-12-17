@@ -73,7 +73,12 @@ export function requirePermission(name) {
  * @returns {void}
  */
 export function recordFailure(action, error) {
-	runtime.error = { code: "TECHNICAL_ERROR", action, message: error.message, stack: error.stack ?? null }
+	runtime.error = {
+		code: "TECHNICAL_ERROR",
+		action,
+		message: error.message,
+		stack: error.stack ?? null,
+	}
 	runtime.annual_transition = false
 }
 

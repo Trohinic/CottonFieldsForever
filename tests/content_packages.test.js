@@ -62,7 +62,7 @@ test('unused invalid definitions, missing references and invalid starting setup 
         [{ jobs: [{ ...base.catalogs.jobs.job_cotton_field, id: 'job_broken', icon: ['missing'] }] }, /bad.*one.json.*job_broken.*icon/s],
         [{ buildings: [{ ...base.catalogs.buildings.bld_cotton_field, job_ids: ['missing'] }] }, /bad.*one.json.*missing/s],
         [{ concepts: [{ id: 'broken', name: 'Broken', description: '<missing>' }] }, /bad.*one.json.*missing/s],
-        [{ starting_setup: { ...base.catalogs.starting_setup, intro_event_id: 'missing' } }, /bad.*one.json.*starting_setup.*missing/s],
+        [{ starting_setup: { ...base.catalogs.starting_setup, events: [{ definition_id: 'missing' }] } }, /bad.*one.json.*starting_setup.*missing/s],
         [{ events: [{ ...base.catalogs.events.evnt_tutorial, id: 'evnt_broken', conditions: [{ type: 'cond_eventOptionIs', definition_id: 'evnt_tutorial', option_id: 'missing' }] }] }, /bad.*one.json.*missing/s],
     ]) {
         const before = structuredClone(Content)

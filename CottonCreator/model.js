@@ -45,7 +45,6 @@ const referenceKeys = new Set([
 	"building_id",
 	"job_ids",
 	"event_id",
-	"intro_event_id",
 ])
 function isReference(key, value, id) {
 	return referenceKeys.has(key) && value === id

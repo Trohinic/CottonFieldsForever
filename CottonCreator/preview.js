@@ -1,4 +1,7 @@
-import { createRichText, createIconGroup } from "../src/ui/tooltips/rich_text.js"
+import {
+	createRichText,
+	createIconGroup,
+} from "../src/ui/tooltips/rich_text.js"
 import { appendTooltipDetails } from "../src/ui/tooltips/entity_descriptions.js"
 import { initializeTooltips } from "../src/ui/tooltips/tooltips.js"
 
@@ -69,7 +72,12 @@ export function tooltipModel(entity) {
 	return { ...entity, sections }
 }
 
-export function initializePreview(root, getCatalogs, getDraft, showHidden = () => false) {
+export function initializePreview(
+	root,
+	getCatalogs,
+	getDraft,
+	showHidden = () => false,
+) {
 	function find(id) {
 		const draft = getDraft()
 		if (draft?.id === id) return draft
@@ -95,7 +103,11 @@ export function initializePreview(root, getCatalogs, getDraft, showHidden = () =
 				return entity
 			}
 		},
-		{ resolve_entity: find, show_metadata: () => true, show_hidden: showHidden },
+		{
+			resolve_entity: find,
+			show_metadata: () => true,
+			show_hidden: showHidden,
+		},
 	)
 
 	return function render(entity, kind) {
@@ -115,7 +127,13 @@ export function initializePreview(root, getCatalogs, getDraft, showHidden = () =
 			)
 			body.append(createRichText(entity.description ?? "", find))
 			card.append(heading, body)
-			appendTooltipDetails(card, tooltipModel(entity), find, true, showHidden())
+			appendTooltipDetails(
+				card,
+				tooltipModel(entity),
+				find,
+				true,
+				showHidden(),
+			)
 		} catch {
 			card.append(heading, body)
 			const note = document.createElement("p")
