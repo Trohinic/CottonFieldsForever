@@ -288,17 +288,17 @@ export function bindActions(root) {
 		else if (action === "export") downloadSave(root)
 		else if (action === "import") query(root, "#Import-File").click()
 		else if (action === "close-debug") toggleDebug(root, false)
-		else if (action === "debug-money")
+		else if (action === "debug-money" || action === "debug-money-down")
 			debugEffects({
 				type: "effct_changeMoney",
 				mode: "add",
-				amount: 100000,
+				amount: action === "debug-money" ? 100000 : -100000,
 			})
-		else if (action === "debug-slaves")
+		else if (action === "debug-slaves" || action === "debug-slaves-down")
 			debugEffects({
 				type: "effct_changeSlaves",
 				mode: "add",
-				amount: 10,
+				amount: action === "debug-slaves" ? 10 : -10,
 			})
 		else if (
 			action === "debug-stress-up" ||

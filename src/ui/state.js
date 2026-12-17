@@ -2,7 +2,7 @@
 const applications = new WeakMap()
 const PREFERENCES_KEY = "cotton-fields-ui-preferences"
 const DEFAULTS = {
-	hidden_statuses: false,
+	hidden_content: false,
 	extra_stats: false,
 	entity_metadata: false,
 }
@@ -12,6 +12,8 @@ export function getUI(root) {
 		const preferences = { ...DEFAULTS }
 		try {
 			const stored = JSON.parse(localStorage.getItem(PREFERENCES_KEY))
+			if (typeof stored?.hidden_statuses === "boolean" && stored.hidden_content === undefined)
+				preferences.hidden_content = stored.hidden_statuses
 			for (const key of Object.keys(DEFAULTS))
 				if (typeof stored?.[key] === "boolean")
 					preferences[key] = stored[key]

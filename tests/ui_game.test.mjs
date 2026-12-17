@@ -118,7 +118,7 @@ test("игровой интерфейс: действия, файлы, пере�
     await key("ё", "Backquote")
     await click('[data-action="debug-money"]')
     assert.equal(await view("game.getDebugState().money"), 101200)
-    for (const pref of ["hidden_statuses", "extra_stats", "entity_metadata"]) await click(`[data-preference="${pref}"]`)
+    for (const pref of ["hidden_content", "extra_stats", "entity_metadata"]) await click(`[data-preference="${pref}"]`)
     await key("Escape")
     assert.equal(await evaluate("document.querySelector('#debug-stats').hidden"), false)
     assert.equal(await evaluate("document.querySelectorAll('#Statuses .is-hidden-status').length"), 1)

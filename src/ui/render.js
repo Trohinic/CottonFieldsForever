@@ -275,12 +275,21 @@ function renderJobs(root, view) {
 		`Свободно: ${number(view.summary.free_slaves)} / ${number(view.summary.slaves)}`
 }
 
+function visibleContent(root, view, kind) {
+	return [
+		...view[kind],
+		...(view.debug && getUI(root).preferences.hidden_content
+			? view[`hidden_${kind}`] ?? []
+			: []),
+	]
+}
+
 function renderBuildings(root, view) {
 	const fields = query(root, "#farm-buildings")
 	const other = query(root, "#other-buildings")
 	fields.replaceChildren()
 	other.replaceChildren()
-	for (const building of [...view.buildings].sort(
+	for (const building of visibleContent(root, view, "buildings").sort(
 		(a, b) => a.cost_money - b.cost_money,
 	)) {
 		const item = element("div", "building-item")
@@ -326,8 +335,9 @@ function renderBuildings(root, view) {
 function renderDecisions(root, view) {
 	const list = query(root, "#Decisions")
 	list.replaceChildren()
-	query(root, "#Decision-Count").textContent = String(view.decisions.length)
-	for (const decision of view.decisions) {
+	const decisions = visibleContent(root, view, "decisions")
+	query(root, "#Decision-Count").textContent = String(decisions.length)
+	for (const decision of decisions) {
 		const item = element("div", "decision")
 		const button = actionButton("", "decision", decision.id, decision)
 		const name = element("span", "decision-name")
@@ -358,19 +368,14 @@ function renderDecisions(root, view) {
 		item.append(button)
 		list.append(item)
 	}
-	if (!view.decisions.length)
+	if (!decisions.length)
 		list.append(element("p", "panel-note", "Пока нет доступных решений."))
 }
 
 function renderStatuses(root, view) {
 	const list = query(root, "#Statuses")
 	list.replaceChildren()
-	const statuses = [
-		...view.statuses,
-		...(view.debug && getUI(root).preferences.hidden_statuses
-			? view.hidden_statuses
-			: []),
-	]
+	const statuses = visibleContent(root, view, "statuses")
 	for (const status of statuses) {
 		const node = element(
 			"span",

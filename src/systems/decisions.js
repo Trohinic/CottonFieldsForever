@@ -68,13 +68,15 @@ function isAvailable(state, decision, usage) {
  * decision содержит копию определения и текущие счётчики; причин отказа нет.
  * @returns {{decision: Object, is_available: boolean}[]}
  */
-export function getDecisionOptions(state) {
+export function getDecisionOptions(state, { include_hidden = false } = {}) {
 	const options = []
 	for (const id of Object.keys(Registry.decision)) {
 		const decision = getDecision(id)
 		const usage = getUsage(state, id)
-		if (!isVisible(state, decision, usage)) continue
+		const is_visible = isVisible(state, decision, usage)
+		if (!is_visible && !include_hidden) continue
 		options.push({
+			...(include_hidden ? { is_visible } : {}),
 			decision: { ...structuredClone(decision), ...usage },
 			is_available: isAvailable(state, decision, usage),
 		})

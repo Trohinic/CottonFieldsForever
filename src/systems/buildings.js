@@ -157,11 +157,12 @@ export function checkConstruction(state, building_id) {
  * @param {GameStateData} state Состояние для чтения.
  * @returns {Object[]} Чистые модели доступного строительства по возрастанию цены.
  */
-export function getBuildingOptions(state) {
+export function getBuildingOptions(state, { include_hidden = false } = {}) {
 	return Object.keys(Registry.building)
 		.map((id) => getBuildingDefinition(id))
 		.filter(
 			(definition) =>
+				include_hidden ||
 				countBuilding(state, definition.id) > 0 ||
 				checkConditions(state, definition.is_visible_conditions ?? [], {
 					source: definition,
