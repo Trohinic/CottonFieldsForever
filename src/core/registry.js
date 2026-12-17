@@ -1,11 +1,10 @@
 /** Каталоги defined-сущностей и разрешение ссылок. Примеры контента не регистрируются автоматически. */
 
-import { isTagSelector, validateEntitySelector } from "../validation/selectors.js"
-import { Buildings } from "../content/buildings.js"
-import { Jobs } from "../content/jobs.js"
-import { Statuses } from "../content/statuses.js"
-import { Decisions } from "../content/decisions.js"
-import { Events } from "../content/events.js"
+import {
+	isTagSelector,
+	validateEntitySelector,
+} from "../validation/selectors.js"
+import { Buildings, Jobs, Statuses, Decisions, Events } from "./content.js"
 import { validateEntityIcons } from "../validation/icons.js"
 
 /** Каталоги по виду сущности; ключи вложенных объектов — ID определений. */
@@ -41,7 +40,10 @@ export function getDefinition(entity_kind, entity_id) {
 	if (!Object.hasOwn(Registry, entity_kind)) {
 		throw new Error(`Неизвестный вид сущности: ${entity_kind}`)
 	}
-	if (typeof entity_id !== "string" || !Object.hasOwn(Registry[entity_kind], entity_id)) {
+	if (
+		typeof entity_id !== "string" ||
+		!Object.hasOwn(Registry[entity_kind], entity_id)
+	) {
 		throw new Error(`Неизвестный ID ${entity_kind}: ${entity_id}`)
 	}
 	const definition = Registry[entity_kind][entity_id]
@@ -70,18 +72,26 @@ export function resolveEntity(entity_kind, instance) {
 			return getDefinition(entity_kind, instance.definition_id)
 		}
 		const definition = instance.event
-		if (!definition || typeof definition.id !== "string" || !Array.isArray(definition.tags)) {
+		if (
+			!definition ||
+			typeof definition.id !== "string" ||
+			!Array.isArray(definition.tags)
+		) {
 			throw new Error("Некорректное dynamic-определение события")
 		}
 		validateEntityIcons(definition)
 		return definition
 	}
-	if (entity_kind === "job" && !["permanent", "temporary"].includes(instance.mode)) {
+	if (
+		entity_kind === "job" &&
+		!["permanent", "temporary"].includes(instance.mode)
+	) {
 		throw new Error("Неизвестный mode работы")
 	}
 	if (entity_kind === "decision" && !Object.hasOwn(instance, "tags"))
 		return getDefinition(entity_kind, instance.id)
-	const is_dynamic = entity_kind !== "building" && Object.hasOwn(instance, "tags")
+	const is_dynamic =
+		entity_kind !== "building" && Object.hasOwn(instance, "tags")
 	if (is_dynamic) {
 		if (typeof instance.id !== "string" || !Array.isArray(instance.tags)) {
 			throw new Error(`Некорректное dynamic-определение ${entity_kind}`)
@@ -101,7 +111,9 @@ export function resolveEntity(entity_kind, instance) {
 export function hasTag(entity, tag) {
 	if (!isTagSelector(tag) || !entity || !Array.isArray(entity.tags))
 		throw new Error("Для поиска необходимы tag и массив tags определения")
-	return (Array.isArray(tag) ? tag : [tag]).every((entry) => entry === "all" || entity.tags.includes(entry))
+	return (Array.isArray(tag) ? tag : [tag]).every(
+		(entry) => entry === "all" || entity.tags.includes(entry),
+	)
 }
 
 /**
@@ -116,7 +128,12 @@ export function resolveEntitySelector(kind, selector, context) {
 	if (selector.id !== "self") return selector
 	const key = kind === "active_status" ? "status" : kind
 	const entity = context?.[key]
-	if (!entity || typeof entity.id !== "string" || !entity.id || (kind !== "decision" && !entity.definition_id))
+	if (
+		!entity ||
+		typeof entity.id !== "string" ||
+		!entity.id ||
+		(kind !== "decision" && !entity.definition_id)
+	)
 		throw new Error(`self: нет текущего runtime-источника ${kind}`)
 	return { id: entity.id }
 }
@@ -130,6 +147,10 @@ export function resolveEntitySelector(kind, selector, context) {
  */
 export function matchesEntitySelector(kind, instance, selector) {
 	if (Object.hasOwn(selector, "id")) return instance.id === selector.id
-	if (Object.hasOwn(selector, "definition_id")) return (kind === "decision" ? instance.id : instance.definition_id) === selector.definition_id
+	if (Object.hasOwn(selector, "definition_id"))
+		return (
+			(kind === "decision" ? instance.id : instance.definition_id) ===
+			selector.definition_id
+		)
 	return hasTag(resolveEntity(kind, instance), selector.tag)
 }

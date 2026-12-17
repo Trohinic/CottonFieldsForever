@@ -159,7 +159,7 @@ export const EffectHandlers = {
 		setDecisionCooldown(state, effect, effect.cooldown, context)
 	},
 	effct_removeBuilding(state, effect, context) {
-		removeBuildings(state, effect, context)
+		removeBuildings(state, effect, context, effect.amount)
 	},
 	effct_removeJob(state, effect, context) {
 		removeJobs(state, effect, context)
@@ -185,6 +185,19 @@ export const EffectHandlers = {
 			enumerable: true,
 			configurable: true,
 		})
+	},
+	effct_changeData(state, effect) {
+		if (!Object.hasOwn(state.data, effect.key)) {
+			EffectHandlers.effct_setData(state, { key: effect.key, value: effect.amount })
+			return
+		}
+		const current = state.data[effect.key]
+		if (!Number.isFinite(current))
+			throw new Error(`data[${JSON.stringify(effect.key)}]: ожидалось конечное число`)
+		const result = effect.mode === "add" ? current + effect.amount : current * effect.amount
+		if (!Number.isFinite(result))
+			throw new Error("Числовая операция дала бесконечный результат")
+		state.data[effect.key] = result
 	},
 	effct_if(state, effect, context) {
 		const passed = Array.isArray(effect.condition)

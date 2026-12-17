@@ -9,17 +9,36 @@ import { getCalendarDate } from "../utils/other.js"
  * @returns {{id: string, definition_id: string}} Идентификаторы нового экземпляра.
  */
 export function createEntityIdentity(state, definition_id) {
-	if (typeof definition_id !== "string" || !definition_id || definition_id === "self")
-		throw new Error("definition_id: ожидалась непустая строка, отличная от self")
-	if (!Number.isSafeInteger(state.id_counter) || state.id_counter < 0 ||
-		!Number.isSafeInteger(state.id_counter + 1))
+	if (
+		typeof definition_id !== "string" ||
+		!definition_id ||
+		definition_id === "self"
+	)
+		throw new Error(
+			"definition_id: ожидалась непустая строка, отличная от self",
+		)
+	if (
+		!Number.isSafeInteger(state.id_counter) ||
+		state.id_counter < 0 ||
+		!Number.isSafeInteger(state.id_counter + 1)
+	)
 		throw new Error("id_counter: переполнение или некорректный счётчик")
 	const date = getCalendarDate(state.turn)
 	const number = state.id_counter + 1
 	const month = String(date.month).padStart(2, "0")
 	const id = `${definition_id}_${date.year}_${month}_${number}`
-	const collections = ["jobs", "buildings", "active_statuses", "event_queue", "event_history"]
-	if (collections.some((key) => state[key]?.some((entity) => entity.id === id)))
+	const collections = [
+		"jobs",
+		"buildings",
+		"active_statuses",
+		"event_queue",
+		"event_history",
+	]
+	if (
+		collections.some((key) =>
+			state[key]?.some((entity) => entity.id === id),
+		)
+	)
 		throw new Error(`Повторный runtime ID: ${id}; проверьте id_counter`)
 	state.id_counter = number
 	return { id, definition_id }
@@ -36,18 +55,34 @@ export function validateEntityIdentities(state) {
 		throw new Error("id_counter: ожидалось неотрицательное целое")
 	const ids = new Set()
 	const numbers = new Set()
-	for (const key of ["jobs", "buildings", "active_statuses", "event_queue", "event_history"]) {
-		if (!Array.isArray(state[key])) throw new Error(`${key}: ожидался массив`)
+	for (const key of [
+		"jobs",
+		"buildings",
+		"active_statuses",
+		"event_queue",
+		"event_history",
+	]) {
+		if (!Array.isArray(state[key]))
+			throw new Error(`${key}: ожидался массив`)
 		for (const entity of state[key]) {
-			if (!entity || typeof entity.id !== "string" || typeof entity.definition_id !== "string" ||
-				!entity.definition_id || entity.definition_id === "self" || !entity.id.startsWith(entity.definition_id + "_"))
+			if (
+				!entity ||
+				typeof entity.id !== "string" ||
+				typeof entity.definition_id !== "string" ||
+				!entity.definition_id ||
+				entity.definition_id === "self" ||
+				!entity.id.startsWith(entity.definition_id + "_")
+			)
 				throw new Error("Ожидались runtime id и исходный definition_id")
 			const suffix = entity.id.slice(entity.definition_id.length + 1)
 			const match = /^(\d+)_(0[1-9]|1[0-2])_([1-9]\d*)$/.exec(suffix)
 			const number = match ? Number(match[3]) : NaN
 			if (!Number.isSafeInteger(number) || number > state.id_counter)
 				throw new Error("ID не соответствует формату или id_counter")
-			if (ids.has(entity.id) || numbers.has(number)) throw new Error("Повторный runtime ID или номер общего счётчика")
+			if (ids.has(entity.id) || numbers.has(number))
+				throw new Error(
+					"Повторный runtime ID или номер общего счётчика",
+				)
 			ids.add(entity.id)
 			numbers.add(number)
 		}

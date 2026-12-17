@@ -2,6 +2,7 @@
 import { GameRules } from "../core/constants.js"
 import { validateGameState } from "../validation/game_state.js"
 import { getCalendarDate } from "./other.js"
+import { getContentPackages } from "../core/content.js"
 
 const SLOT_PREFIX = `${GameRules.SAVE_KEY}:`
 
@@ -10,6 +11,7 @@ export function serializeGame(state, metadata = {}) {
 	return JSON.stringify({
 		...metadata,
 		version: GameRules.SAVE_VERSION,
+		content_packages: getContentPackages(),
 		state,
 	})
 }
@@ -21,6 +23,8 @@ export function parseSave(serialized_save) {
 	if (!save || save.version !== GameRules.SAVE_VERSION)
 		throw new Error("Неизвестная версия сохранения")
 	validateGameState(save.state)
+	if (save.content_packages !== undefined && (!Array.isArray(save.content_packages) || save.content_packages.some(pack => !pack || typeof pack.id !== 'string' || typeof pack.version !== 'string' || (pack.folder !== undefined && typeof pack.folder !== 'string'))))
+		throw new Error('Неверный список пакетов контента в сохранении')
 	if (
 		Object.hasOwn(save, "saved_at") &&
 		(typeof save.saved_at !== "string" ||
@@ -37,9 +41,23 @@ export function parseSave(serialized_save) {
 
 /** Сначала полная проверка; затем замена полей с сохранением ссылки на объект. */
 export function restoreGame(state, serialized_save) {
-	const restored = parseSave(serialized_save).state
+	const save = parseSave(serialized_save)
+	const restored = save.state
 	for (const key of Object.keys(state)) delete state[key]
 	Object.defineProperties(state, Object.getOwnPropertyDescriptors(restored))
+	return getSaveContentWarning(save)
+}
+
+export function getSaveContentWarning(save) {
+	const current = getContentPackages()
+	const identity = packs => packs.map(({ id, version, folder }) => ({ id, version, ...(folder ? { folder } : {}) }))
+	if (save.content_packages === undefined || JSON.stringify(identity(save.content_packages)) !== JSON.stringify(identity(current))) return {
+		code: 'CONTENT_CHANGED',
+		message: save.content_packages === undefined
+			? 'В сохранении нет сведений о пакетах контента. Совместимость проверена, загрузка разрешена.'
+			: 'Состав, версии или порядок пакетов контента изменились. Совместимость проверена, загрузка разрешена.',
+	}
+	return null
 }
 
 export function createSaveName(state, now = new Date()) {
@@ -79,7 +97,7 @@ export function loadFromStorage(
 		slot_key === GameRules.AUTOSAVE_KEY ? slot_key : SLOT_PREFIX + slot_key
 	const serialized = storage.getItem(key)
 	if (serialized === null) throw new Error("Сохранение не найдено")
-	restoreGame(state, serialized)
+	return restoreGame(state, serialized)
 }
 
 /** Удаляет только игровой слот; чтение/проверка содержимого не нужны даже для повреждённого JSON. */
@@ -106,6 +124,7 @@ export function listStorageSaves(storage = globalThis.localStorage) {
 				turn: save.state.turn,
 				date: getCalendarDate(save.state.turn),
 				is_valid: true,
+				content_warning: getSaveContentWarning(save),
 			})
 		} catch (error) {
 			slots.push({

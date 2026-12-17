@@ -3,6 +3,7 @@
 import { isTagSelector } from "./selectors.js"
 import { isJsonValue } from "../utils/json.js"
 import { getCalendarDate } from "../utils/other.js"
+import { validateVisibility } from "../utils/primitive_visibility.js"
 
 /** Обязательные поля условий; остальные поля не влияют на проверку. */
 const ConditionFields = {
@@ -49,6 +50,7 @@ export function validateCondition(condition) {
 	) {
 		throw new Error("Ожидался объект условия с полем type")
 	}
+	validateVisibility(condition)
 	if (
 		typeof condition.type !== "string" ||
 		!Object.hasOwn(ConditionFields, condition.type)

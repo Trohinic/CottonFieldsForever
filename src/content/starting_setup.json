@@ -1,0 +1,29 @@
+{
+	"starting_setup": {
+		"resources": {
+			"money": 5000,
+			"slaves": 10,
+			"stress": 50,
+			"grace": -20
+		},
+		"buildings": [
+			{
+				"definition_id": "bld_cotton_field",
+				"amount": 1
+			},
+			{
+				"definition_id": "bld_slave_shack",
+				"amount": 1
+			}
+		],
+		"statuses": [
+			{
+				"definition_id": "sts_starting_housing"
+			}
+		],
+		"events": [
+			{ "definition_id": "evnt_early_development" },
+			{ "definition_id": "evnt_tutorial_1" }
+		]
+	}
+}

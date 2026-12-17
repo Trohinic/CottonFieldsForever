@@ -1,6 +1,6 @@
 /** Чистый сбор бонусов по текущему состоянию и их расчёт без округления и ограничений. */
 
-import { ModifierDefinitions } from "../content/modifiers.js"
+import { ModifierDefinitions } from "../core/content.js"
 import { hasTag, resolveEntity } from "../core/registry.js"
 import {
 	validateModifier,

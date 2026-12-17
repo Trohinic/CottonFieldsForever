@@ -280,9 +280,11 @@ export function loadGame(slot_name, { debug } = {}) {
 	if (debug !== undefined && typeof debug !== "boolean")
 		reject("INVALID_ARGUMENT", "debug должен быть boolean")
 	requireLoad()
-	storageOperation(() => loadFromStorage(GameState, slot_name))
-	completeLoad()
+	const warning = storageOperation(() =>
+		loadFromStorage(GameState, slot_name),
+	)
 	if (debug !== undefined) startSession(debug)
+	completeLoad(warning)
 }
 /**
  * Читает сведения о ручных слотах и автослоте, включая отметки повреждённых сохранений.
@@ -332,8 +334,10 @@ export function exportSave() {
  */
 export function importSave(serialized_save) {
 	requireLoad()
-	storageOperation(() => restoreGame(GameState, serialized_save))
-	completeLoad()
+	const warning = storageOperation(() =>
+		restoreGame(GameState, serialized_save),
+	)
+	completeLoad(warning)
 }
 
 /**
@@ -370,15 +374,24 @@ export function executeDebugEffects(input) {
  */
 export function getDebugState() {
 	requireInitialized()
-	if (!getSessionSnapshot().debug) reject("DEBUG_DISABLED", "Режим отладки выключен")
+	if (!getSessionSnapshot().debug)
+		reject("DEBUG_DISABLED", "Режим отладки выключен")
 	return structuredClone(GameState)
 }
 
 /** Изменяет стресс точно на delta, без игровых модификаторов, в пределах 0–100. Только debug. */
 export function changeDebugStress(delta) {
 	requirePermission("debug_effects")
-	if (!Number.isSafeInteger(delta)) reject("INVALID_ARGUMENT", "Изменение стресса должно быть целым")
-	runGameAction("changeDebugStress", () => {
-		GameState.stress = Math.min(GameRules.MAX_STRESS, Math.max(GameRules.MIN_STRESS, GameState.stress + delta))
-	}, "debug_effects")
+	if (!Number.isSafeInteger(delta))
+		reject("INVALID_ARGUMENT", "Изменение стресса должно быть целым")
+	runGameAction(
+		"changeDebugStress",
+		() => {
+			GameState.stress = Math.min(
+				GameRules.MAX_STRESS,
+				Math.max(GameRules.MIN_STRESS, GameState.stress + delta),
+			)
+		},
+		"debug_effects",
+	)
 }

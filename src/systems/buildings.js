@@ -157,11 +157,12 @@ export function checkConstruction(state, building_id) {
  * @param {GameStateData} state Состояние для чтения.
  * @returns {Object[]} Чистые модели доступного строительства по возрастанию цены.
  */
-export function getBuildingOptions(state) {
+export function getBuildingOptions(state, { include_hidden = false } = {}) {
 	return Object.keys(Registry.building)
 		.map((id) => getBuildingDefinition(id))
 		.filter(
 			(definition) =>
+				include_hidden ||
 				countBuilding(state, definition.id) > 0 ||
 				checkConditions(state, definition.is_visible_conditions ?? [], {
 					source: definition,
@@ -328,19 +329,26 @@ export function addBuilding(state, building_id, amount, context) {
 }
 
 /**
- * Удаляет все совпавшие по тегу готовые здания без возврата; стройки сохраняет.
+ * Удаляет готовые экземпляры по порядку buildings без возврата; стройки сохраняет.
  * @param {GameStateData} state Изменяемое состояние.
  * @param {Object|string|string[]} selector Выбор id/definition_id/tag либо прямой тег.
  * @param {EntityContext} [context] Контекст вызывающего эффекта.
+ * @param {number} [amount] Общий лимит удаления; без него удаляются все совпадения.
  * @returns {void}
  */
-export function removeBuildings(state, selector, context) {
+export function removeBuildings(state, selector, context, amount) {
+	if (amount !== undefined) validateBuildingInteger(amount, "amount")
 	if (typeof selector === "string" || Array.isArray(selector)) selector = { tag: selector }
 	selector = resolveEntitySelector("building", selector, context)
-	const removed = state.buildings.filter((building) => matchesEntitySelector("building", building, selector))
-	state.buildings = state.buildings.filter(
-		(building) => !removed.includes(building),
-	)
+	if (amount === 0) return
+	let remaining = amount ?? Infinity
+	state.buildings = state.buildings.filter((building) => {
+		if (remaining === 0 || !matchesEntitySelector("building", building, selector)) return true
+		const removed = Math.min(building.amount, remaining)
+		building.amount -= removed
+		remaining -= removed
+		return building.amount > 0
+	})
 	syncBuildingJobs(state)
 }
 

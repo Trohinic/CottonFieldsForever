@@ -19,7 +19,7 @@ import {
 } from "../systems/buildings.js"
 import { getDecisionOptions } from "../systems/decisions.js"
 import { getCurrentEvent, calculateDifficulty } from "../systems/events.js"
-import { buildEntityTooltips } from "./entity_details.js"
+import { buildEntityTooltips } from "../ui/tooltips/entity_details.js"
 import { calculateModifiedValue } from "../systems/modifiers.js"
 import {
 	calculateForecast,
@@ -66,8 +66,14 @@ export function commandPermissions(state, runtime) {
 		export: availability([...menu]),
 		load: availability(runtime.error ? [] : [...menu]),
 		debug_effects: availability([
-			...gameplay.filter(item => item.code !== "WRONG_PHASE" && item.code !== "GAME_FINISHED"),
-			...(state.phase === "compute" ? [reason("WRONG_PHASE", "Дождитесь завершения расчёта")] : []),
+			...gameplay.filter(
+				(item) =>
+					item.code !== "WRONG_PHASE" &&
+					item.code !== "GAME_FINISHED",
+			),
+			...(state.phase === "compute"
+				? [reason("WRONG_PHASE", "Дождитесь завершения расчёта")]
+				: []),
 			...(!runtime.debug
 				? [reason("DEBUG_DISABLED", "Режим отладки выключен")]
 				: []),
@@ -151,7 +157,9 @@ export function buildGameView(state, runtime) {
 	})
 	// Система предлагает сортированный список; публичный API сохраняет авторский порядок каталога.
 	const options = new Map(
-		getBuildingOptions(state).map((item) => [item.id, item]),
+		getBuildingOptions(state, { include_hidden: runtime.debug }).map(
+			(item) => [item.id, item],
+		),
 	)
 	const buildings = Object.keys(Registry.building)
 		.filter((id) => options.has(id))
@@ -179,6 +187,14 @@ export function buildGameView(state, runtime) {
 			]
 			return {
 				id,
+				is_visible:
+					option.amount > 0 ||
+					!conditionReasons(
+						state,
+						option.is_visible_conditions ?? [],
+						{ source: option, building: option },
+						"BUILDING_HIDDEN",
+					).length,
 				definition_id: id,
 				runtime_id: instance?.id ?? null,
 				...display(option),
@@ -216,10 +232,20 @@ export function buildGameView(state, runtime) {
 				),
 			}
 		})
-	const decisions = getDecisionOptions(state).map(({ decision }) => {
+	const decisions = getDecisionOptions(state, {
+		include_hidden: runtime.debug,
+	}).map(({ decision, is_visible = true }) => {
 		const context = { source: decision, decision }
 		const reasons = [
 			...permissions.gameplay.reasons,
+			...(!is_visible
+				? [
+						reason(
+							"DECISION_HIDDEN",
+							"Решение скрыто условиями видимости или исчерпано",
+						),
+					]
+				: []),
 			...(decision.cooldown > 0
 				? [reason("COOLDOWN", `Осталось месяцев: ${decision.cooldown}`)]
 				: []),
@@ -235,6 +261,7 @@ export function buildGameView(state, runtime) {
 		]
 		return {
 			id: decision.id,
+			is_visible,
 			...display(decision),
 			cooldown: decision.cooldown,
 			uses: decision.uses,
@@ -281,8 +308,21 @@ export function buildGameView(state, runtime) {
 		is_finished: isGameFinished(state),
 		debug: runtime.debug,
 		entities: buildEntityTooltips(state),
-		hidden_statuses: runtime.debug ? all_statuses.filter(item => !item.is_visible) : [],
-		debug_summary: runtime.debug ? { grace: state.grace, difficulty: calculateDifficulty(state.turn) } : null,
+		hidden_statuses: runtime.debug
+			? all_statuses.filter((item) => !item.is_visible)
+			: [],
+		hidden_buildings: runtime.debug
+			? buildings.filter((item) => !item.is_visible)
+			: [],
+		hidden_decisions: runtime.debug
+			? decisions.filter((item) => !item.is_visible)
+			: [],
+		debug_summary: runtime.debug
+			? {
+					grace: state.grace,
+					difficulty: calculateDifficulty(state.turn),
+				}
+			: null,
 		permissions,
 		error: runtime.error,
 		notice: runtime.notice,
@@ -294,11 +334,13 @@ export function buildGameView(state, runtime) {
 			free_slaves: free,
 			max_slaves: housing,
 			stress: state.stress,
-			power: calculateModifiedValue(state, "modf_jobEfficiency") - (1 - calculateStressEfficiency(state)),
+			power:
+				calculateModifiedValue(state, "modf_jobEfficiency") -
+				(1 - calculateStressEfficiency(state)),
 			forecast:
 				isGameFinished(state) || runtime.error
 					? null
-					: calculateForecast(state),
+					: calculateForecast(state, { include_sources: true }),
 			construction_slots: calculateConstructionSlots(state),
 			construction_slots_used: jobs.filter((job) =>
 				job.tags.includes("construction"),
@@ -312,9 +354,9 @@ export function buildGameView(state, runtime) {
 				jobs.filter((job) => job.tags.includes("construction")).length,
 		},
 		jobs,
-		buildings,
-		decisions,
-		statuses: all_statuses.filter(item => item.is_visible),
+		buildings: buildings.filter((item) => item.is_visible),
+		decisions: decisions.filter((item) => item.is_visible),
+		statuses: all_statuses.filter((item) => item.is_visible),
 		current_event,
 	})
 }

@@ -15,6 +15,7 @@ export function scaleEffect(effect, scale) {
 	const scaled = structuredClone(effect)
 	const numeric_types = [
 		"effct_changeMoney",
+		"effct_changeData",
 		"effct_changeStress",
 		"effct_changeGrace",
 		"effct_changeSlaves",
