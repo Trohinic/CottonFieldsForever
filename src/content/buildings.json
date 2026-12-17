@@ -37,7 +37,7 @@
         "corn_field"
       ],
       "name": "Кукурузные поля",
-      "description": "Желтое золото. На самом деле любое золото желтое, но это ещё можно есть \n\nДобавляет 10 мест к общей работе [bld_corn_field]",
+      "description": "Желтое золото. На самом деле любое золото желтое, но это ещё можно есть \n\nДобавляет 10 мест к общей работе [job_corn_field]",
       "tags": [
         "field",
         "corn"
@@ -73,7 +73,7 @@
         "coffee_field"
       ],
       "name": "Кофейные поля",
-      "description": "Источни энергии, горькости и проблем со сноим. \n\n Добавляет 10 мест к общей работе [bld_coffee_field]",
+      "description": "Источни энергии, горькости и проблем со сноим. \n\n Добавляет 10 мест к общей работе [job_coffee_field]",
       "tags": [
         "field",
         "coffee"
@@ -110,7 +110,7 @@
         "tobacco_field"
       ],
       "name": "Табачные поля",
-      "description": "Все мы любим дунуть сладко\n\nДобавляет 5 мест к общей работе [bld_tobacco_field]",
+      "description": "Все мы любим дунуть сладко\n\nДобавляет 5 мест к общей работе [job_tobacco_field]",
       "tags": [
         "field",
         "tobacco"
@@ -147,7 +147,7 @@
         "watermelon_field"
       ],
       "name": "Арбузные поля",
-      "description": "Добавляет 10 мест к общей работе [bld_watermelon_field]",
+      "description": "Один из основных источников пропитания\n\nДобавляет 10 мест к общей работе [job_watermelon_field]",
       "tags": [
         "field",
         "watermelon"
@@ -224,7 +224,7 @@
         "slave_shack"
       ],
       "name": "Хижина раба",
-      "description": "Увеличивает вместимость жилья на 10.",
+      "description": "Небольшой деревянный домик, позволяющий жить кучке рабов",
       "tags": [
         "housing",
         "slave_shack"
@@ -294,7 +294,7 @@
         "forge"
       ],
       "name": "Кузня",
-      "description": "Полезное в хозяйстве дело\n\nДобавляет 1 мест к общей работе [bld_forge]",
+      "description": "Полезное в хозяйстве дело\n\nДобавляет 1 мест к общей работе [job_forge]",
       "tags": [
         "forge"
       ],
@@ -330,7 +330,7 @@
         "overseer"
       ],
       "name": "Хижина надсмотрщика",
-      "description": "Добавляет 1 мест к общей работе [bld_overseer]",
+      "description": "Добавляет 1 мест к общей работе [job_overseer]",
       "tags": [
         "overseer"
       ],

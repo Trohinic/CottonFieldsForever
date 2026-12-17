@@ -220,7 +220,7 @@
             {
               "type": "effct_changeMoney",
               "mode": "add",
-              "amount": 10000
+              "amount": 5500
             }
           ]
         },
@@ -305,7 +305,28 @@
           "no_tooltip": true,
           "conditions": [],
           "is_visible_conditions": [],
-          "effects": []
+          "effects": [
+            {
+              "type": "effct_randomChance",
+              "is_visible": false,
+              "chance": 50,
+              "success": [
+                {
+                  "type": "effct_changeStress",
+                  "is_visible": true,
+                  "mode": "add",
+                  "amount": -10
+                }
+              ],
+              "failure": [
+                {
+                  "type": "effct_addEventToQueue",
+                  "is_visible": false,
+                  "definition_id": "evnt_giant_pumpkin_bad_slaves_poisoning"
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "opt_sell_on_market",
