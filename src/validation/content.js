@@ -9,6 +9,7 @@ import { validateEntityIcons } from './icons.js'
 import { validateConditionTree } from './conditions.js'
 import { createNewGameState } from '../core/new_game.js'
 import { validateGameState } from './game_state.js'
+import { validateVisibility } from '../utils/primitive_visibility.js'
 
 const validators = { buildings: validateBuildingDefinition, jobs: value => validateJobDefinition(value, value.mode), statuses: validateStatusDefinition, decisions: validateDecisionDefinition, events: validateEventDefinition }
 
@@ -43,6 +44,7 @@ export function validateLoadedContent() {
                     if (typeof value.name !== 'string' || typeof value.description !== 'string') throw new Error('name и description должны быть строками')
                     validateEntityIcons(value)
                 } else if (section === 'modifiers') {
+                    validateVisibility(value)
                     if (!Number.isFinite(value.default_base) || typeof value.requires_tag !== 'boolean') throw new Error('Ожидались числовой default_base и boolean requires_tag')
                     if (value.target_kind !== undefined && !Object.hasOwn(kindSections, value.target_kind)) throw new Error('Неизвестный target_kind')
                 }

@@ -413,6 +413,7 @@ export function resetTooltips(root) {
 				: ui.tips.get(key),
 		{
 			resolve_entity: (id) => ui.view?.entities[id],
+			show_hidden: () => Boolean(ui.view?.debug && ui.preferences.hidden_content),
 			show_metadata: () =>
 				Boolean(ui.view?.debug && ui.preferences.entity_metadata),
 		},

@@ -1,4 +1,5 @@
 import { ModifierDefinitions } from '../src/core/content.js'
+import { isPrimitiveVisible } from '../src/utils/primitive_visibility.js'
 
 const code = (name, initial = []) => ({ name, type: 'code', initial })
 const number = (name, initial, optional = false) => ({ name, type: 'number', initial, optional })
@@ -44,7 +45,7 @@ export function newEntity(kind) {
 }
 
 export const templates = {}
-function template(type, fields) { templates[type] = { type, ...fields } }
+function template(type, fields) { templates[type] = { type, is_visible: isPrimitiveVisible({ type }, ModifierDefinitions), ...fields } }
 for (const suffix of ['Money', 'Stress', 'Grace', 'Slaves']) template(`effct_change${suffix}`, { mode: 'add', amount: 0 })
 for (const suffix of ['JobProgress', 'StatusDuration', 'DecisionCooldown']) template(`effct_change${suffix}`, { tag: 'all', mode: 'add', amount: 0 })
 template('effct_changeStatusVisibility', { tag: 'all', visibility: true })
@@ -61,9 +62,9 @@ template('effct_setData', { key: '', value: null })
 template('effct_changeData', { key: '', mode: 'add', amount: 0 })
 template('effct_randomChance', { chance: 50, success: [], failure: [] })
 template('effct_randomList', { options: [{ weight: 1, effects: [] }] })
-template('effct_if', { condition: { type: 'cond_moneyAtLeast', amount: 0 }, then: [], else: [] })
+template('effct_if', { condition: { type: 'cond_moneyAtLeast', is_visible: true, amount: 0 }, then: [], else: [] })
 for (const type of ['any', 'all']) template(`cond_${type}`, { conditions: [] })
-template('cond_not', { condition: { type: 'cond_moneyAtLeast', amount: 0 } })
+template('cond_not', { condition: { type: 'cond_moneyAtLeast', is_visible: true, amount: 0 } })
 for (const resource of ['money', 'slaves', 'stress', 'grace']) for (const comparison of ['AtLeast', 'Below']) template(`cond_${resource}${comparison}`, { amount: 0 })
 for (const comparison of ['Is', 'AtLeast', 'Below']) template(`cond_year${comparison}`, { year: 1800 })
 template('cond_seasonIs', { season: 'Winter' })

@@ -6,7 +6,7 @@
       "name": "Туториал",
       "description": "Cotton Fields Forever - это браузерная пошаговая стратегия в сеттинге южной плантации чернокожих 1800х годов. \n\nХотите пройти обучения?",
       "tags": [
-        "tutorial"
+        "system"
       ],
       "weight": -1000,
       "base_cooldown": 0,

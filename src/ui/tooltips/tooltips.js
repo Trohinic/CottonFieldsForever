@@ -138,6 +138,7 @@ export function initializeTooltips(
 			definition,
 			resolve_entity,
 			options.show_metadata?.() ?? false,
+			options.show_hidden?.() ?? false,
 		)
 		document.body.append(panel)
 		anchor.setAttribute("aria-describedby", panel.id)

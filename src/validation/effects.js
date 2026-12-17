@@ -9,6 +9,7 @@ import { validateBuildingDefinition, validateBuildingInteger } from "./buildings
 import { validateStatusAddition } from "./statuses.js"
 import { validateConditionTree } from "./conditions.js"
 import { validateEventAddition } from "./events.js"
+import { validateVisibility } from "../utils/primitive_visibility.js"
 
 /** Обязательные поля известных типов; ссылки и вложенные списки проверяются отдельно. */
 const EffectFields = {
@@ -109,6 +110,7 @@ export function validateEffect(effect) {
 	try {
 		if (!matchesType(effect, "object"))
 			throw new Error("Ожидался объект эффекта")
+		validateVisibility(effect)
 		if (
 			typeof effect.type !== "string" ||
 			!Object.hasOwn(EffectFields, effect.type)

@@ -2,87 +2,103 @@
   "modifiers": [
     {
       "id": "modf_jobCapacity",
+      "is_visible": true,
       "default_base": 0,
       "requires_tag": true,
       "target_kind": "job"
     },
     {
       "id": "modf_jobEfficiency",
+      "is_visible": true,
       "default_base": 1,
       "requires_tag": true,
       "target_kind": "job"
     },
     {
       "id": "modf_maxSlaves",
+      "is_visible": true,
       "default_base": 0,
       "requires_tag": false
     },
     {
       "id": "modf_slavePurchaseCost",
+      "is_visible": true,
       "default_base": 0,
       "requires_tag": false
     },
     {
       "id": "modf_slaveUpkeep",
+      "is_visible": true,
       "default_base": 1,
       "requires_tag": false
     },
     {
       "id": "modf_slaveBirthRate",
+      "is_visible": true,
       "default_base": 0,
       "requires_tag": false
     },
     {
       "id": "modf_constructionSpeed",
+      "is_visible": true,
       "default_base": 1,
       "requires_tag": false
     },
     {
       "id": "modf_constructionSlots",
+      "is_visible": true,
       "default_base": 0,
       "requires_tag": false
     },
     {
       "id": "modf_farmSize",
+      "is_visible": true,
       "default_base": 0,
       "requires_tag": false
     },
     {
       "id": "modf_maxBuildings",
+      "is_visible": true,
       "default_base": 0,
       "requires_tag": true,
       "target_kind": "building"
     },
     {
       "id": "modf_buildingUpkeep",
+      "is_visible": true,
       "default_base": 1,
       "requires_tag": true,
       "target_kind": "building"
     },
     {
       "id": "modf_eventWeight",
+      "is_visible": true,
       "default_base": 1,
       "requires_tag": true,
       "target_kind": "event"
     },
     {
       "id": "modf_eventWeightBonus",
+      "is_visible": true,
       "default_base": 0,
       "requires_tag": true,
       "target_kind": "event"
     },
     {
       "id": "modf_stressGain",
+      "is_visible": true,
       "default_base": 1,
       "requires_tag": false
     },
     {
       "id": "modf_stressReduction",
+      "is_visible": true,
       "default_base": 1,
       "requires_tag": false
     },
     {
       "id": "modf_graceDecline",
+      "is_visible": false,
       "default_base": 1,
       "requires_tag": false
     }

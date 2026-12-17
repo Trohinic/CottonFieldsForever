@@ -1,5 +1,7 @@
 /** Краткие подписи примитивов. Получает только модель API; ничего не исполняет. */
 import { createRichText } from "./rich_text.js"
+import { ModifierDefinitions } from "../../core/content.js"
+import { isPrimitiveVisible } from "../../utils/primitive_visibility.js"
 import { MODIFIER_NAMES, TAG_NAMES, MONTH_NAMES, SEASON_NAMES, RESOURCE_NAMES } from "../labels.js"
 import {
 	formatNumber,
@@ -32,7 +34,9 @@ const operation = (item, formatter = formatNumber) =>
 		? `×${formatNumber(item.amount)}`
 		: signed(item.amount, formatter)
 
-export function describeCondition(item) {
+export function describeCondition(item, show_hidden = true) {
+	if (!show_hidden && !isPrimitiveVisible(item)) return ""
+	const describe = (condition) => describeCondition(condition, show_hidden)
 	const labels = {
 		money: RESOURCE_NAMES.money,
 		slaves: RESOURCE_NAMES.slaves,
@@ -53,11 +57,11 @@ export function describeCondition(item) {
 
 	switch (item.type) {
 		case "cond_all":
-			return `Все условия: ${item.conditions.map(describeCondition).join("; ")}`
+			return `Все условия: ${item.conditions.map(describe).filter(Boolean).join("; ")}`
 		case "cond_any":
-			return `Хотя бы одно: ${item.conditions.map(describeCondition).join("; ")}`
+			return `Хотя бы одно: ${item.conditions.map(describe).filter(Boolean).join("; ")}`
 		case "cond_not":
-			return `Не выполнено: ${describeCondition(item.condition)}`
+			return `Не выполнено: ${describe(item.condition)}`
 		case "cond_seasonIs":
 			return `Сезон: ${SEASON_NAMES[item.season] ?? item.season}`
 		case "cond_monthIs":
@@ -91,7 +95,8 @@ export function describeCondition(item) {
 	}
 }
 
-export function describeModifier(item) {
+export function describeModifier(item, show_hidden = true) {
+	if (!show_hidden && !isPrimitiveVisible(item, ModifierDefinitions)) return ""
 	const amount =
 		item.mode === "add_procent"
 			? `${signed(item.amount)}%`
@@ -99,7 +104,8 @@ export function describeModifier(item) {
 	return `${MODIFIER_NAMES[item.type] ?? item.type}: ${amount}${item.tag ? ` (${tagName(item.tag)})` : ""}`
 }
 
-export function describeEffect(item) {
+export function describeEffect(item, show_hidden = true) {
+	if (!show_hidden && !isPrimitiveVisible(item)) return ""
 	const numeric = {
 		effct_changeMoney: [RESOURCE_NAMES.money, formatMoney],
 		effct_changeStress: [RESOURCE_NAMES.stress, formatNumber],
@@ -149,7 +155,7 @@ export function describeEffect(item) {
 		case "effct_setData":
 			return `Значение «${item.key}»: ${JSON.stringify(item.value)}`
 		case "effct_if":
-			return `Если ${list(item.condition).map(describeCondition).join(" и ")}`
+			return `Если ${list(item.condition).map(condition => describeCondition(condition, show_hidden)).filter(Boolean).join(" и ")}`
 		case "effct_randomChance":
 			return `С вероятностью ${formatPercent(item.chance)}`
 		case "effct_randomList":
@@ -164,13 +170,24 @@ export function appendTooltipDetails(
 	definition,
 	resolve_entity,
 	show_metadata,
+	show_hidden = false,
 ) {
 	const rich = (text) => createRichText(text, resolve_entity)
+	const visible = (item) => show_hidden || isPrimitiveVisible(item, ModifierDefinitions)
+	function markHidden(li, item) {
+		if (isPrimitiveVisible(item, ModifierDefinitions)) return
+		li.classList.add("tooltip-hidden-item")
+		const label = document.createElement("span")
+		label.textContent = " (скрыто)"
+		li.append(label)
+	}
 	function effectList(effects) {
 		const ul = document.createElement("ul")
 		for (const effect of effects) {
+			if (!visible(effect)) continue
 			const li = document.createElement("li")
-			li.append(rich(describeEffect(effect)))
+			li.append(rich(describeEffect(effect, show_hidden)))
+			markHidden(li, effect)
 			const branches =
 				effect.type === "effct_if"
 					? [
@@ -189,9 +206,10 @@ export function appendTooltipDetails(
 								])
 							: []
 			for (const [label, nested] of branches) {
-				if (!nested.length) continue
+				const nestedList = effectList(nested)
+				if (!nestedList.children.length) continue
 				const branch = document.createElement("div")
-				branch.append(`${label}:`, effectList(nested))
+				branch.append(`${label}:`, nestedList)
 				li.append(branch)
 			}
 			ul.append(li)
@@ -207,12 +225,13 @@ export function appendTooltipDetails(
 					cond_any: "Хотя бы одно условие",
 					cond_not: "Условие не выполнено",
 				}[item.condition.type]
-			: describeCondition(item.condition)
+			: describeCondition(item.condition, show_hidden)
 		li.append(rich(`${item.fulfilled ? "✓" : "✗"} ${text}`))
+		markHidden(li, item.condition)
 		if (item.children?.length) {
 			const nested = document.createElement("ul")
-			nested.append(...item.children.map(conditionItem))
-			li.append(nested)
+			nested.append(...item.children.filter(child => visible(child.condition)).map(conditionItem))
+			if (nested.children.length) li.append(nested)
 		}
 		return li
 	}
@@ -223,6 +242,8 @@ export function appendTooltipDetails(
 		title.textContent = section.title
 		const ul = document.createElement("ul")
 		for (const item of section.items) {
+			const primitive = item.condition ?? item.effect ?? item.modifier
+			if (primitive && !visible(primitive)) continue
 			if (item.condition) {
 				ul.append(conditionItem(item))
 				continue
@@ -239,12 +260,15 @@ export function appendTooltipDetails(
 					: "")
 			if (item.production !== undefined)
 				text = `${item.label}: ${formatNumber(item.production)} @cog`
-			if (item.modifier) text = describeModifier(item.modifier)
+			if (item.modifier) text = describeModifier(item.modifier, show_hidden)
 			li.append(rich(text))
+			if (item.modifier) markHidden(li, item.modifier)
 			ul.append(li)
 		}
-		block.append(title, ul)
-		panel.append(block)
+		if (ul.children.length) {
+			block.append(title, ul)
+			panel.append(block)
+		}
 	}
 	if (show_metadata && definition.id) {
 		const metadata = document.createElement("div")

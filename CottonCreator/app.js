@@ -260,7 +260,8 @@ function collect(strict = true) {
     if (strict && errors.length) throw new Error(errors.join('\n\n'))
     return { value: structuredClone(draft), errors }
 }
-const renderPreview = initializePreview($('#preview'), () => catalogs, () => latestPreview)
+const renderPreview = initializePreview($('#preview'), () => catalogs, () => latestPreview, () => $('#preview-show-hidden').checked)
+$('#preview-show-hidden').addEventListener('change', updatePreview)
 function updatePreview() {
     if (!draft) return
     const { value, errors } = collect(false)

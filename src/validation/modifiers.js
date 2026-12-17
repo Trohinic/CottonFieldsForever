@@ -2,6 +2,7 @@
 
 import { isTagSelector } from "./selectors.js"
 import { ModifierDefinitions } from "../core/content.js"
+import { validateVisibility } from "../utils/primitive_visibility.js"
 
 /**
  * Проверяет известность типа и числовую базу каталога.
@@ -13,6 +14,7 @@ export function validateModifierType(modifier_type) {
 		throw new Error(`Неизвестный тип модификатора: ${modifier_type}`)
 	}
 	const definition = ModifierDefinitions[modifier_type]
+	validateVisibility(definition)
 	if (!Number.isFinite(definition.default_base)) {
 		throw new Error(`${modifier_type}: default_base должен быть конечным числом`)
 	}
@@ -29,6 +31,7 @@ export function validateModifier(modifier) {
 		throw new Error("Ожидался объект модификатора")
 	}
 	const definition = validateModifierType(modifier.type)
+	validateVisibility(modifier)
 	if (!["add", "multiply", "add_procent"].includes(modifier.mode)) {
 		throw new Error(`${modifier.type}: недопустимый mode: ${modifier.mode}`)
 	}
