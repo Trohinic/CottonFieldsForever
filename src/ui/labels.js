@@ -2,18 +2,18 @@
 
 export const MODIFIER_NAMES = {
 	modf_jobCapacity: "Рабочие места",
-	modf_jobEfficiency: "Эффективность труда",
+	modf_jobEfficiency: "Производительность",
 	modf_maxSlaves: "Вместимость жилья",
 	modf_slavePurchaseCost: "Цена покупки раба",
 	modf_slaveUpkeep: "Содержание рабов",
 	modf_slaveBirthRate: "Рождаемость",
 	modf_constructionSpeed: "Скорость строительства",
 	modf_constructionSlots: "Строительные слоты",
-	modf_farmSize: "Размер владений",
+	modf_farmSize: "Размер плантации",
 	modf_maxBuildings: "Лимит зданий",
 	modf_buildingUpkeep: "Содержание зданий",
-	modf_eventWeight: "Вес событий",
-	modf_eventWeightBonus: "Прибавка к весу событий",
+	modf_eventWeight: "Вероятность событий",
+	modf_eventWeightBonus: "Возможность события",
 	modf_stressGain: "Прирост стресса",
 	modf_stressReduction: "Снижение стресса",
 	modf_graceDecline: "Убыль благодати",
@@ -30,8 +30,8 @@ export const TAG_NAMES = {
 	construction: "строительство",
 	riot: "восстания",
 	housing: "жильё",
-	negative: "отрицательные",
-	good: "положительные",
+	negative: "плохие",
+	good: "хорошие",
 	random: "случайные",
 	forge: "кузня",
 	stables: "конюшни",
@@ -77,7 +77,7 @@ export const MONTH_NAMES = {
 }
 
 export const RESOURCE_NAMES = {
-	money: "Казна",
+	money: "Деньги",
 	slaves: "Рабы",
 	stress: "Стресс",
 	grace: "Благодать",

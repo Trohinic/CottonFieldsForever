@@ -42,6 +42,7 @@ export const IconPaths = {
 	average: "work_power/average.png",
 	strong: "work_power/strong.png",
 	frail: "work_power/frail.png",
+	forge: "buildings/forge.png",
 	cotton_field: "buildings/fields/cotton.png",
 	corn_field: "buildings/fields/corn.png",
 	coffee_field: "buildings/fields/coffee.png",

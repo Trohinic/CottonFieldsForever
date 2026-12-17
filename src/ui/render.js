@@ -1,7 +1,11 @@
 /** Рендер модели API; UI не меняет игровые факты и не рассчитывает ход. */
 import { getUI, element } from "./state.js"
 import { MONTHS, RESOURCE_NAMES } from "./labels.js"
-import { createIcon, createIconGroup, createRichText } from "./tooltips/rich_text.js"
+import {
+	createIcon,
+	createIconGroup,
+	createRichText,
+} from "./tooltips/rich_text.js"
 import { initializeTooltips } from "./tooltips/tooltips.js"
 import { InterfaceDescriptions } from "./tooltips/interface_descriptions.js"
 import {
@@ -11,7 +15,6 @@ import {
 	formatDate,
 	signed,
 } from "../utils/formatting.js"
-
 
 const query = (root, selector) => root.querySelector(selector)
 const limit = (value) => (value === -1 ? "∞" : number(value))
@@ -89,8 +92,6 @@ function renderHeader(root, view) {
 			title: "Итого за месяц",
 			items: [{ text: format(s.forecast.money) }],
 		})
-		money_tip.description +=
-			" Разбивка показывает прогноз на следующий месяц при текущих назначениях. Случайные события и награды не учитываются."
 	}
 	getUI(root).tips.set("ui:money", money_tip)
 	const date = query(root, "#current-date")
@@ -165,7 +166,9 @@ function renderHeader(root, view) {
 		"#slave-power",
 		"power",
 		"Сила рабов",
-		signed(Math.round((s.power - 1) * 100), percent),
+		s.power !== 1
+			? signed(Math.round((s.power - 1) * 100), percent)
+			: "+0%",
 		{
 			warning: Math.round((s.power - 1) * 100) < 0 ? "high" : "",
 			warning_tip: "warning_power",
@@ -317,7 +320,7 @@ function renderBuildings(root, view) {
 	query(root, "#Farm-Limit").textContent =
 		`Лимит: ${s.farm_size_used} / ${limit(s.farm_size)}`
 	query(root, "#Construction-Slots").textContent =
-		`Строительных слотов: ${s.construction_slots_used} / ${limit(s.construction_slots)}`
+		`Строительных ячеек: ${s.construction_slots_used} / ${limit(s.construction_slots)}`
 }
 
 function renderDecisions(root, view) {

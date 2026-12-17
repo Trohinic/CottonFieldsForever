@@ -4,10 +4,12 @@ import { InterfaceDescriptions } from "./interface_descriptions.js"
 import { createRichText, createIconGroup } from "./rich_text.js"
 import { appendTooltipDetails } from "./entity_descriptions.js"
 
-const PIN_DELAY = 1000
+const PIN_DELAY = 800
 const CLOSE_DELAY = 500
 const VIEWPORT_MARGIN = 8
 const TOOLTIP_GAP = 6
+// Доля высоты окна от верхнего края, ниже которой подсказка открывается сверху.
+const TOOLTIP_VERTICAL_FLIP = 0.6
 
 /**
  * Подключает делегированные события; родительские подсказки живут вместе с дочерними.
@@ -33,34 +35,58 @@ export function initializeTooltips(
 		}
 	}
 
-	/** Открывает по диагонали вниз: справа от источника слева от центра и слева — справа от центра. */
+	/** Выбирает сторону по горизонтали; открывает сверху, если нижний край источника ниже заданной границы. */
 	function positionPanel(record) {
 		const anchor_box = record.anchor.getBoundingClientRect()
-		record.panel.style.maxHeight = `${window.innerHeight - VIEWPORT_MARGIN * 2}px`
-		const panel_box = record.panel.getBoundingClientRect()
+		const viewport_width = document.documentElement.clientWidth
+		const viewport_height = document.documentElement.clientHeight
+		const available_width = Math.max(
+			1,
+			viewport_width - VIEWPORT_MARGIN * 2,
+		)
+		const available_height = Math.max(
+			1,
+			viewport_height - VIEWPORT_MARGIN * 2,
+		)
+		const panel = record.panel
+		// Сначала возвращаем обычный размер, чтобы пересчитывать его после изменения окна.
+		panel.style.width = ""
+		panel.style.transform = ""
+		let panel_box = panel.getBoundingClientRect()
+		if (panel_box.height > available_height) {
+			// Расширяем длинную подсказку до минимальной ширины, при которой она помещается.
+			let narrow = panel_box.width
+			let wide = available_width
+			for (let step = 0; step < 10; step++) {
+				const width = (narrow + wide) / 2
+				panel.style.width = `${width}px`
+				if (panel.getBoundingClientRect().height > available_height)
+					narrow = width
+				else wide = width
+			}
+			panel.style.width = `${wide}px`
+			panel_box = panel.getBoundingClientRect()
+		}
+		// Если даже ширины окна недостаточно, уменьшаем весь блок без обрезания текста.
+		const scale = Math.min(
+			1,
+			available_width / panel_box.width,
+			available_height / panel_box.height,
+		)
+		panel.style.transform = `scale(${scale})`
+		panel_box = panel.getBoundingClientRect()
 		const is_left_half =
-			anchor_box.left + anchor_box.width / 2 < window.innerWidth / 2
+			anchor_box.left + anchor_box.width / 2 < viewport_width / 2
 		const left = is_left_half
 			? anchor_box.right + TOOLTIP_GAP
 			: anchor_box.left - panel_box.width - TOOLTIP_GAP
-		const below =
-			window.innerHeight -
-			VIEWPORT_MARGIN -
-			anchor_box.bottom -
-			TOOLTIP_GAP
-		const above = anchor_box.top - TOOLTIP_GAP - VIEWPORT_MARGIN
 		const open_below =
-			below >= Math.min(panel_box.height, 120) || below >= above
-		const height = Math.min(
-			panel_box.height,
-			Math.max(0, open_below ? below : above),
-		)
+			anchor_box.bottom <= viewport_height * TOOLTIP_VERTICAL_FLIP
 		const top = open_below
 			? anchor_box.bottom + TOOLTIP_GAP
-			: anchor_box.top - TOOLTIP_GAP - height
-		record.panel.style.maxHeight = `${height}px`
-		record.panel.style.left = `${Math.max(VIEWPORT_MARGIN, Math.min(left, window.innerWidth - panel_box.width - VIEWPORT_MARGIN))}px`
-		record.panel.style.top = `${Math.max(VIEWPORT_MARGIN, top)}px`
+			: anchor_box.top - TOOLTIP_GAP - panel_box.height
+		panel.style.left = `${Math.max(VIEWPORT_MARGIN, Math.min(left, viewport_width - panel_box.width - VIEWPORT_MARGIN))}px`
+		panel.style.top = `${Math.max(VIEWPORT_MARGIN, Math.min(top, viewport_height - panel_box.height - VIEWPORT_MARGIN))}px`
 	}
 
 	/** Закрепляет окно для выделения и перехода к понятиям. @param {Object} record Запись. @returns {void} */

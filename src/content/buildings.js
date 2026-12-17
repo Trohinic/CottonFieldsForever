@@ -252,7 +252,7 @@ export const Buildings = {
 	},
 	bld_forge: {
 		id: "bld_forge",
-		icon: ["unknown"],
+		icon: ["forge"],
 		name: "Кузня",
 		description: "Добавляет 1 мест к общей работе «Кузня».",
 		tags: ["forge"],
