@@ -54,6 +54,16 @@ test("игровой интерфейс: действия, файлы, пере�
         await evaluate(`document.querySelector('#Debug-Effect').value = ${JSON.stringify(typeof input === "string" ? input : JSON.stringify(input))}`)
         await evaluate("document.querySelector('#Debug-Form').requestSubmit()")
     }
+    await command('Page.enable')
+    await command('Page.addScriptToEvaluateOnNewDocument', { source: `{
+        const original = window.fetch;
+        window.fetch = async (url, options) => {
+            const response = await original(url, options);
+            if (new URL(url, location.href).pathname !== '/content/starting_setup.json') return response;
+            const data = await response.json(); data.starting_setup.intro_event_id = null;
+            return new Response(JSON.stringify(data), {headers:{'Content-Type':'application/json'}});
+        };
+    }` })
     await navigate("index.html")
     assert.equal(await view("game.getGameView().debug"), false)
     await key("~", "Backquote")
@@ -296,7 +306,8 @@ test("игровой интерфейс: действия, файлы, пере�
     await command("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: false })
     assert.equal(await evaluate("document.documentElement.scrollWidth <= innerWidth"), true)
     await screenshot("cotton-game-mobile.png")
-    await evaluate(`(async()=>{const {GameRules}=await import('/src/core/constants.js');localStorage.setItem(GameRules.AUTOSAVE_KEY,'{broken');})()`)
+    // Восстановление нужно, когда не осталось ни одного корректного слота.
+    await evaluate(`(async()=>{const {GameRules}=await import('/src/core/constants.js');localStorage.setItem(GameRules.AUTOSAVE_KEY,'{broken');localStorage.setItem(GameRules.SAVE_KEY+':Проверка UI','{broken');})()`)
     await command("Page.reload")
     await ready("document.querySelector('#Recovery-Overlay') && !document.querySelector('#Recovery-Overlay').hidden")
     assert.equal(await evaluate("document.querySelector('#Recovery-Slots').textContent.includes('Проверка UI')"), true)

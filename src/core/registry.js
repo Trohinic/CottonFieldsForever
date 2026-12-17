@@ -4,11 +4,7 @@ import {
 	isTagSelector,
 	validateEntitySelector,
 } from "../validation/selectors.js"
-import { Buildings } from "../content/buildings.js"
-import { Jobs } from "../content/jobs.js"
-import { Statuses } from "../content/statuses.js"
-import { Decisions } from "../content/decisions.js"
-import { Events } from "../content/events.js"
+import { Buildings, Jobs, Statuses, Decisions, Events } from "./content.js"
 import { validateEntityIcons } from "../validation/icons.js"
 
 /** Каталоги по виду сущности; ключи вложенных объектов — ID определений. */

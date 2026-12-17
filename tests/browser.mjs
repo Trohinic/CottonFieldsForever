@@ -71,9 +71,9 @@ export async function withBrowser(run) {
             }
             assert.fail(`Browser condition timed out: ${predicate}`)
         }
-        const navigate = async path => {
+        const navigate = async (path, { readyWhen } = {}) => {
             await command("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/${path}` })
-            await ready(`location.pathname + location.search === ${JSON.stringify('/' + path)} && document.readyState === 'complete' && document.querySelectorAll('.work-assigment').length > 0`)
+            await ready(readyWhen ?? `location.pathname + location.search === ${JSON.stringify('/' + path)} && document.readyState === 'complete' && document.querySelectorAll('.work-assigment').length > 0`)
         }
         const hover = async selector => {
             const point = await evaluate(`(() => { const node = document.querySelector(${JSON.stringify(selector)}); node.scrollIntoView({block:'nearest'}); const box = node.getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 } })()`)

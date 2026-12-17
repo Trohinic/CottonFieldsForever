@@ -1,76 +1,89 @@
 import { createServer } from 'node:http'
-import { readFile, writeFile, rename, unlink, realpath } from 'node:fs/promises'
+import { readFile, writeFile, rename, unlink, realpath, readdir } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
 import { resolve, relative, extname, sep, isAbsolute } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { kinds } from './schema.js'
-import { readCatalog, printLiteral, parseLiteral } from './literals.js'
+import { readPackage, assemblePackages, kindSections } from '../src/core/content_packages.js'
+import { installContent } from '../src/core/content.js'
 import { applyAction, rewriteReferences } from './model.js'
 
 const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const loopback = host => ['localhost', '127.0.0.1', '[::1]'].includes(host)
 const inside = (parent, path) => { const rel = relative(parent, path); return rel === '' || (!isAbsolute(rel) && !rel.startsWith(`..${sep}`) && rel !== '..') }
 
-export async function loadContent(contentDir) {
-    const catalogs = {}, files = {}, supplements = {}, hash = createHash('sha256')
-    const specs = { ...kinds, starting_setup: { file: 'starting_setup.js', exportName: 'StartingSetup' }, concepts: { file: 'concepts.js', exportName: 'Concepts' } }
-    for (const [kind, spec] of Object.entries(specs)) {
-        const path = resolve(contentDir, spec.file)
-        if (!inside(await realpath(contentDir), await realpath(path))) throw new Error('Файл контента находится вне content')
+export async function loadContent(contentDir, inherited = []) {
+    const hash = createHash('sha256')
+    const readJSON = async url => {
+        const path = fileURLToPath(url)
+        const directory = [contentDir, ...inherited.map(pack => pack.directory)].find(dir => inside(resolve(dir), path))
+        if (!directory || !inside(await realpath(directory), await realpath(path))) throw new Error('Файл контента находится вне пакета')
         const source = await readFile(path, 'utf8')
-        const parsed = readCatalog(source, spec.exportName)
-        if (!parsed.value || typeof parsed.value !== 'object' || Array.isArray(parsed.value)) throw new Error(`${spec.file}: ожидался каталог`)
-        if (Object.hasOwn(kinds, kind)) catalogs[kind] = parsed.value
-        files[kind] = { path, source, start: parsed.start, end: parsed.end, value: parsed.value }
-        for (const match of source.matchAll(/export\s+const\s+(\w+)\s*=\s*/g)) {
-            if (Object.hasOwn(kinds, kind) && match[1] === spec.exportName) continue
-            const start = match.index + match[0].length
-            if (source[start] === '{' || source[start] === '[') supplements[`${spec.file}:${match[1]}`] = parseLiteral(source, start, true).value
-            else {
-                const ref = /^structuredClone\(\w+\.([\w]+)\)/.exec(source.slice(start))
-                if (ref) supplements[`${spec.file}:${match[1]}`] = { definition_id: ref[1] }
-            }
-        }
-        hash.update(source)
+        hash.update(url.href).update(source)
+        return JSON.parse(source)
     }
-    return { catalogs, files, supplements, revision: hash.digest('hex') }
-}
-
-function rewriteModule(source, oldId, newId) {
-    const replacements = []
-    for (const match of source.matchAll(/export\s+const\s+\w+\s*=\s*/g)) {
-        const start = match.index + match[0].length
-        if (source[start] !== '{' && source[start] !== '[') continue
-        const parsed = parseLiteral(source, start, true)
-        const rewritten = rewriteReferences(parsed.value, oldId, newId)
-        if (JSON.stringify(parsed.value) !== JSON.stringify(rewritten)) replacements.push({ start, end: parsed.end, value: printLiteral(rewritten) })
-    }
-    for (const entry of replacements.reverse()) source = source.slice(0, entry.start) + entry.value + source.slice(entry.end)
-    return source.replace(new RegExp(`\\b(Jobs|Buildings|Events|Decisions|Statuses)\\.${oldId}\\b`, 'g'), `$1.${newId}`)
+    const packs = []
+    for (const pack of inherited) packs.push({ ...await readPackage(pathToFileURL(resolve(pack.directory, 'manifest.json')), readJSON), ...(pack.folder ? { folder: pack.folder } : {}) })
+    const pack = await readPackage(pathToFileURL(resolve(contentDir, 'manifest.json')), readJSON)
+    packs.push(pack)
+    const runtime = assemblePackages(packs)
+    installContent(runtime)
+    const catalogs = Object.fromEntries(Object.entries(kindSections).map(([kind, section]) => [kind, runtime.catalogs[section]]))
+    const supplements = { starting_setup: runtime.catalogs.starting_setup, concepts: runtime.catalogs.concepts, examples: runtime.catalogs.examples }
+    return { catalogs, pack, supplements, runtime, revision: hash.digest('hex') }
 }
 
 async function writeChanges(previous, catalogs, input) {
-    const pending = []
-    try {
-        for (const [kind, file] of Object.entries(previous.files)) {
-            let source = file.source
-            if (Object.hasOwn(kinds, kind) && JSON.stringify(previous.catalogs[kind]) !== JSON.stringify(catalogs[kind])) source = source.slice(0, file.start) + printLiteral(catalogs[kind]) + source.slice(file.end)
-            if (input.action === 'save' && input.originalId && input.originalId !== input.entity.id) source = rewriteModule(source, input.originalId, input.entity.id)
-            if (source === file.source) continue
-            const temporary = `${file.path}.${randomUUID()}.tmp`
-            pending.push({ ...file, temporary })
-            await writeFile(temporary, source, { encoding: 'utf8', flag: 'wx' })
+    const documents = previous.pack.files.map(file => ({ path: fileURLToPath(file.url), source: JSON.stringify(file.data), data: structuredClone(file.data) }))
+    const localEntry = (section, id) => documents.find(file => file.data[section]?.some?.(entry => entry.id === id))
+    const section = kindSections[input.kind]
+    if ((input.action === 'delete' || (input.action === 'save' && input.originalId && input.originalId !== input.entity.id)) && !localEntry(section, input.id ?? input.originalId)) throw new Error('Нельзя удалить или переименовать определение из другого пакета. Для изменения создайте переопределение с тем же ID.')
+    if (input.action === 'save' && input.originalId && input.originalId !== input.entity.id) {
+        for (const file of documents) file.data = rewriteReferences(file.data, input.originalId, input.entity.id)
+    }
+    for (const [kind, section] of Object.entries(kindSections)) {
+        for (const id of Object.keys(previous.catalogs[kind])) {
+            if (Object.hasOwn(catalogs[kind], id)) continue
+            const file = localEntry(section, id)
+            if (file) file.data[section] = file.data[section].filter(entry => entry.id !== id)
         }
-        const committed = []
+        for (const [id, entry] of Object.entries(catalogs[kind])) {
+            const explicitlySaved = ['save', 'restore'].includes(input.action) && input.kind === kind && input.entity?.id === id
+            if (!explicitlySaved && JSON.stringify(previous.catalogs[kind][id]) === JSON.stringify(entry)) continue
+            let file = localEntry(section, id) ?? documents.find(file => Array.isArray(file.data[section])) ?? documents[0]
+            if (!file) {
+                const path = fileURLToPath(new URL('content.json', previous.pack.manifestURL))
+                try { await readFile(path); throw new Error('content.json уже существует вне manifest.files; добавьте его в manifest') }
+                catch (error) { if (error.code !== 'ENOENT') throw error }
+                file = { path, source: null, data: {} }
+                documents.push(file)
+                const manifestPath = fileURLToPath(previous.pack.manifestURL)
+                documents.push({ path: manifestPath, source: JSON.stringify(previous.pack.manifest), data: { ...previous.pack.manifest, files: ['content.json'] } })
+            }
+            file.data[section] ??= []
+            const index = file.data[section].findIndex(value => value.id === id)
+            if (index < 0) file.data[section].push(entry)
+            else file.data[section][index] = entry
+        }
+    }
+    const pending = [], committed = []
+    try {
+        for (const file of documents) {
+            if (JSON.stringify(file.data) === file.source) continue
+            const original = file.source === null ? null : await readFile(file.path, 'utf8')
+            const temporary = `${file.path}.${randomUUID()}.tmp`
+            pending.push({ ...file, original, temporary })
+            await writeFile(temporary, JSON.stringify(file.data, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' })
+        }
         try {
             for (const file of pending) { await rename(file.temporary, file.path); committed.push(file) }
         } catch (error) {
-            for (const file of committed) await writeFile(file.path, file.source, 'utf8')
+            for (const file of committed) {
+                if (file.original === null) await unlink(file.path)
+                else await writeFile(file.path, file.original, 'utf8')
+            }
             throw error
         }
-    } finally {
-        for (const file of pending) await unlink(file.temporary).catch(() => {})
-    }
+    } finally { for (const file of pending) await unlink(file.temporary).catch(() => {}) }
 }
 
 async function body(request) {
@@ -88,6 +101,33 @@ async function body(request) {
 export function createCreatorServer({ root = projectRoot, contentDir = resolve(root, 'CottonCreator/content') } = {}) {
     let queue = Promise.resolve()
     const exclusive = task => { const operation = queue.then(task); queue = operation.catch(() => {}); return operation }
+    async function packageOptions() {
+        const options = [{ id: 'creator', name: 'Копия редактора', directory: contentDir, inherited: [] }, { id: 'game', name: 'Контент игры', directory: resolve(root, 'content'), inherited: [] }]
+        const directories = await readdir(resolve(root, 'mods'), { withFileTypes: true }).catch(error => { if (error.code === 'ENOENT') return []; throw error })
+        const order = JSON.parse(await readFile(resolve(root, 'mods/load_order.json'), 'utf8'))
+        if (!Array.isArray(order)) throw new Error('mods/load_order.json: ожидался массив')
+        for (const dir of directories) {
+            if (!dir.isDirectory() || !/^[a-zA-Z0-9_-]+$/.test(dir.name)) continue
+            const directory = resolve(root, 'mods', dir.name)
+            if (!inside(await realpath(root), await realpath(directory))) throw new Error('Папка мода находится вне проекта')
+            try { await readFile(resolve(directory, 'manifest.json')) }
+            catch (error) { if (error.code === 'ENOENT') continue; throw error }
+            const index = order.indexOf(dir.name)
+            const earlier = index < 0 ? order : order.slice(0, index)
+            if (earlier.some(folder => typeof folder !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(folder))) throw new Error('Недопустимое имя папки в load_order.json')
+            options.push({ id: `mod:${dir.name}`, name: `Мод: ${dir.name}`, directory, inherited: [{ directory: resolve(root, 'content') }, ...earlier.map(folder => ({ directory: resolve(root, 'mods', folder), folder }))] })
+        }
+        return options
+    }
+    function responseData(data) {
+        const runtime = structuredClone(data.runtime)
+        for (const [id, url] of Object.entries(runtime.catalogs.icons)) {
+            const path = fileURLToPath(url)
+            if (!inside(root, path)) throw new Error(`Иконка ${id} находится вне проекта`)
+            runtime.catalogs.icons[id] = '/' + relative(root, path).split(sep).map(encodeURIComponent).join('/')
+        }
+        return { catalogs: data.catalogs, supplements: data.supplements, runtime, revision: data.revision }
+    }
     return createServer(async (request, response) => {
         const json = (status, data) => { response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); response.end(JSON.stringify(data)) }
         try {
@@ -103,19 +143,25 @@ export function createCreatorServer({ root = projectRoot, contentDir = resolve(r
             if (request.method === 'OPTIONS') {
                 response.writeHead(204, { 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' }); return response.end()
             }
+            if (url.pathname === '/api/packages' && request.method === 'GET') return json(200, (await packageOptions()).map(({ id, name }) => ({ id, name })))
+            const selected = url.pathname.startsWith('/api/') ? (await packageOptions()).find(pack => pack.id === (url.searchParams.get('package') ?? 'creator')) : null
+            if (url.pathname.startsWith('/api/') && !selected) return json(404, { error: 'Пакет не найден' })
             if (url.pathname === '/api/catalogs' && request.method === 'GET') {
-                const data = await exclusive(() => loadContent(contentDir))
-                return json(200, { catalogs: data.catalogs, supplements: data.supplements, revision: data.revision })
+                const data = await exclusive(() => loadContent(selected.directory, selected.inherited))
+                return json(200, responseData(data))
             }
             if (url.pathname === '/api/action' && request.method === 'POST') {
                 const input = await body(request)
                 const result = await exclusive(async () => {
-                    const current = await loadContent(contentDir)
+                    const current = await loadContent(selected.directory, selected.inherited)
                     if (input.revision !== current.revision) { const error = new Error('Файлы изменились. Нажмите «Перечитать», затем повторите изменение.'); error.status = 409; throw error }
-                    const catalogs = applyAction(current.catalogs, input)
+                    const source = structuredClone(current.catalogs)
+                    // После удаления переопределения снова видна версия из предыдущего пакета.
+                    if (input.action === 'restore' && input.entity && Object.hasOwn(kindSections, input.kind) && !Object.hasOwn(current.pack.catalogs[kindSections[input.kind]], input.entity.id)) delete source[input.kind][input.entity.id]
+                    const catalogs = applyAction(source, input)
                     await writeChanges(current, catalogs, input)
-                    const updated = await loadContent(contentDir)
-                    return { catalogs: updated.catalogs, supplements: updated.supplements, revision: updated.revision }
+                    const updated = await loadContent(selected.directory, selected.inherited)
+                    return responseData(updated)
                 })
                 return json(200, result)
             }
@@ -123,12 +169,12 @@ export function createCreatorServer({ root = projectRoot, contentDir = resolve(r
             let pathname = decodeURIComponent(url.pathname)
             if (pathname === '/') pathname = '/CottonCreator/index.html'
             if (pathname.endsWith('/')) pathname += 'index.html'
-            if (!['/CottonCreator/', '/src/', '/public/'].some(prefix => pathname.startsWith(prefix)) || pathname.split(/[\\/]/).some(part => part.startsWith('.'))) return json(404, { error: 'Файл не найден' })
+            if (pathname !== '/index.html' && !['/CottonCreator/', '/src/', '/public/', '/content/', '/mods/'].some(prefix => pathname.startsWith(prefix)) || pathname.split(/[\\/]/).some(part => part.startsWith('.'))) return json(404, { error: 'Файл не найден' })
             const path = resolve(root, `.${pathname}`)
             if (!inside(root, path) || !inside(await realpath(root), await realpath(path))) return json(403, { error: 'Недопустимый путь' })
-            if (!['.html', '.js', '.css', '.png', '.svg', '.ico'].includes(extname(path))) return json(404, { error: 'Файл не найден' })
+            if (!['.html', '.js', '.css', '.png', '.svg', '.ico', '.json', '.webp', '.jpg', '.jpeg'].includes(extname(path))) return json(404, { error: 'Файл не найден' })
             const data = await readFile(path)
-            response.writeHead(200, { 'Content-Type': ({ '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml' })[extname(path)] ?? 'image/x-icon', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' })
+            response.writeHead(200, { 'Content-Type': ({ '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json; charset=utf-8', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' })[extname(path)] ?? 'image/x-icon', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' })
             response.end(request.method === 'HEAD' ? undefined : data)
         } catch (error) {
             json(error.status ?? (error.code === 'ENOENT' ? 404 : 400), { error: error.message })

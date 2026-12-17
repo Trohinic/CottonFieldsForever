@@ -131,8 +131,9 @@ export function runGameAction(action, operation, permission = "gameplay") {
  */
 export function storageOperation(operation) {
 	try {
-		operation()
+		const result = operation()
 		runtime.notice = null
+		return result
 	} catch (error) {
 		runtime.notice = { code: "SAVE_FAILED", message: error.message }
 		reject("SAVE_FAILED", error.message)
@@ -171,11 +172,11 @@ export function requireLoad() {
  * Сохраняет настройку debug текущего сеанса; загрузка января не запускает повторную запись.
  * @returns {void}
  */
-export function completeLoad() {
+export function completeLoad(notice = null) {
 	Object.assign(runtime, {
 		initialized: true,
 		error: null,
-		notice: null,
+		notice,
 		annual_transition: false,
 	})
 }

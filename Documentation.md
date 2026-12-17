@@ -4,6 +4,8 @@
 
 Файлы перечислены в рекомендуемом порядке. После первого знакомства можно открывать нужный документ напрямую.
 
+[ContentPackages.md](concepts/ContentPackages.md) — JSON-пакеты, manifest, порядок модов, конфликты ID, сохранения и CottonCreator.
+
 1. [GameConcept.md](concepts/GameConcept.md) — идея игры, действия игрока и основные элементы.
 2. [GameState.md](concepts/GameState.md) — сохраняемые факты, стартовые значения и инварианты.
 3. [Entities.md](concepts/Entities.md) — общие поля, defined/dynamic, ID, селекторы, теги и иконки.

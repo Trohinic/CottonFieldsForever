@@ -10,6 +10,7 @@ export function createShell(root) {
         <div id="debug-stats" hidden></div>
       </header>
       <p class="page-note" id="Game-Note" hidden></p>
+      <p class="page-note" id="Content-Notice" role="status" hidden></p>
       <main>
         <section id="work" class="window"><div class="window-head"><h1 tabindex="0" data-tooltip="ui:work">Работы</h1><span id="Free-Slaves" class="sub-value" aria-live="polite"></span></div><hr />
           <div class="window-body"><h2>Постоянные работы</h2><div class="work-columns"><span>Работа</span><span>Назначения</span><span>Рабы</span></div><div id="Permanent-Work"></div>

@@ -33,7 +33,7 @@ export function refreshGame(root) {
 			const view = game.getGameView()
 			renderGame(root, view)
 			const notice = view.notice ? JSON.stringify(view.notice) : null
-			if (notice && notice !== ui.last_notice)
+			if (notice && notice !== ui.last_notice && view.notice.code !== 'CONTENT_CHANGED')
 				showError(
 					root,
 					new Error(view.notice.message),

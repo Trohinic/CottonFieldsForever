@@ -1,0 +1,75 @@
+{
+  "statuses": [
+    {
+      "id": "sts_starting_housing",
+      "name": "Начальная вместимость",
+      "description": "Базовые 20 мест на плантации.",
+      "tags": [
+        "starting"
+      ],
+      "is_visible": false,
+      "turns_left": -1,
+      "modifiers": [
+        {
+          "type": "modf_maxSlaves",
+          "mode": "add",
+          "amount": 20
+        }
+      ],
+      "on_turn_effects": [],
+      "on_expire_effects": []
+    },
+    {
+      "id": "sts_event_cotton_owlets",
+      "name": "Борьба с совками",
+      "description": "",
+      "tags": [
+        "negative",
+        "insects"
+      ],
+      "icon": [
+        "cotton",
+        "arrow_down"
+      ],
+      "is_visible": true,
+      "turns_left": 5,
+      "modifiers": [
+        {
+          "type": "modf_jobEfficiency",
+          "tag": "cotton",
+          "mode": "add_procent",
+          "amount": -10
+        }
+      ],
+      "on_turn_effects": [],
+      "on_expire_effects": []
+    },
+    {
+      "id": "sts_giant_pumpkin_bad_slaves_poisoning",
+      "name": "Отравление тыквой",
+      "description": "Понос мешает трудоспособности",
+      "tags": [
+        "poisoning",
+        "negative",
+        "slave",
+        "effeciency"
+      ],
+      "icon": [
+        "power",
+        "arrow_down"
+      ],
+      "is_visible": true,
+      "turns_left": 1,
+      "modifiers": [
+        {
+          "type": "modf_jobEfficiency",
+          "tag": "all",
+          "mode": "add_procent",
+          "amount": -10
+        }
+      ],
+      "on_turn_effects": [],
+      "on_expire_effects": []
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "id": "cff",
+  "name": "Cotton Fields Forever",
+  "version": "1.0.0",
+  "files": [
+    "buildings.json",
+    "jobs.json",
+    "statuses.json",
+    "decisions.json",
+    "events.json",
+    "concepts.json",
+    "icons.json",
+    "modifiers.json",
+    "starting_setup.json",
+    "examples.json"
+  ]
+}

@@ -31,17 +31,17 @@ test("ресурсы навбара: пороги предупреждений �
         }
     }
     for (const [selector, summary, title, concept] of [
-        ['#money-stat', { money: -1 }, 'Недостаточно денег', 'forecast'],
-        ['#slaves-stat', { slaves: 11, max_slaves: 10 }, 'Не хватает жилья', 'housing'],
-        ['#slave-power', { power: 0.9 }, 'Сила рабов снижена', 'efficiency'],
-        ['#slave-stress', { stress: 29 }, 'Низкий стресс', 'stress'],
-        ['#slave-stress', { stress: 71 }, 'Высокий стресс', 'stress'],
+        ['#money-stat', { money: -1 }, 'Вы в долгах', 'forecast'],
+        ['#slaves-stat', { slaves: 11, max_slaves: 10 }, 'Перенаселение', 'housing'],
+        ['#slave-power', { power: 0.9 }, 'Низкая сила рабов', 'efficiency'],
+        ['#slave-stress', { stress: 29 }, 'Низкий стресс', null],
+        ['#slave-stress', { stress: 71 }, 'Высокий стресс', null],
     ]) {
         await render(summary)
         const warning = `${selector} .stat-warning`
         await hover(warning)
         assert.equal(await evaluate(`document.querySelector('.game-tooltip .tooltip-heading')?.textContent.trim()`), title)
-        assert.equal(await evaluate(`!!document.querySelector('.game-tooltip [data-tooltip="concept:${concept}"]')`), true)
+        if (concept) assert.equal(await evaluate(`!!document.querySelector('.game-tooltip [data-tooltip="concept:${concept}"]')`), true, selector)
         await key('Escape')
         await evaluate(`document.querySelector(${JSON.stringify(warning)}).focus()`)
         assert.equal(await evaluate(`document.querySelector('.game-tooltip.is-pinned .tooltip-heading')?.textContent.trim()`), title)

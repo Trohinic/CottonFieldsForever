@@ -45,13 +45,14 @@ test('snippets cover all game primitive types and new definitions have usable de
 test('rename preserves order and rewrites references and rich text without changing ordinary text', async () => {
     const { catalogs } = await loadContent('CottonCreator/content')
     const id = 'job_cotton_field'
-    catalogs.event.evnt_tutorial.description = `[${id}] [${id};поля] [${id}_other]`
-    catalogs.event.evnt_tutorial.name = id
+    const eventId = Object.keys(catalogs.event)[0]
+    catalogs.event[eventId].description = `[${id}] [${id};поля] [${id}_other]`
+    catalogs.event[eventId].name = id
     const renamed = applyAction(catalogs, { action: 'save', kind: 'job', originalId: id, entity: { ...catalogs.job[id], id: 'job_new' } })
     assert.equal(Object.keys(renamed.job)[0], 'job_new')
     assert.deepEqual(renamed.building.bld_cotton_field.job_ids, ['job_new'])
-    assert.equal(renamed.event.evnt_tutorial.description, '[job_new] [job_new;поля] [job_cotton_field_other]')
-    assert.equal(renamed.event.evnt_tutorial.name, id)
+    assert.equal(renamed.event[eventId].description, '[job_new] [job_new;поля] [job_cotton_field_other]')
+    assert.equal(renamed.event[eventId].name, id)
     assert.equal(catalogs.job[id].id, id)
     assert.ok(referencesTo(renamed, 'job_new').some(ref => ref.includes('job_ids')))
     const deleted = applyAction(renamed, { action: 'delete', kind: 'job', id: 'job_new' })

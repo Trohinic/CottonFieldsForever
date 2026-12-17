@@ -1,3 +1,4 @@
+import "./setup.js"
 /** Формулы, случайный отбор, очередь, история и благодать событий. */
 import test from "node:test"
 import assert from "node:assert/strict"

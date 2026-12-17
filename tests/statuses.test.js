@@ -1,3 +1,4 @@
+import "./setup.js"
 /** Проверки независимых статусов, месячных шагов, эффектов и JSON. Запуск: node --test tests/statuses.test.js. */
 
 import { jobId, withoutId } from "./fixtures.js"

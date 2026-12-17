@@ -1,3 +1,4 @@
+import "./setup.js"
 /** Проверки организации месячных фаз jobs в turn_manager. */
 
 import { jobId, eventDefinition } from "./fixtures.js"
@@ -6,7 +7,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { ScenarioState as GameState } from "./fixtures.js"
 import { Registry } from "../src/core/registry.js"
-import { Jobs } from "../src/content/jobs.js"
+import { Jobs } from "../src/core/content.js"
 import { initializeRandom } from "../src/utils/random.js"
 import { getGameEndTurn } from "../src/utils/other.js"
 import { addStatus } from "../src/systems/statuses.js"

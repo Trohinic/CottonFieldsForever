@@ -1,3 +1,4 @@
+import "./setup.js"
 /** Проверки режимов работ и таймеров сущностей. */
 
 import { buildingId, jobId } from "./fixtures.js"

@@ -1,3 +1,4 @@
+import "./setup.js"
 /** Проверки жизненного цикла зданий, лимитов, содержания и месячного снимка. */
 
 import { buildingId, jobId, withoutId } from "./fixtures.js"
@@ -6,7 +7,7 @@ import assert from "node:assert/strict"
 import { ScenarioState as GameState } from "./fixtures.js"
 import { Balance } from "../src/core/constants.js"
 import { Registry } from "../src/core/registry.js"
-import { Buildings } from "../src/content/buildings.js"
+import { Buildings } from "../src/core/content.js"
 import { initializeRandom } from "../src/utils/random.js"
 import { validateBuildingDefinition } from "../src/validation/buildings.js"
 import { applyEffects } from "../src/systems/effects.js"

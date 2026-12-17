@@ -1,21 +1,22 @@
+import "./setup.js"
 /** Проверки общего формата icon и его применения к определениям и эффектам. */
 import test from "node:test"
 import assert from "node:assert/strict"
 import { accessSync } from "node:fs"
-import { IconPaths } from "../src/content/icons.js"
+import { IconPaths } from "../src/core/content.js"
 import { validateIconList, validateEntityIcons } from "../src/validation/icons.js"
 import { Registry, getDefinition, resolveEntity } from "../src/core/registry.js"
 import { validateJobDefinition } from "../src/validation/jobs.js"
 import { applyEffects } from "../src/systems/effects.js"
 import { ScenarioState as GameState } from "./fixtures.js"
-import { Jobs } from "../src/content/jobs.js"
-import { BuildingExample } from "../src/content/buildings.js"
-import { StatusExample } from "../src/content/statuses.js"
-import { EventExample } from "../src/content/events.js"
-import { DecisionExample } from "../src/content/decisions.js"
+import { Jobs } from "../src/core/content.js"
+import { BuildingExample } from "./content.js"
+import { StatusExample } from "./content.js"
+import { EventExample } from "./content.js"
+import { DecisionExample } from "./content.js"
 
 test("общий каталог указывает на существующие изображения", () => {
-	for (const path of Object.values(IconPaths)) accessSync(new URL(`../public/icons/${path}`, import.meta.url))
+	for (const path of Object.values(IconPaths)) accessSync(new URL(path))
 })
 
 test("нет иконок по умолчанию, порядок нескольких иконок сохраняется без изменения данных", () => {

@@ -1,3 +1,4 @@
+import "./setup.js"
 /** Проверки последовательных эффектов. Запуск: node --test tests/*.test.js. */
 
 import test from "node:test"

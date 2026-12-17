@@ -1,4 +1,4 @@
-import { ModifierDefinitions } from '../src/content/modifiers.js'
+import { ModifierDefinitions } from '../src/core/content.js'
 
 const code = (name, initial = []) => ({ name, type: 'code', initial })
 const number = (name, initial, optional = false) => ({ name, type: 'number', initial, optional })
@@ -11,25 +11,25 @@ export const optionFields = [
     code('conditions'), code('is_visible_conditions'), code('effects'),
 ]
 export const kinds = {
-    job: { title: 'Работы', prefix: 'job_', file: 'jobs.js', exportName: 'Jobs', fields: [
+    job: { title: 'Работы', prefix: 'job_', file: 'jobs.json', exportName: 'Jobs', fields: [
         ...common, { name: 'mode', type: 'select', initial: 'permanent', choices: ['permanent', 'temporary'] },
         number('base_capacity', -1), number('production_required', undefined, true),
         code('per_slave_effects'), code('per_slave_modifiers'), code('on_complete_effects'),
     ] },
-    building: { title: 'Здания', prefix: 'bld_', file: 'buildings.js', exportName: 'Buildings', fields: [
+    building: { title: 'Здания', prefix: 'bld_', file: 'buildings.json', exportName: 'Buildings', fields: [
         ...common, number('cost_money', 0), number('cost_production', 1), number('base_max_amount', -1),
         code('job_ids'), code('is_visible_conditions'), code('construction_conditions'),
         code('upkeep_effects'), code('modifiers'), code('on_turn_effects'), code('on_construction_finished_effects'),
     ] },
-    active_status: { title: 'Статусы', prefix: 'sts_', file: 'statuses.js', exportName: 'Statuses', fields: [
+    active_status: { title: 'Статусы', prefix: 'sts_', file: 'statuses.json', exportName: 'Statuses', fields: [
         ...common, { name: 'is_visible', type: 'boolean', initial: true }, number('turns_left', -1),
         code('modifiers'), code('on_turn_effects'), code('on_expire_effects'),
     ] },
-    decision: { title: 'Решения', prefix: 'dcsn_', file: 'decisions.js', exportName: 'Decisions', fields: [
+    decision: { title: 'Решения', prefix: 'dcsn_', file: 'decisions.json', exportName: 'Decisions', fields: [
         ...common, number('base_cooldown', 0), number('max_uses', -1),
         code('is_visible_conditions'), code('take_conditions'), code('take_effects'),
     ] },
-    event: { title: 'События', prefix: 'evnt_', file: 'events.js', exportName: 'Events', fields: [
+    event: { title: 'События', prefix: 'evnt_', file: 'events.json', exportName: 'Events', fields: [
         ...common, number('weight', 1), number('base_cooldown', 0), number('grace_change', 0), number('max_uses', -1),
         code('conditions'), { name: 'options', type: 'options', initial: [] },
     ] },
@@ -76,4 +76,8 @@ for (const comparison of ['Is', 'AtLeast', 'Below']) template(`cond_data${compar
 template('cond_eventOptionIs', { definition_id: 'evnt_', option_id: 'opt_' })
 template('cond_eventOccurred', { definition_id: 'evnt_' })
 template('cond_eventOccurredAtLeastAgo', { definition_id: 'evnt_', turns: 1 })
-for (const [type, definition] of Object.entries(ModifierDefinitions)) template(type, { ...(definition.requires_tag ? { tag: 'all' } : {}), mode: 'add', amount: 0 })
+export function refreshModifierTemplates() {
+    for (const type of Object.keys(templates)) if (type.startsWith('modf_')) delete templates[type]
+    for (const [type, definition] of Object.entries(ModifierDefinitions)) template(type, { ...(definition.requires_tag ? { tag: 'all' } : {}), mode: 'add', amount: 0 })
+}
+refreshModifierTemplates()

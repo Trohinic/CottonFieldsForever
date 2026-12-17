@@ -1,3 +1,4 @@
+import "./setup.js"
 /** Проверки условий и их зависимостей. Запуск: node --test tests/conditions.test.js. */
 import test from "node:test"
 import assert from "node:assert/strict"

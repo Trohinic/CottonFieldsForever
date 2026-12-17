@@ -1,14 +1,16 @@
-import { kinds, newEntity, newOption, optionFields, templates } from './schema.js'
+import { kinds, newEntity, newOption, optionFields, templates, refreshModifierTemplates } from './schema.js'
+import { installContent } from '../src/core/content.js'
 import { parseLiteral, printLiteral } from './literals.js'
 import { useCatalogs, referencesTo, validateEntity, applyAction } from './model.js'
 import { Icons } from '../src/ui/icons.js'
-import { Concepts } from '../src/content/concepts.js'
+import { Concepts } from '../src/core/content.js'
 import { initializePreview } from './preview.js'
 import { indentCode, expandCodeOnFocus } from './code-editing.js'
 
 const $ = selector => document.querySelector(selector)
 const list = $('#entity-list'), form = $('#editor'), fields = $('#fields'), popup = $('#suggestions')
 let apiBase = ''
+let selectedPackage = 'creator', contentSources = {}
 let catalogs = {}, supplements = {}, revision, kind = 'job', originalId = null, selectedId = null, draft = null, controls = [], busy = false
 let latestPreview = null, undo = [], suggestion = null, deletion = null, iconsTarget = null, toastTimer
 
@@ -27,6 +29,7 @@ function toast(text, error = false) {
     toastTimer = setTimeout(() => { target.hidden = true }, error ? 7000 : 2400)
 }
 async function request(path, data) {
+    if (path !== '/api/packages') path += `?package=${encodeURIComponent(selectedPackage)}`
     const response = await fetch(`${apiBase}${path}`, data ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) } : { cache: 'no-store' })
     if (!response.headers.get('content-type')?.includes('application/json')) {
         const error = new Error('Помощник не найден по этому адресу'); error.noHelper = true; throw error
@@ -36,11 +39,13 @@ async function request(path, data) {
     return result
 }
 function accept(result) {
+    installContent(result.runtime); refreshModifierTemplates(); contentSources = result.runtime.sources
     catalogs = result.catalogs; supplements = result.supplements ?? {}; revision = result.revision; useCatalogs(catalogs)
     $('#add').disabled = false; $('#connection').textContent = '● Подключено'; $('#connection').classList.add('connected')
 }
 async function load() {
     if (busy) return
+    busy = true; $('#package').disabled = true
     try {
         let result
         try { result = await request('/api/catalogs') }
@@ -48,7 +53,10 @@ async function load() {
             if (apiBase || location.port === '4317' || (!error.noHelper && !(error instanceof TypeError))) throw error
             apiBase = 'http://127.0.0.1:4317'; result = await request('/api/catalogs')
         }
-        accept(result); clearEditor(); renderList()
+        const packages = await request('/api/packages')
+        $('#package').replaceChildren(...packages.map(pack => { const option = document.createElement('option'); option.value = pack.id; option.textContent = pack.name; return option }))
+        $('#package').value = selectedPackage
+        accept(result); undo = []; clearEditor(); renderList()
     }
     catch (error) {
         $('#connection').textContent = '● Нет подключения'
@@ -56,6 +64,7 @@ async function load() {
         showErrors([`Запустите CottonCreator/start.cmd или node CottonCreator/server.mjs, затем нажмите «Перечитать».\n${error.message}`])
         $('#editor-empty').hidden = true; form.hidden = false
     }
+    finally { busy = false; $('#package').disabled = false }
 }
 function visibleEntities() {
     const query = $('#search').value.toLocaleLowerCase().trim()
@@ -124,7 +133,8 @@ function clearEditor() {
 function openEntity(entity, original = entity.id) {
     closeSuggestions(); draft = structuredClone(entity); originalId = original; selectedId = original
     latestPreview = null; $('#errors').hidden = true
-    $('#file-name').textContent = `content/${kinds[kind].file}`
+    const section = { job: 'jobs', building: 'buildings', active_status: 'statuses', decision: 'decisions', event: 'events' }[kind]
+    $('#file-name').textContent = contentSources[`${section}.${entity?.id}`] ?? `${selectedPackage} / ${kinds[kind].file}`
     $('#editor-empty').hidden = true; form.hidden = false
     renderFields(); updatePreview(); renderList()
 }
@@ -384,12 +394,12 @@ window.addEventListener('resize', closeSuggestions)
 document.addEventListener('scroll', event => { if (!popup.contains(event.target)) positionSuggestions() }, true)
 
 async function commit(action) {
-    busy = true; $('#save').disabled = true
+    busy = true; $('#save').disabled = true; $('#package').disabled = true
     try {
         const result = await request('/api/action', { ...action, revision })
         accept(result); return true
     } catch (error) { showErrors([error.message]); toast(error.message, true); return false }
-    finally { busy = false; $('#save').disabled = false }
+    finally { busy = false; $('#save').disabled = false; $('#package').disabled = false }
 }
 async function save({ keepOpen = false } = {}) {
     if (!draft || busy) return
@@ -492,6 +502,7 @@ $('#add').addEventListener('focus', () => {
 })
 $('#cancel').addEventListener('click', () => { if (busy) return; clearEditor(); renderList(); $('#add').focus() })
 $('#reload').addEventListener('click', load)
+$('#package').addEventListener('change', () => { selectedPackage = $('#package').value; load() })
 form.addEventListener('submit', event => { event.preventDefault(); save() })
 document.addEventListener('keydown', event => {
     if ($('#icon-dialog').open || $('#delete-dialog').open) return

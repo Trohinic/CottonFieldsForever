@@ -1,9 +1,10 @@
+import "./setup.js"
 /** Сквозные контракты публичного API без DOM. */
 import test from "node:test"
 import assert from "node:assert/strict"
 import * as game from "../src/core/game.js"
 import { GameState, createInitialState } from "../src/core/game_state.js"
-import { StartingSetup } from "../src/content/starting_setup.js"
+import { StartingSetup } from "../src/core/content.js"
 import { Registry } from "../src/core/registry.js"
 import { GameRules } from "../src/core/constants.js"
 import { eventDefinition } from "./fixtures.js"

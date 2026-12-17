@@ -1,0 +1,23 @@
+{
+  "statuses": [
+    {
+      "id": "sts_starting_housing",
+      "name": "Начальная вместимость",
+      "description": "Базовые 20 мест на плантации.",
+      "tags": [
+        "starting"
+      ],
+      "is_visible": false,
+      "turns_left": -1,
+      "modifiers": [
+        {
+          "type": "modf_maxSlaves",
+          "mode": "add",
+          "amount": 20
+        }
+      ],
+      "on_turn_effects": [],
+      "on_expire_effects": []
+    }
+  ]
+}

@@ -432,6 +432,8 @@ export function renderGame(root, view) {
 	available(query(root, "#next-month-button"), view.permissions.next_month)
 	available(query(root, '[data-action="menu"]'), view.permissions.save)
 	query(root, "#Game-Note").hidden = !view.is_finished
+	query(root, "#Content-Notice").hidden = view.notice?.code !== 'CONTENT_CHANGED'
+	query(root, "#Content-Notice").textContent = view.notice?.code === 'CONTENT_CHANGED' ? view.notice.message : ''
 	query(root, "#Game-Note").textContent = view.is_finished
 		? "Игра завершена. Вы можете осмотреть владения и сохранить прохождение."
 		: ""
@@ -447,7 +449,7 @@ export function renderGame(root, view) {
 	))
 		available(button, view.permissions.debug_effects)
 	renderEvent(root, view.current_event)
-	if (view.notice) renderError(root, view.notice.message)
+	if (view.notice && view.notice.code !== 'CONTENT_CHANGED') renderError(root, view.notice.message)
 	if (
 		focus_key &&
 		!ui.event_id &&

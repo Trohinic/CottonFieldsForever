@@ -280,9 +280,9 @@ export function loadGame(slot_name, { debug } = {}) {
 	if (debug !== undefined && typeof debug !== "boolean")
 		reject("INVALID_ARGUMENT", "debug должен быть boolean")
 	requireLoad()
-	storageOperation(() => loadFromStorage(GameState, slot_name))
-	completeLoad()
+	const warning = storageOperation(() => loadFromStorage(GameState, slot_name))
 	if (debug !== undefined) startSession(debug)
+	completeLoad(warning)
 }
 /**
  * Читает сведения о ручных слотах и автослоте, включая отметки повреждённых сохранений.
@@ -332,8 +332,8 @@ export function exportSave() {
  */
 export function importSave(serialized_save) {
 	requireLoad()
-	storageOperation(() => restoreGame(GameState, serialized_save))
-	completeLoad()
+	const warning = storageOperation(() => restoreGame(GameState, serialized_save))
+	completeLoad(warning)
 }
 
 /**

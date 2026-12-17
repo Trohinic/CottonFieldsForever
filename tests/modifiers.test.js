@@ -1,3 +1,4 @@
+import "./setup.js"
 /** Проверки бонусов, источников, тегов и ошибок. Запуск: node --test tests/modifiers.test.js. */
 
 import test from "node:test"

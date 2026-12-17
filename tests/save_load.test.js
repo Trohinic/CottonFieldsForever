@@ -1,3 +1,4 @@
+import "./setup.js"
 /** Строгая загрузка JSON, целостность runtime ID и сохранение случайной последовательности. */
 import test from "node:test"
 import assert from "node:assert/strict"

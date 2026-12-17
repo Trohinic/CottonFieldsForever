@@ -1,3 +1,4 @@
+import "./setup.js"
 /** Контракт общего счётчика, runtime ID, definition_id и self. */
 
 import { buildingId } from "./fixtures.js"

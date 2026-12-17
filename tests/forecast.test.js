@@ -1,3 +1,4 @@
+import "./setup.js"
 /** Прогнозы читают снимок, не исполняют сущности и не расходуют случайность. */
 import test from "node:test"
 import assert from "node:assert/strict"

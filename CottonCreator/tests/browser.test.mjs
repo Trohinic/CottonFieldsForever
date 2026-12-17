@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { withBrowser } from '../../tests/browser.mjs'
 import { withServer } from './support.mjs'
-import { readCatalog, parseLiteral } from '../literals.js'
+import { parseLiteral } from '../literals.js'
 
 test('editor: keyboard, snippets, real saving, copies, delete undo, event and nested tooltips', { timeout: 60000 }, () => withServer(async ({ url, contentDir }) => withBrowser(async ({ command, evaluate, ready, click, key, hover, screenshot }) => {
     const initial = await (await fetch(url + '/api/catalogs')).json()
@@ -86,7 +86,7 @@ test('editor: keyboard, snippets, real saving, copies, delete undo, event and ne
     assert.equal(await evaluate('document.activeElement.id'), 'save')
     await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 's', code: 'KeyS', modifiers: 2 })
     await ready("!document.querySelector('#errors').hidden")
-    assert.ok(!readCatalog(await readFile(join(contentDir, 'jobs.js'), 'utf8'), 'Jobs').value.job_keyboard)
+    assert.ok(!JSON.parse(await readFile(join(contentDir, 'jobs.json'), 'utf8')).jobs.some(entry => entry.id === 'job_keyboard'))
     await set('#field-per_slave_effects', '[{ type: "effct_changeMoney", mode: "add", amount: 50 }]')
     await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 's', code: 'KeyS', modifiers: 2 })
     await ready("document.querySelector('.entity-row[data-id=job_keyboard]') !== null && !document.querySelector('#save').disabled")
@@ -100,7 +100,7 @@ test('editor: keyboard, snippets, real saving, copies, delete undo, event and ne
     await command('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', modifiers: 2 })
     await ready("document.querySelector('#editor').hidden")
     assert.equal(await evaluate('document.activeElement.id'), 'add')
-    assert.equal(readCatalog(await readFile(join(contentDir, 'jobs.js'), 'utf8'), 'Jobs').value.job_keyboard.name, 'Тест клавиатуры')
+    assert.equal(JSON.parse(await readFile(join(contentDir, 'jobs.json'), 'utf8')).jobs.find(entry => entry.id === 'job_keyboard').name, 'Тест клавиатуры')
     await set('#search', 'custom')
     assert.equal(await evaluate("document.querySelectorAll('.entity-row').length"), 1)
     await click('.row-actions button[title="КОПИРОВАТЬ"]')

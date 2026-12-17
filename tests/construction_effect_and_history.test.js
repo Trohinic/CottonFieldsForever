@@ -1,3 +1,4 @@
+import "./setup.js"
 /** Проверки принудительной стройки и истории без определений событий. */
 import test from "node:test"
 import assert from "node:assert/strict"

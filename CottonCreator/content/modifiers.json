@@ -1,0 +1,90 @@
+{
+  "modifiers": [
+    {
+      "id": "modf_jobCapacity",
+      "default_base": 0,
+      "requires_tag": true,
+      "target_kind": "job"
+    },
+    {
+      "id": "modf_jobEfficiency",
+      "default_base": 1,
+      "requires_tag": true,
+      "target_kind": "job"
+    },
+    {
+      "id": "modf_maxSlaves",
+      "default_base": 0,
+      "requires_tag": false
+    },
+    {
+      "id": "modf_slavePurchaseCost",
+      "default_base": 0,
+      "requires_tag": false
+    },
+    {
+      "id": "modf_slaveUpkeep",
+      "default_base": 1,
+      "requires_tag": false
+    },
+    {
+      "id": "modf_slaveBirthRate",
+      "default_base": 0,
+      "requires_tag": false
+    },
+    {
+      "id": "modf_constructionSpeed",
+      "default_base": 1,
+      "requires_tag": false
+    },
+    {
+      "id": "modf_constructionSlots",
+      "default_base": 0,
+      "requires_tag": false
+    },
+    {
+      "id": "modf_farmSize",
+      "default_base": 0,
+      "requires_tag": false
+    },
+    {
+      "id": "modf_maxBuildings",
+      "default_base": 0,
+      "requires_tag": true,
+      "target_kind": "building"
+    },
+    {
+      "id": "modf_buildingUpkeep",
+      "default_base": 1,
+      "requires_tag": true,
+      "target_kind": "building"
+    },
+    {
+      "id": "modf_eventWeight",
+      "default_base": 1,
+      "requires_tag": true,
+      "target_kind": "event"
+    },
+    {
+      "id": "modf_eventWeightBonus",
+      "default_base": 0,
+      "requires_tag": true,
+      "target_kind": "event"
+    },
+    {
+      "id": "modf_stressGain",
+      "default_base": 1,
+      "requires_tag": false
+    },
+    {
+      "id": "modf_stressReduction",
+      "default_base": 1,
+      "requires_tag": false
+    },
+    {
+      "id": "modf_graceDecline",
+      "default_base": 1,
+      "requires_tag": false
+    }
+  ]
+}

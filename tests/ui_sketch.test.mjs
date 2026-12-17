@@ -82,7 +82,7 @@ test("sketch assets, assignments, rich text and nested tooltip lifecycle", { tim
         }
         assert.equal(await evaluate('document.querySelectorAll(".work-assigment").length'), 9)
         const job_icons = await evaluate(`(async () => {
-            const { Jobs } = await import('../src/content/jobs.js')
+            const { Jobs } = await import('../src/core/content.js')
             return {
                 displayed: [...document.querySelectorAll('#Permanent-Work .name')].map(node => [...node.querySelectorAll('img')].map(image => image.alt.slice(1))),
                 expected: Object.values(Jobs).map(job => job.icon ?? [])
@@ -95,7 +95,7 @@ test("sketch assets, assignments, rich text and nested tooltip lifecycle", { tim
         })()`), [0, 0, ['@cotton', '@arrow_down']])
         assert.equal(await evaluate('document.querySelector(".decision-name .icon-group").childElementCount'), 0)
         assert.deepEqual(await evaluate(`(async () => {
-            const { Jobs } = await import('../src/content/jobs.js')
+            const { Jobs } = await import('../src/core/content.js')
             return {
                 displayed: [...document.querySelectorAll('#Permanent-Work .name')].map(node => node.textContent),
                 expected: Object.values(Jobs).map(job => job.name)

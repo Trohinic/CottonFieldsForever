@@ -4,6 +4,7 @@ import { createShell } from "./ui/shell.js"
 import { bindActions, refreshGame } from "./ui/actions.js"
 import { showError } from "./ui/diagnostics.js"
 import { renderSaveSlots } from "./ui/render.js"
+import { loadGameContent } from "./core/content_loader.js"
 
 export function startApplication(root_element, seed = Date.now(), { debug = false } = {}) {
     createShell(root_element)
@@ -33,4 +34,17 @@ export function startApplication(root_element, seed = Date.now(), { debug = fals
 }
 
 const root = document.querySelector("#App")
-if (root) startApplication(root, Date.now(), { debug: new URLSearchParams(location.search).get("debug") === "1" })
+if (root) {
+    root.textContent = "Загрузка контента…"
+    try {
+        await loadGameContent()
+        startApplication(root, Date.now(), { debug: new URLSearchParams(location.search).get("debug") === "1" })
+    } catch (error) {
+        const title = document.createElement('h1')
+        title.textContent = 'Не удалось загрузить контент'
+        const message = document.createElement('pre')
+        message.style.whiteSpace = 'pre-wrap'
+        message.textContent = error.message
+        root.replaceChildren(title, message)
+    }
+}

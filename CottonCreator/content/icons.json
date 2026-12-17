@@ -1,0 +1,208 @@
+{
+  "icons": [
+    {
+      "id": "unknown",
+      "path": "../../public/icons/unknown.png"
+    },
+    {
+      "id": "money",
+      "path": "../../public/icons/money.png"
+    },
+    {
+      "id": "slave",
+      "path": "../../public/icons/slave.png"
+    },
+    {
+      "id": "power",
+      "path": "../../public/icons/power.png"
+    },
+    {
+      "id": "stress",
+      "path": "../../public/icons/stress.png"
+    },
+    {
+      "id": "exclamation_mark",
+      "path": "../../public/icons/exclamation_mark.png"
+    },
+    {
+      "id": "cog",
+      "path": "../../public/icons/cog.png"
+    },
+    {
+      "id": "crate",
+      "path": "../../public/icons/crate.png"
+    },
+    {
+      "id": "feeding",
+      "path": "../../public/icons/feeding.png"
+    },
+    {
+      "id": "dog",
+      "path": "../../public/icons/dog.png"
+    },
+    {
+      "id": "servant",
+      "path": "../../public/icons/servant.png"
+    },
+    {
+      "id": "market",
+      "path": "../../public/icons/market.png"
+    },
+    {
+      "id": "logo",
+      "path": "../../public/icons/logo.png"
+    },
+    {
+      "id": "arrow_down",
+      "path": "../../public/icons/arrow_down.png"
+    },
+    {
+      "id": "arrow_up",
+      "path": "../../public/icons/arrow_up.png"
+    },
+    {
+      "id": "double_arrow_down",
+      "path": "../../public/icons/double_arrow_down.png"
+    },
+    {
+      "id": "double_arrow_up",
+      "path": "../../public/icons/double_arrow_up.png"
+    },
+    {
+      "id": "escape",
+      "path": "../../public/icons/escape.png"
+    },
+    {
+      "id": "steal",
+      "path": "../../public/icons/steal.png"
+    },
+    {
+      "id": "construction",
+      "path": "../../public/icons/construction.png"
+    },
+    {
+      "id": "anvil",
+      "path": "../../public/icons/anvil.png"
+    },
+    {
+      "id": "torture",
+      "path": "../../public/icons/torture.png"
+    },
+    {
+      "id": "dumbell",
+      "path": "../../public/icons/dumbell.png"
+    },
+    {
+      "id": "horse",
+      "path": "../../public/icons/horse.png"
+    },
+    {
+      "id": "cotton",
+      "path": "../../public/icons/products/cotton.png"
+    },
+    {
+      "id": "corn",
+      "path": "../../public/icons/products/corn.png"
+    },
+    {
+      "id": "coffee",
+      "path": "../../public/icons/products/coffee.png"
+    },
+    {
+      "id": "tobacco",
+      "path": "../../public/icons/products/tobacco.png"
+    },
+    {
+      "id": "sugarcane",
+      "path": "../../public/icons/products/sugarcane.png"
+    },
+    {
+      "id": "watermelon",
+      "path": "../../public/icons/products/watermelon.png"
+    },
+    {
+      "id": "meat",
+      "path": "../../public/icons/products/meat.png"
+    },
+    {
+      "id": "fish",
+      "path": "../../public/icons/products/fish.png"
+    },
+    {
+      "id": "winter",
+      "path": "../../public/icons/seasons/winter.png"
+    },
+    {
+      "id": "spring",
+      "path": "../../public/icons/seasons/spring.png"
+    },
+    {
+      "id": "summer",
+      "path": "../../public/icons/seasons/summer.png"
+    },
+    {
+      "id": "autumn",
+      "path": "../../public/icons/seasons/autumn.png"
+    },
+    {
+      "id": "weak",
+      "path": "../../public/icons/work_power/weak.png"
+    },
+    {
+      "id": "average",
+      "path": "../../public/icons/work_power/average.png"
+    },
+    {
+      "id": "strong",
+      "path": "../../public/icons/work_power/strong.png"
+    },
+    {
+      "id": "frail",
+      "path": "../../public/icons/work_power/frail.png"
+    },
+    {
+      "id": "cotton_field",
+      "path": "../../public/icons/buildings/fields/cotton.png"
+    },
+    {
+      "id": "corn_field",
+      "path": "../../public/icons/buildings/fields/corn.png"
+    },
+    {
+      "id": "coffee_field",
+      "path": "../../public/icons/buildings/fields/coffee.png"
+    },
+    {
+      "id": "tobacco_field",
+      "path": "../../public/icons/buildings/fields/tobacco.png"
+    },
+    {
+      "id": "sugarcane_field",
+      "path": "../../public/icons/buildings/fields/sugarcane.png"
+    },
+    {
+      "id": "cattle_field",
+      "path": "../../public/icons/buildings/fields/cattle.png"
+    },
+    {
+      "id": "church",
+      "path": "../../public/icons/buildings/church.png"
+    },
+    {
+      "id": "slave_shack",
+      "path": "../../public/icons/buildings/slave_shack.png"
+    },
+    {
+      "id": "stables",
+      "path": "../../public/icons/buildings/stables.png"
+    },
+    {
+      "id": "barn",
+      "path": "../../public/icons/buildings/barn.png"
+    },
+    {
+      "id": "smokehouse",
+      "path": "../../public/icons/buildings/smokehouse.png"
+    }
+  ]
+}

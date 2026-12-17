@@ -160,6 +160,7 @@ export function applyAction(source, request) {
 			[entity.id, entity],
 		)
 		catalogs[kind] = Object.fromEntries(entries)
+		validateEntity(catalogs, kind, catalogs[kind][entity.id])
 	} else throw new Error("Неизвестное действие")
 	return catalogs
 }

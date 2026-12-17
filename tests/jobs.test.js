@@ -1,3 +1,4 @@
+import "./setup.js"
 /** Проверки работ и их связей с эффектами, бонусами и подготовкой месячных эффектов. Запуск: node --test tests/jobs.test.js. */
 
 import { jobId } from "./fixtures.js"
@@ -7,7 +8,7 @@ import assert from "node:assert/strict"
 import { ScenarioState as GameState } from "./fixtures.js"
 import { Registry } from "../src/core/registry.js"
 import { syncBuildingJobs } from "../src/systems/buildings.js"
-import { Jobs } from "../src/content/jobs.js"
+import { Jobs } from "../src/core/content.js"
 import { initializeRandom } from "../src/utils/random.js"
 import { applyEffect, applyEffects } from "../src/systems/effects.js"
 import { calculateModifiedValue } from "../src/systems/modifiers.js"

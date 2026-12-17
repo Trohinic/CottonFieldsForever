@@ -1,6 +1,6 @@
 /** Создание независимого прохождения; импорт модуля не запускает игру. */
 import { createInitialState } from "./game_state.js"
-import { StartingSetup } from "../content/starting_setup.js"
+import { StartingSetup } from "./content.js"
 import { initializeRandom } from "../utils/random.js"
 import { addBuilding } from "../systems/buildings.js"
 import { addStatus } from "../systems/statuses.js"

@@ -1,7 +1,7 @@
 /** Проверка типов, полей и масштаба модификаторов без изменения данных и выполнения формул. */
 
 import { isTagSelector } from "./selectors.js"
-import { ModifierDefinitions } from "../content/modifiers.js"
+import { ModifierDefinitions } from "../core/content.js"
 
 /**
  * Проверяет известность типа и числовую базу каталога.
