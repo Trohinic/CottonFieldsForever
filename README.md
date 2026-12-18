@@ -1,0 +1,1 @@
+Чтобы играть перейди по ссылке https://trohinic.github.io/CottonFieldsForever/

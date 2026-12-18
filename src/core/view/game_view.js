@@ -110,9 +110,9 @@ function buildJobView(state, job, free, permissions)
 		months_remaining:
 			has_production && production > 0
 				? Math.max(
-						0,
-						Math.ceil((definition.production_required - job.production_gained) / production),
-					)
+					0,
+					Math.ceil((definition.production_required - job.production_gained) / production),
+				)
 				: null,
 		assignment: permissions.gameplay,
 		cancellation: buildAvailability([
@@ -158,13 +158,13 @@ function buildBuildingView(state, option, permissions)
 		amount === 0 || upkeep_factor === 0
 			? { money: 0, stress: 0 }
 			: Forecast.calculateEffectForecast(
-					state,
-					(option.upkeep_effects ?? []).map(
-						// Масштабирует эффект по количеству и коэффициенту.
-						(effect) => EffectScaling.scaleEffect(effect, amount * upkeep_factor),
-					),
-					{ source: option, building: instance ?? option },
-				)
+				state,
+				(option.upkeep_effects ?? []).map(
+					// Масштабирует эффект по количеству и коэффициенту.
+					(effect) => EffectScaling.scaleEffect(effect, amount * upkeep_factor),
+				),
+				{ source: option, building: instance ?? option },
+			)
 	const reasons = [
 		...permissions.gameplay.reasons,
 		...option.reasons.map(
@@ -362,27 +362,27 @@ export function buildGameView(state, runtime)
 		entities: buildEntityTooltips(state),
 		hidden_statuses: runtime.debug
 			? all_statuses.filter(
-					// Отбирает скрытые статусы для отладки.
-					(item) => !item.is_visible,
-				)
+				// Отбирает скрытые статусы для отладки.
+				(item) => !item.is_visible,
+			)
 			: [],
 		hidden_buildings: runtime.debug
 			? buildings.filter(
-					// Отбирает скрытые здания для отладки.
-					(item) => !item.is_visible,
-				)
+				// Отбирает скрытые здания для отладки.
+				(item) => !item.is_visible,
+			)
 			: [],
 		hidden_decisions: runtime.debug
 			? decisions.filter(
-					// Отбирает скрытые решения для отладки.
-					(item) => !item.is_visible,
-				)
+				// Отбирает скрытые решения для отладки.
+				(item) => !item.is_visible,
+			)
 			: [],
 		debug_summary: runtime.debug
 			? {
-					grace: state.grace,
-					difficulty: Events.calculateDifficultyFactor(state.turn),
-				}
+				grace: state.grace,
+				difficulty: Events.calculateDifficultyFactor(state.turn),
+			}
 			: null,
 		permissions,
 		error: runtime.error,
