@@ -5,20 +5,20 @@ import { buildingId } from "./fixtures.js"
 
 import test from "node:test"
 import assert from "node:assert/strict"
-import { createInitialState } from "../src/core/game_state.js"
-import { createEntityIdentity, validateEntityIdentities } from "../src/core/entity_ids.js"
-import { Registry, resolveEntity } from "../src/core/registry.js"
+import { createEmptyState } from "../src/core/session/game_state.js"
+import { createEntityIdentity, validateEntityIdentities } from "../src/core/entities/entity_ids.js"
+import { Registry, resolveEntity } from "../src/core/entities/registry.js"
 import { addStatus } from "../src/systems/statuses.js"
 import { addJob, assignSlaves } from "../src/systems/jobs.js"
-import { addBuilding, demolishBuilding } from "../src/systems/buildings.js"
-import { applyEffect, applyEffects } from "../src/systems/effects.js"
+import * as Buildings from "../src/systems/buildings.js"
+import { applyEffect, validateAndApplyEffects } from "../src/systems/effects/effects.js"
 import { prepareTurn, tickStatuses, processStatusTurnEffects, processJobEffects, processBuildingTurnEffects, processBuildingUpkeep } from "../src/core/turn_manager.js"
 import { validateEffect } from "../src/validation/effects.js"
-import { findLatestEvent, checkCondition } from "../src/systems/conditions.js"
+import { findLatestEvent, isMet } from "../src/systems/conditions.js"
 
 /** Создаёт пустую плантацию с общим нулевым счётчиком. @returns {Object} Состояние. */
 function state() {
-	const result = createInitialState()
+	const result = createEmptyState()
 	Object.assign(result, { jobs: [], buildings: [], id_counter: 0, slaves: 10, stress: 30, money: 100000 })
 	return result
 }
@@ -41,7 +41,7 @@ function register(t, kind, value) {
 }
 
 test("пустое состояние не расходует runtime ID до инициализации", () => {
-	const s = createInitialState()
+	const s = createEmptyState()
 	assert.equal(s.id_counter, 0)
 	assert.deepEqual(s.jobs, [])
 	assert.deepEqual(s.buildings, [])
@@ -55,7 +55,7 @@ test("динамические сущности и здания расходую
 	const copy = structuredClone(source)
 	addStatus(s, source)
 	addJob(s, job())
-	addBuilding(s, "bld_cotton_field", 2)
+	Buildings.addCompletedBuildings(s, "bld_cotton_field", 2)
 	assert.equal(s.active_statuses[0].id, "sts_test_1800_01_1")
 	assert.equal(s.jobs[0].id, "job_test_1800_01_2")
 	assert.equal(s.buildings[0].id, "bld_cotton_field_1800_01_3")
@@ -96,8 +96,8 @@ test("dynamic-сущности из эффектов получают definition
 	}
 	const original = structuredClone(source)
 	const effects = source.options[0].effects
-	applyEffects(s, effects, { source })
-	applyEffects(s, effects, { source })
+	validateAndApplyEffects(s, effects, { source })
+	validateAndApplyEffects(s, effects, { source })
 	assert.deepEqual(s.active_statuses.map(({ id, definition_id }) => ({ id, definition_id })), [
 		{ id: "sts_local_1801_02_3", definition_id: "sts_local" },
 		{ id: "sts_local_1801_02_1", definition_id: "sts_local" },
@@ -184,7 +184,7 @@ test("self поддерживается в месячных списках, со
 			on_turn_effects: [], upkeep_effects: [], on_construction_finished_effects: [],
 			[field]: [{ type: "effct_removeBuilding", id: "self" }],
 		})
-		addBuilding(s, "bld_self", 1)
+		Buildings.addCompletedBuildings(s, "bld_self", 1)
 		if (field !== "on_construction_finished_effects") {
 			const frame = prepareTurn(s)
 			if (field === "on_turn_effects") processBuildingTurnEffects(s, frame)
@@ -196,16 +196,16 @@ test("self поддерживается в месячных списках, со
 
 test("агрегат и общая работа сохраняют ID до последнего сноса, повторное создание выдаёт новые", () => {
 	const s = state()
-	addBuilding(s, "bld_cotton_field", 2)
+	Buildings.addCompletedBuildings(s, "bld_cotton_field", 2)
 	const building_id = s.buildings[0].id
 	const job_id = s.jobs[0].id
 	const counter = s.id_counter
-	demolishBuilding(s, buildingId(s, "bld_cotton_field"))
+	Buildings.demolish(s, buildingId(s, "bld_cotton_field"))
 	assert.equal(s.buildings[0].id, building_id)
 	assert.equal(s.jobs[0].id, job_id)
 	assert.equal(s.id_counter, counter)
-	demolishBuilding(s, buildingId(s, "bld_cotton_field"))
-	addBuilding(s, "bld_cotton_field", 1)
+	Buildings.demolish(s, buildingId(s, "bld_cotton_field"))
+	Buildings.addCompletedBuildings(s, "bld_cotton_field", 1)
 	assert.notEqual(s.buildings[0].id, building_id)
 	assert.notEqual(s.jobs[0].id, job_id)
 	assert.equal(s.id_counter, counter + 2)
@@ -233,7 +233,7 @@ test("неоднозначные селекторы и старые ссылки
 		{ type: "effct_addBuilding", id: "bld_church", amount: 1 },
 		{ type: "effct_addStatus", status: status({ id: "self" }) },
 	]) {
-		assert.throws(() => applyEffects(s, [{ type: "effct_changeMoney", mode: "add", amount: 1 }, effect]))
+		assert.throws(() => validateAndApplyEffects(s, [{ type: "effct_changeMoney", mode: "add", amount: 1 }, effect]))
 		assert.equal(s.money, 100000)
 	}
 	assert.throws(() => validateEffect({ type: "effct_removeStatus", definition_id: "self" }))
@@ -266,7 +266,7 @@ test("контракт события: перенос в историю сохр
 	s.event_queue.push({ ...createEntityIdentity(s, "evnt_crop_failure") })
 	assert.notEqual(s.event_queue[0].id, original_id)
 	assert.equal(findLatestEvent(s, { definition_id: "evnt_crop_failure" }).id, original_id)
-	assert.equal(checkCondition(s, { type: "cond_eventOptionIs", definition_id: "evnt_crop_failure", option_id: "accept_losses" }), true)
+	assert.equal(isMet(s, { type: "cond_eventOptionIs", definition_id: "evnt_crop_failure", option_id: "accept_losses" }), true)
 	assert.equal(resolveEntity("event", s.event_queue[0]), Registry.event.evnt_crop_failure)
 	validateEntityIdentities(s)
 })

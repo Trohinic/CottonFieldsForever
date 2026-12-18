@@ -6,22 +6,17 @@ import { jobId, eventDefinition } from "./fixtures.js"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { ScenarioState as GameState } from "./fixtures.js"
-import { Registry } from "../src/core/registry.js"
-import { Jobs } from "../src/core/content.js"
+import { Registry } from "../src/core/entities/registry.js"
+import { Jobs } from "../src/core/content/catalogs.js"
 import { initializeRandom } from "../src/utils/random.js"
-import { getGameEndTurn } from "../src/utils/other.js"
+import { getGameEndTurn } from "../src/utils/calendar.js"
 import { addStatus } from "../src/systems/statuses.js"
 import { enqueueEvent, chooseEventOption } from "../src/systems/events.js"
-import { applyEffect, applyEffects } from "../src/systems/effects.js"
-import { calculateModifiedValue } from "../src/systems/modifiers.js"
+import { applyEffect, validateAndApplyEffects } from "../src/systems/effects/effects.js"
+import { calculateModifiedValue } from "../src/systems/modifiers/modifiers.js"
 import { validateEffect } from "../src/validation/effects.js"
 import { validateJobDefinition, validateJobAddition } from "../src/validation/jobs.js"
-import {
-	addJob, removeJobs, assignSlaves, assignFreeSlaves, getFreeSlaves, reconcileAssignments,
-	calculateJobCapacity, calculateStressEfficiency, calculateJobEfficiency, calculateJobProduction,
-	scaleJobEffect, getJobEffects, addJobProduction, changeJobProgress,
-	completeJobs, cancelTemporaryJob,
-} from "../src/systems/jobs.js"
+import { addJob, removeMatchingJobs, assignSlaves, assignFreeSlaves, getFreeSlaves, reconcileAssignments, calculateJobCapacity, calculateStressEfficiency, calculateJobEfficiency, calculateJobProduction, scaleJobEffect, getScaledEffects, addJobProduction, changeJobProgress, completeJobs, cancelTemporaryJob } from "../src/systems/jobs.js"
 
 /** Создаёт независимое состояние при полной базовой эффективности. @returns {Object} Состояние. */
 function createState() {
@@ -89,11 +84,8 @@ function addModifiers(state, modifiers) {
 	state.active_statuses.push({ id: "sts_test", tags: [], turns_left: -1, modifiers })
 }
 
-import {
-	prepareTurn, processJobEffects, processJobProduction, completeJobs as completeTurnJobs,
-	advanceTurn, handleNextMonthClick, calculateSlaveUpkeep, processSlaveUpkeep,
-	incrementTurn, processEventQueue, enterPlayerPhase, isGameFinished,
-} from "../src/core/turn_manager.js"
+import { prepareTurn, processJobEffects, processJobProduction, completeJobs as completeTurnJobs, advanceTurn, processSlaveUpkeep, advanceCalendar, updatePhaseFromQueue, enterPlayerPhase, isGameFinished } from "../src/core/turn_manager.js"
+import { calculateSlaveUpkeep } from "../src/systems/upkeep.js"
 
 test("нулевые назначения и эффективность пропускают даже случайные ветви и операции сущностей", () => {
 	const state = createState()
@@ -196,7 +188,7 @@ test("новая работа того же определения не подм
 	const state = createState()
 	addTemporary(state, "job", { per_slave_effects: [money(10)] })
 	const month = prepareTurn(state)
-	removeJobs(state, "test")
+	removeMatchingJobs(state, "test")
 	addTemporary(state, "job", { per_slave_effects: [money(999)] })
 	processJobEffects(state, month)
 	processJobProduction(state, month)
@@ -250,7 +242,7 @@ test("удалённый источник бонуса остаётся в ра�
 	] })
 	const worker = addTemporary(state, "worker", { per_slave_effects: [money(10)] })
 	const month = prepareTurn(state)
-	removeJobs(state, "source")
+	removeMatchingJobs(state, "source")
 	assert.ok(!state.jobs.includes(source))
 	processJobEffects(state, month)
 	processJobProduction(state, month)
@@ -293,7 +285,7 @@ test("полный ход выполняет месячные этапы по п
 	})
 	state.decisions.push({ id: "test", cooldown: 2, uses: 1, used_this_turn: true })
 	const random = structuredClone(state.random_state)
-	assert.equal(handleNextMonthClick(state), undefined)
+	assert.equal(advanceTurn(state), undefined)
 	// ((10 + 10) * 3 + 5 + 7) * 2 = 144; содержание 10 * 10; затем истечение * 2.
 	assert.equal(state.money, 88)
 	assert.equal(state.turn, 1)
@@ -382,11 +374,11 @@ test("очередь ждёт ответа, сохраняет цепочки с
 	assert.throws(() => enterPlayerPhase(state), /очереди/)
 	assert.deepEqual(state, waiting)
 	assert.equal(chooseEventOption(state, "accept").success, true)
-	processEventQueue(state)
+	updatePhaseFromQueue(state)
 	assert.equal(state.phase, "events")
 	assert.equal(state.event_queue[0].definition_id, chained.id)
 	assert.equal(chooseEventOption(state, "accept").success, true)
-	processEventQueue(state)
+	updatePhaseFromQueue(state)
 	assert.equal(state.phase, "player")
 	assert.equal(state.turn, 1)
 	assert.equal(state.event_history.length, 2)
@@ -424,7 +416,7 @@ test("неверная фаза, незавершённая очередь и к
 	const before = structuredClone(state)
 	assert.throws(() => advanceTurn(state), /очередь/)
 	assert.deepEqual(state, before)
-	processEventQueue(state)
+	updatePhaseFromQueue(state)
 	assert.equal(state.phase, "events")
 })
 
@@ -444,7 +436,7 @@ test("декабрь 1865 рассчитывается, январь 1866 ждё
 	assert.equal(state.event_queue.length, 1)
 	assert.deepEqual(state.random_state, random)
 	chooseEventOption(state, "accept")
-	processEventQueue(state)
+	updatePhaseFromQueue(state)
 	assert.equal(state.phase, "player")
 	const finished = structuredClone(state)
 	assert.throws(() => advanceTurn(state), /завершена/)
@@ -478,11 +470,11 @@ test("смена даты меняет только turn снимка, расс�
 	state.turn = 11
 	const frame = prepareTurn(state)
 	const before = structuredClone(frame)
-	incrementTurn(state, frame)
+	advanceCalendar(state, frame)
 	assert.equal(state.turn, 12)
 	assert.deepEqual(frame, { ...before, turn: 12 })
 	const snapshot = structuredClone(state)
-	assert.throws(() => incrementTurn(state, before), /не совпадает/)
+	assert.throws(() => advanceCalendar(state, before), /не совпадает/)
 	assert.deepEqual(state, snapshot)
 })
 

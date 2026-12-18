@@ -1,4 +1,4 @@
-import { ModifierDefinitions } from "../src/core/content.js"
+import { ModifierDefinitions } from "../src/core/content/catalogs.js"
 import { isPrimitiveVisible } from "../src/utils/primitive_visibility.js"
 
 const code = (name, initial = []) => ({ name, type: "code", initial })

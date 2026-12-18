@@ -5,15 +5,34 @@
  */
 
 /**
+ * @typedef {Object} BuildingInstance
+ * @property {string} id ID общей записи в прохождении.
+ * @property {string} definition_id Ключ в каталоге зданий.
+ * @property {number} amount Число готовых экземпляров без строек.
+ */
+
+/**
+ * @typedef {Object} JobInstance
+ * @property {string} id
+ * @property {string} definition_id
+ * @property {"temporary"|"permanent"} mode
+ * @property {number} assigned_slaves
+ * @property {string} [building_id] ID определения строящегося здания.
+ * @property {number} [paid_money] Фактическая оплата в центах.
+ * @property {number} [production_required]
+ * @property {number} [production_gained]
+ */
+
+/**
  * @typedef {Object} GameStateData
  * @property {number} turn Число месяцев после января 1800.
  * @property {number} money Деньги в целых центах; долг допустим.
  * @property {number} slaves Число рабов, не меньше нуля; превышение жилья допустимо.
  * @property {number} stress Целое число от 0 до 100.
  * @property {number} grace Целое число от -100 до 100.
- * @property {Object[]} jobs Defined-ссылки и dynamic-определения работ с изменяемыми полями.
+ * @property {JobInstance[]} jobs Defined-ссылки и dynamic-определения работ с изменяемыми полями.
  * @property {number} id_counter Общий счётчик созданных runtime-сущностей; не уменьшается.
- * @property {{id: string, definition_id: string, amount: number}[]} buildings Количество построенных зданий каждого вида.
+ * @property {BuildingInstance[]} buildings Количество построенных зданий каждого вида.
  * @property {{id: string, cooldown: number, uses: number, used_this_turn: boolean}[]} decisions Счётчики решений по ID определения; запись создаётся при использовании или изменении кулдауна.
  * @property {Object[]} event_queue Упорядоченные записи {id, definition_id} с необязательным полным event; первая показана игроку.
  * @property {Object[]} active_statuses Независимые экземпляры статусов, новые первыми; уникальные id и исходные definition_id, turns_left = -1 означает бессрочность.
@@ -28,13 +47,14 @@
  * Факты единственного прохождения; до initializeGame ресурсы и коллекции пусты.
  * @type {GameStateData}
  */
-export const GameState = createInitialState()
+export const GameState = createEmptyState()
 
 /**
  * Создаёт пустое состояние. Стартовый сценарий применяется при initializeGame.
  * @returns {GameStateData} Новое независимое состояние.
  */
-export function createInitialState() {
+export function createEmptyState()
+{
 	const state = {
 		turn: 0,
 		money: 0,

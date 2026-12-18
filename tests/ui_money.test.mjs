@@ -6,14 +6,14 @@ test("тултип денег: источники прогноза, вложен
     await navigate("index.html?debug=1")
     const render = (expression = '') => evaluate(`(async () => {
         const game = await import('/src/core/game.js');
-        const { GameState } = await import('/src/core/game_state.js');
+        const { GameState } = await import('/src/core/session/game_state.js');
         const { renderGame } = await import('/src/ui/render.js');
-        const { getUI } = await import('/src/ui/state.js');
+        const { getUiState } = await import('/src/ui/state.js');
         // Изолируем экономику от вступительного события.
         GameState.event_queue = [];
         GameState.phase = 'player';
         ${expression}
-        getUI(document.querySelector('#App')).menu = false;
+        getUiState(document.querySelector('#App')).menu = false;
         renderGame(document.querySelector('#App'), game.getGameView());
     })()`)
     await render(`
@@ -61,8 +61,8 @@ test("тултип денег: источники прогноза, вложен
     await evaluate(`(async () => {
         const game = await import('/src/core/game.js');
         const { renderGame } = await import('/src/ui/render.js');
-        const { getUI } = await import('/src/ui/state.js');
-        getUI(document.querySelector('#App')).menu = false;
+        const { getUiState } = await import('/src/ui/state.js');
+        getUiState(document.querySelector('#App')).menu = false;
         const view = game.getGameView();
         view.summary.forecast = null;
         renderGame(document.querySelector('#App'), view);

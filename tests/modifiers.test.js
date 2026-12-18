@@ -4,14 +4,9 @@ import "./setup.js"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
-import { Registry } from "../src/core/registry.js"
+import { Registry } from "../src/core/entities/registry.js"
 import { Balance, GameRules } from "../src/core/constants.js"
-import {
-	ModifierDefinitions,
-	collectModifiers,
-	calculateModifiedValue,
-	scaleModifier,
-} from "../src/systems/modifiers.js"
+import { ModifierDefinitions, collectModifiers, calculateModifiedValue, scaleModifier } from "../src/systems/modifiers/modifiers.js"
 import {
 	validateModifier,
 	validateModifierList,

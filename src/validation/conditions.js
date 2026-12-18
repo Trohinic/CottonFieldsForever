@@ -1,11 +1,11 @@
-/** Проверка схемы условий и селекторов истории без выполнения вложенных веток. */
+// Проверка схемы условий и селекторов истории без выполнения вложенных веток.
 
-import { isTagSelector } from "./selectors.js"
-import { isJsonValue } from "../utils/json.js"
-import { getCalendarDate } from "../utils/other.js"
-import { validateVisibility } from "../utils/primitive_visibility.js"
+import * as SelectorValidation from "./selectors.js"
+import * as Json from "../utils/json.js"
+import * as Calendar from "../utils/calendar.js"
+import * as Visibility from "../utils/primitive_visibility.js"
 
-/** Обязательные поля условий; остальные поля не влияют на проверку. */
+// Обязательные поля условий; остальные поля не влияют на проверку.
 const ConditionFields = {
 	cond_any: { conditions: "array" },
 	cond_all: { conditions: "array" },
@@ -42,60 +42,72 @@ const ConditionFields = {
  * @param {Object} condition Проверяемое условие.
  * @returns {void}
  */
-export function validateCondition(condition) {
-	if (
-		!condition ||
-		typeof condition !== "object" ||
-		Array.isArray(condition)
-	) {
+export function validateCondition(condition)
+{
+	if (!condition || typeof condition !== "object" || Array.isArray(condition))
+	{
 		throw new Error("Ожидался объект условия с полем type")
 	}
-	validateVisibility(condition)
-	if (
-		typeof condition.type !== "string" ||
-		!Object.hasOwn(ConditionFields, condition.type)
-	) {
+	Visibility.validateVisibility(condition)
+	if (typeof condition.type !== "string" || !Object.hasOwn(ConditionFields, condition.type))
+	{
 		throw new Error(`Неизвестный тип условия: ${condition.type}`)
 	}
-	for (const [field, expected_type] of Object.entries(
-		ConditionFields[condition.type],
-	)) {
+	for (const [field, expected_type] of Object.entries(ConditionFields[condition.type]))
+	{
 		const value = condition[field]
 		let is_valid = Object.hasOwn(condition, field)
-		if (expected_type === "tag") is_valid = is_valid && isTagSelector(value)
+		if (expected_type === "tag")
+		{
+			is_valid = is_valid && SelectorValidation.isTagSelector(value)
+		}
 		else if (expected_type === "number")
-			is_valid =
-				is_valid && typeof value === "number" && Number.isFinite(value)
+		{
+			is_valid = is_valid && typeof value === "number" && Number.isFinite(value)
+		}
 		else if (expected_type === "integer")
+		{
 			is_valid = is_valid && Number.isSafeInteger(value)
+		}
 		else if (expected_type === "array")
+		{
 			is_valid = is_valid && Array.isArray(value)
+		}
 		else if (expected_type === "object")
-			is_valid =
-				is_valid &&
-				value !== null &&
-				typeof value === "object" &&
-				!Array.isArray(value)
+		{
+			is_valid = is_valid && value !== null && typeof value === "object" && !Array.isArray(value)
+		}
 		else if (expected_type === "json")
-			is_valid = is_valid && isJsonValue(value)
-		else is_valid = is_valid && typeof value === expected_type
+		{
+			is_valid = is_valid && Json.isJsonValue(value)
+		}
+		else
+		{
+			is_valid = is_valid && typeof value === expected_type
+		}
 		if (!is_valid)
-			throw new Error(
-				`${condition.type}: некорректное поле ${field}, ожидалось ${expected_type}`,
-			)
+		{
+			throw new Error(`${condition.type}: некорректное поле ${field}, ожидалось ${expected_type}`)
+		}
 	}
 	if (
 		condition.type === "cond_seasonIs" &&
 		!["Winter", "Spring", "Summer", "Autumn"].includes(condition.season)
-	) {
+	)
+	{
 		throw new Error("cond_seasonIs: неизвестный сезон")
 	}
-	if (condition.type === "cond_monthIs") {
+	if (condition.type === "cond_monthIs")
+	{
 		const is_known_month = Array.from(
 			{ length: 12 },
-			(_, turn) => getCalendarDate(turn).month_name,
+			// Получает название месяца для допустимого набора.
+			(_, turn) => Calendar.getCalendarDate(turn).month_name,
 		).includes(condition.month)
-		if (!is_known_month) throw new Error("cond_monthIs: неизвестный месяц")
+		if (!is_known_month)
+		{
+			throw new Error("cond_monthIs: неизвестный месяц")
+		}
 	}
 }
 
@@ -104,18 +116,21 @@ export function validateCondition(condition) {
  * @param {Object} selector ID события либо тег.
  * @returns {void}
  */
-export function validateEventSelector(selector) {
-	if (
-		!selector ||
-		Object.hasOwn(selector, "definition_id") === Object.hasOwn(selector, "tag")
-	) {
+export function validateEventSelector(selector)
+{
+	if (!selector || Object.hasOwn(selector, "definition_id") === Object.hasOwn(selector, "tag"))
+	{
 		throw new Error("Для истории необходимо ровно одно из definition_id и tag")
 	}
-	const value = Object.hasOwn(selector, "definition_id")
-		? selector.definition_id
-		: selector.tag
-	if (Object.hasOwn(selector, "tag") ? !isTagSelector(value) : typeof value !== "string")
+	const value = Object.hasOwn(selector, "definition_id") ? selector.definition_id : selector.tag
+	if (
+		Object.hasOwn(selector, "tag")
+			? !SelectorValidation.isTagSelector(value)
+			: typeof value !== "string"
+	)
+	{
 		throw new Error("Селектор истории должен быть строкой")
+	}
 }
 
 /**
@@ -123,8 +138,12 @@ export function validateEventSelector(selector) {
  * @param {Object[]} conditions Список условий.
  * @returns {void}
  */
-export function validateConditionList(conditions) {
-	if (!Array.isArray(conditions)) throw new Error("Ожидался массив условий")
+export function validateConditionList(conditions)
+{
+	if (!Array.isArray(conditions))
+	{
+		throw new Error("Ожидался массив условий")
+	}
 }
 
 /**
@@ -132,13 +151,22 @@ export function validateConditionList(conditions) {
  * @param {Object} condition Условие.
  * @returns {void}
  */
-export function validateConditionTree(condition) {
+export function validateConditionTree(condition)
+{
 	validateCondition(condition)
-	if (condition.type === "cond_all" || condition.type === "cond_any") {
-		for (const nested of condition.conditions) validateConditionTree(nested)
-	} else if (condition.type === "cond_not") {
+	if (condition.type === "cond_all" || condition.type === "cond_any")
+	{
+		for (const nested of condition.conditions)
+		{
+			validateConditionTree(nested)
+		}
+	}
+	else if (condition.type === "cond_not")
+	{
 		validateConditionTree(condition.condition)
 	}
 	if (["cond_eventOccurred", "cond_eventOccurredAtLeastAgo"].includes(condition.type))
+	{
 		validateEventSelector(condition)
+	}
 }

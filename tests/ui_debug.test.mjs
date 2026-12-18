@@ -9,7 +9,7 @@ test("отладка: скрытый контент, уменьшение рес
         return getDebugState();
     })()`)
     await evaluate(`(async () => {
-        const { Registry } = await import('/src/core/registry.js');
+        const { Registry } = await import('/src/core/entities/registry.js');
         const game = await import('/src/core/game.js');
         const { refreshGame } = await import('/src/ui/actions.js');
         const conditions = [{ type: 'cond_moneyAtLeast', amount: 1000000000 }];

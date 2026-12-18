@@ -3,12 +3,12 @@ import "./setup.js"
 import test from "node:test"
 import assert from "node:assert/strict"
 import * as game from "../src/core/game.js"
-import { GameState, createInitialState } from "../src/core/game_state.js"
-import { StartingSetup } from "../src/core/content.js"
-import { Registry } from "../src/core/registry.js"
+import { GameState, createEmptyState } from "../src/core/session/game_state.js"
+import { StartingSetup } from "../src/core/content/catalogs.js"
+import { Registry } from "../src/core/entities/registry.js"
 import { GameRules } from "../src/core/constants.js"
 import { eventDefinition } from "./fixtures.js"
-import { getGameEndTurn } from "../src/utils/other.js"
+import { getGameEndTurn } from "../src/utils/calendar.js"
 
 function storage() {
 	const values = new Map()
@@ -38,8 +38,8 @@ function register(t, kind, value) {
 
 test("до инициализации отказ безопасен, новая игра сбрасывает нулевое состояние и сохраняет ссылку", () => {
 	const reference = GameState
-	assert.deepEqual(GameState, createInitialState())
-	assert.throws(() => game.nextMonth(), { code: "NOT_INITIALIZED" })
+	assert.deepEqual(GameState, createEmptyState())
+	assert.throws(() => game.nextTurn(), { code: "NOT_INITIALIZED" })
 	assert.throws(() => game.getGameView(), { code: "NOT_INITIALIZED" })
 	assert.equal(game.getGameError(), null)
 	assert.equal(game.initializeGame(123), undefined)
@@ -91,7 +91,7 @@ test("назначение отклоняется целиком; прогноз
 	assert.equal(game.assignSlaves(job, 3), undefined)
 	const view = game.getGameView()
 	const expected = GameState.money + view.summary.forecast.money
-	assert.equal(game.nextMonth(), undefined)
+	assert.equal(game.nextTurn(), undefined)
 	assert.equal(GameState.money, expected)
 	assert.equal(GameState.turn, 1)
 })
@@ -124,7 +124,7 @@ test("решение открывает очередь без нового ме�
 	assert.equal(GameState.turn, 0)
 	assert.equal(game.getGameView().phase, "events")
 	assert.equal(game.getGameView().permissions.save.is_available, false)
-	assert.throws(() => game.nextMonth(), { code: "WRONG_PHASE" })
+	assert.throws(() => game.nextTurn(), { code: "WRONG_PHASE" })
 	assert.throws(() => game.chooseEventOption("old", "accept"), { code: "STALE_EVENT" })
 	const first_id = GameState.event_queue[0].id
 	game.chooseEventOption(first_id, "accept")
@@ -166,12 +166,12 @@ test("ручные слоты и файл восстанавливают сос�
 	const file = game.exportSave()
 	assert.match(file.filename, /\.json$/)
 	assert.equal(file.mime_type, "application/json")
-	game.nextMonth()
+	game.nextTurn()
 	const future = structuredClone(GameState)
 	game.loadGame("Другу")
 	assert.equal(GameState, reference)
 	assert.deepEqual(GameState, saved)
-	game.nextMonth()
+	game.nextTurn()
 	assert.deepEqual(GameState, future)
 	game.importSave(file.content)
 	assert.deepEqual(GameState, saved)
@@ -189,7 +189,7 @@ test("автосохранение ждёт всю январскую очере
 	GameState.turn = 11
 	game.executeDebugEffects(effectJob({ per_slave_effects: [{ type: "effct_addEventToQueue", event: eventDefinition() }] }))
 	game.assignSlaves(GameState.jobs.at(-1).id, 1)
-	game.nextMonth()
+	game.nextTurn()
 	assert.equal(GameState.turn, 12)
 	assert.equal(store.writes, 0)
 	game.chooseEventOption(GameState.event_queue[0].id, "accept")
@@ -206,7 +206,7 @@ test("ошибки записи ручного и автосохранения �
 	assert.throws(() => game.saveGame("slot"), { code: "SAVE_FAILED" })
 	assert.equal(game.getGameError(), null)
 	GameState.turn = 11
-	game.nextMonth()
+	game.nextTurn()
 	assert.equal(game.getGameView().notice.code, "AUTOSAVE_FAILED")
 	assert.equal(game.getGameView().permissions.next_month.is_available, true)
 })
@@ -224,7 +224,7 @@ test("частичный технический сбой блокирует ко
 	assert.throws(() => game.executeDebugEffects([money(10), { type: "effct_addDecision", definition_id: "dcsn_fail" }]), /ещё не реализована/)
 	assert.equal(GameState.money, safe.money + 10)
 	assert.equal(game.getGameError().action, "executeDebugEffects")
-	assert.throws(() => game.nextMonth(), { code: "GAME_ERROR" })
+	assert.throws(() => game.nextTurn(), { code: "GAME_ERROR" })
 	assert.throws(() => game.saveGame("broken"), { code: "GAME_ERROR" })
 	assert.throws(() => game.importSave("bad"), { code: "SAVE_FAILED" })
 	assert.notEqual(game.getGameError(), null)
@@ -252,12 +252,12 @@ test("календарный конец разрешает обязательн�
 	GameState.turn = getGameEndTurn() - 1
 	game.executeDebugEffects(effectJob({ per_slave_effects: [{ type: "effct_addEventToQueue", event: eventDefinition() }] }))
 	game.assignSlaves(GameState.jobs.at(-1).id, 1)
-	game.nextMonth()
+	game.nextTurn()
 	assert.equal(game.getGameView().is_finished, true)
 	game.chooseEventOption(GameState.event_queue[0].id, "accept")
 	assert.equal(GameState.phase, "player")
 	assert.equal(store.writes, 1)
-	assert.throws(() => game.nextMonth(), { code: "GAME_FINISHED" })
+	assert.throws(() => game.nextTurn(), { code: "GAME_FINISHED" })
 	game.saveGame("final")
 	game.loadGame("final")
 	assert.equal(game.getGameView().permissions.save.is_available, true)

@@ -6,7 +6,7 @@ import {
 	templates,
 	refreshModifierTemplates,
 } from "./schema.js"
-import { installContent } from "../src/core/content.js"
+import { replaceCatalogContents } from "../src/core/content/catalogs.js"
 import { parseLiteral, printLiteral } from "./literals.js"
 import {
 	useCatalogs,
@@ -15,7 +15,7 @@ import {
 	applyAction,
 } from "./model.js"
 import { Icons } from "../src/ui/icons.js"
-import { Concepts } from "../src/core/content.js"
+import { Concepts } from "../src/core/content/catalogs.js"
 import { initializePreview } from "./preview.js"
 import { indentCode, expandCodeOnFocus } from "./code-editing.js"
 
@@ -91,7 +91,7 @@ async function request(path, data) {
 	return result
 }
 function accept(result) {
-	installContent(result.runtime)
+	replaceCatalogContents(result.runtime)
 	refreshModifierTemplates()
 	contentSources = result.runtime.sources
 	catalogs = result.catalogs

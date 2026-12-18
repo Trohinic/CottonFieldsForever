@@ -3,22 +3,19 @@ import "./setup.js"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { eventDefinition } from "./fixtures.js"
-import { createInitialState } from "../src/core/game_state.js"
-import { Registry } from "../src/core/registry.js"
-import { validateEntityIdentities } from "../src/core/entity_ids.js"
+import { createEmptyState } from "../src/core/session/game_state.js"
+import { Registry } from "../src/core/entities/registry.js"
+import { validateEntityIdentities } from "../src/core/entities/entity_ids.js"
 import { enqueueRandomEvent, isGameFinished } from "../src/core/turn_manager.js"
-import { getGameEndTurn } from "../src/utils/other.js"
+import { getGameEndTurn } from "../src/utils/calendar.js"
 import { initializeRandom, rollChance, chooseWeighted } from "../src/utils/random.js"
 import { validateEventDefinition } from "../src/validation/events.js"
-import { applyEffect, applyEffects } from "../src/systems/effects.js"
-import { checkCondition } from "../src/systems/conditions.js"
-import {
-	calculateDifficulty, calculateEventWeight, generateRandomEvent,
-	enqueueEvent, getCurrentEvent, chooseEventOption, getEventUsage,
-} from "../src/systems/events.js"
+import { applyEffect, validateAndApplyEffects } from "../src/systems/effects/effects.js"
+import { isMet } from "../src/systems/conditions.js"
+import { calculateDifficultyFactor, calculateEventWeight, tryEnqueueRandomEvent, enqueueEvent, getCurrentEvent, chooseEventOption, getEventUsage } from "../src/systems/events.js"
 
 function state(seed = 7) {
-	const s = createInitialState()
+	const s = createEmptyState()
 	Object.assign(s, { jobs: [], buildings: [], grace: 0, money: 0, id_counter: 0 })
 	initializeRandom(s.random_state, seed)
 	return s
@@ -45,12 +42,12 @@ function near(actual, expected) {
 
 test("сложность равна квадрату доли времени и достигает 1 в декабре 1865", () => {
 	assert.equal(getGameEndTurn(), 792)
-	assert.equal(calculateDifficulty(0), 0)
-	near(calculateDifficulty(395), (395 / 791) ** 2)
-	assert.equal(calculateDifficulty(791), 1)
-	assert.equal(calculateDifficulty(792), 1)
-	assert.equal(calculateDifficulty(1000), 1)
-	for (const turn of [-1, 0.5, NaN, Infinity, "1"]) assert.throws(() => calculateDifficulty(turn))
+	assert.equal(calculateDifficultyFactor(0), 0)
+	near(calculateDifficultyFactor(395), (395 / 791) ** 2)
+	assert.equal(calculateDifficultyFactor(791), 1)
+	assert.equal(calculateDifficultyFactor(792), 1)
+	assert.equal(calculateDifficultyFactor(1000), 1)
+	for (const turn of [-1, 0.5, NaN, Infinity, "1"]) assert.throws(() => calculateDifficultyFactor(turn))
 })
 
 test("good, negative, оба тега и нейтральные события получают согласованные поправки", () => {
@@ -127,7 +124,7 @@ test("пустой пул, отсутствие random, условия, кулд
 		Object.assign(event, fields)
 		if (fields.base_cooldown) s.event_history = [{ definition_id: "evt", turn: 0 }]
 		const before = structuredClone(s)
-		generateRandomEvent(s)
+		tryEnqueueRandomEvent(s)
 		assert.deepEqual(s, before)
 	}
 })
@@ -142,7 +139,7 @@ test("41% и взвешенный выбор воспроизводимы; од�
 		const expected_random = structuredClone(s.random_state)
 		const success = rollChance(expected_random, 41)
 		const selected = success ? chooseWeighted(expected_random, [a, b]) : null
-		generateRandomEvent(s)
+		tryEnqueueRandomEvent(s)
 		assert.deepEqual(s.random_state, expected_random)
 		assert.equal(s.event_queue.length, success ? 1 : 0)
 		if (success) {
@@ -178,15 +175,15 @@ test("принудительно завершённое событие исче�
 	chooseEventOption(s, "accept")
 	s.turn = 12
 	const before = structuredClone(s)
-	generateRandomEvent(s)
+	tryEnqueueRandomEvent(s)
 	assert.deepEqual(s, before)
 	event.max_uses = -1
 	s.turn = 11
 	const cooling = structuredClone(s)
-	generateRandomEvent(s)
+	tryEnqueueRandomEvent(s)
 	assert.deepEqual(s, cooling)
 	s.turn = 12
-	generateRandomEvent(s)
+	tryEnqueueRandomEvent(s)
 	assert.equal(s.event_queue.length, 1)
 	assert.equal(s.event_queue[0].definition_id, event.id)
 })
@@ -284,7 +281,7 @@ test("эффекты ответа читают живое состояние, ц
 	assert.equal(s.grace, 5)
 	assert.deepEqual(s.event_queue.map((e) => e.definition_id), ["first", "next"])
 	assert.deepEqual(s.event_history, [{ id, definition_id: "first", turn: 0, option_id: "accept" }])
-	assert.equal(checkCondition(s, { type: "cond_eventOccurred", definition_id: "first" }), true)
+	assert.equal(isMet(s, { type: "cond_eventOccurred", definition_id: "first" }), true)
 	assert.equal(s.phase, "player")
 	validateEntityIdentities(s)
 })
@@ -369,7 +366,7 @@ test("ошибки во вложенных событиях и невыбран�
 	] })]) {
 		const s = state()
 		const before = structuredClone(s)
-		assert.throws(() => applyEffects(s, [money(10), {
+		assert.throws(() => validateAndApplyEffects(s, [money(10), {
 			type: "effct_randomChance", chance: 0,
 			success: [{ type: "effct_addEventToQueue", event: bad }], failure: [],
 		}]))
@@ -394,7 +391,7 @@ test("ошибочный каталог и несовпадение ID в оче
 	const event = register(t, eventDefinition("evt", { tags: ["random"], weight: 0 }))
 	event.grace_change = 1.5
 	const before = structuredClone(s)
-	assert.throws(() => generateRandomEvent(s), /grace_change/)
+	assert.throws(() => tryEnqueueRandomEvent(s), /grace_change/)
 	assert.deepEqual(s, before)
 	delete event.grace_change
 	event.id = "other"
@@ -413,6 +410,6 @@ test("JSON сохраняет очередь, random_state и историю dyn
 	chooseEventOption(restored, "accept")
 	assert.deepEqual(restored, s)
 	assert.deepEqual(Object.keys(s.event_history[0]).sort(), ["id", "definition_id", "turn", "option_id", "tags"].sort())
-	assert.equal(checkCondition(s, { type: "cond_eventOccurred", tag: "good" }), true)
+	assert.equal(isMet(s, { type: "cond_eventOccurred", tag: "good" }), true)
 	validateEntityIdentities(restored)
 })

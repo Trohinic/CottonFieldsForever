@@ -1,5 +1,6 @@
-/** Только статическая разметка; пользовательский текст добавляется через textContent/rich text. */
-export function createShell(root) {
+// Только статическая разметка; пользовательский текст добавляется через textContent/rich text.
+export function createShell(root)
+{
 	root.innerHTML = `
     <div id="Game-App">
       <div class="page-top"><a class="wordmark" href="./index.html">Cotton Fields Forever</a><button type="button" class="text-button" data-action="menu">Меню · Esc</button></div>

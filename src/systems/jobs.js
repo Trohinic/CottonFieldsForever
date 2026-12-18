@@ -1,6 +1,6 @@
-/** Назначения, подготовка месячных эффектов, производство и жизненный цикл работ. DOM и запуск строительства сюда не входят. */
+// Назначения, подготовка месячных эффектов, производство и жизненный цикл работ. DOM и запуск строительства сюда не входят.
 
-import { createEntityIdentity } from "../core/entity_ids.js"
+import * as EntityIds from "../core/entities/entity_ids.js"
 import { Balance, GameRules } from "../core/constants.js"
 import {
 	getDefinition,
@@ -8,28 +8,31 @@ import {
 	hasTag,
 	matchesEntitySelector,
 	resolveEntitySelector,
-} from "../core/registry.js"
-import {
-	validateJobAddition,
-	validateJobInteger,
-	validateJobAssignment,
-} from "../validation/jobs.js"
-import { scaleEffect } from "./effect_scaling.js"
-import { calculateModifiedValue } from "./modifiers.js"
-import { applyEffects } from "./effects.js"
+} from "../core/entities/registry.js"
+import * as JobValidation from "../validation/jobs.js"
+import * as EffectScaling from "./effects/scaling.js"
+import * as Modifiers from "./modifiers/modifiers.js"
+import * as Effects from "./effects/effects.js"
 
-/** Объекты, чьи эффекты завершения уже исполняются; в сохраняемое состояние не входят. */
+// Объекты, чьи эффекты завершения уже исполняются; в сохраняемое состояние не входят.
 const CompletingJobs = new WeakSet()
 
 /**
  * Получает активную работу; ID определений без runtime-записи недостаточно.
  * @param {Object} state Состояние.
- * @param {string} job_id ID.
+ * @param {string} instance_id ID.
  * @returns {Object} Активная запись.
  */
-function getActiveJob(state, job_id) {
-	const job = state.jobs.find((entry) => entry.id === job_id)
-	if (!job) throw new Error(`Нет активной работы: ${job_id}`)
+function getActiveInstance(state, instance_id)
+{
+	const job = state.jobs.find(
+		// Сопоставляет ID работы с запросом.
+		(entry) => entry.id === instance_id,
+	)
+	if (!job)
+	{
+		throw new Error(`Нет активной работы: ${instance_id}`)
+	}
 	return job
 }
 
@@ -38,35 +41,38 @@ function getActiveJob(state, job_id) {
  * @param {Object} state Состояние.
  * @returns {number} Свободное количество.
  */
-export function getFreeSlaves(state) {
-	validateJobInteger(state.slaves, "slaves")
+export function getFreeSlaves(state)
+{
+	JobValidation.validateJobInteger(state.slaves, "slaves")
 	return Math.max(
 		0,
 		state.slaves -
-			state.jobs.reduce((total, job) => {
-				validateJobInteger(job.assigned_slaves, "assigned_slaves")
-				return total + job.assigned_slaves
-			}, 0),
+			state.jobs.reduce(
+				// Проверяет и суммирует назначения.
+				(total, job) =>
+				{
+					JobValidation.validateJobInteger(job.assigned_slaves, "assigned_slaves")
+					return total + job.assigned_slaves
+				},
+				0,
+			),
 	)
 }
 
 /**
  * Устанавливает назначение, ограничивая запрос вместимостью и доступными рабочими.
  * @param {Object} state Состояние.
- * @param {string} job_id ID активной работы.
+ * @param {string} instance_id ID активной работы.
  * @param {number} amount Новое неотрицательное целое назначение.
  * @returns {void}
  */
-export function assignSlaves(state, job_id, amount) {
-	validateJobInteger(amount, "amount")
-	const job = getActiveJob(state, job_id)
+export function assignSlaves(state, instance_id, amount)
+{
+	JobValidation.validateJobInteger(amount, "amount")
+	const job = getActiveInstance(state, instance_id)
 	const capacity = calculateJobCapacity(state, job)
 	const available = getFreeSlaves(state) + job.assigned_slaves
-	job.assigned_slaves = Math.min(
-		amount,
-		available,
-		capacity === -1 ? available : capacity,
-	)
+	job.assigned_slaves = Math.min(amount, available, capacity === -1 ? available : capacity)
 }
 
 /**
@@ -77,20 +83,25 @@ export function assignSlaves(state, job_id, amount) {
  * @param {Object} [context] Источник для self.
  * @returns {void}
  */
-export function assignFreeSlaves(state, selector, amount, context) {
-	validateJobAssignment(selector, amount)
+export function assignFreeSlaves(state, selector, amount, context)
+{
+	JobValidation.validateJobAssignment(selector, amount)
 	selector = resolveEntitySelector("job", selector, context)
-	const jobs = state.jobs.filter((job) =>
-		matchesEntitySelector("job", job, selector),
+	const jobs = state.jobs.filter(
+		// Выбирает цели назначения по селектору.
+		(job) => matchesEntitySelector("job", job, selector),
 	)
 	if (Object.hasOwn(selector, "id") && jobs.length === 0)
-		getActiveJob(state, selector.id)
-	let remaining =
-		amount === -1
-			? getFreeSlaves(state)
-			: Math.min(amount, getFreeSlaves(state))
-	for (const job of jobs) {
-		if (remaining === 0) break
+	{
+		getActiveInstance(state, selector.id)
+	}
+	let remaining = amount === -1 ? getFreeSlaves(state) : Math.min(amount, getFreeSlaves(state))
+	for (const job of jobs)
+	{
+		if (remaining === 0)
+		{
+			break
+		}
 		const previous = job.assigned_slaves
 		assignSlaves(state, job.id, previous + remaining)
 		remaining -= job.assigned_slaves - previous
@@ -103,15 +114,20 @@ export function assignFreeSlaves(state, selector, amount, context) {
  * @param {Object} job Работа или её runtime-ссылка.
  * @returns {number} Целый лимит либо -1.
  */
-export function calculateJobCapacity(state, job) {
+export function calculateJobCapacity(state, job)
+{
 	const definition = resolveEntity("job", job)
 	const capacity = definition.base_capacity ?? -1
-	validateJobInteger(capacity, "base_capacity", -1)
-	if (capacity === -1) return -1
-	const result =
-		capacity + calculateModifiedValue(state, "modf_jobCapacity", job)
+	JobValidation.validateJobInteger(capacity, "base_capacity", -1)
+	if (capacity === -1)
+	{
+		return -1
+	}
+	const result = capacity + Modifiers.calculateModifiedValue(state, "modf_jobCapacity", job)
 	if (!Number.isFinite(result))
+	{
 		throw new Error(`Работа ${job.id}: переполнение вместимости`)
+	}
 	return Math.max(0, Math.floor(result))
 }
 
@@ -120,13 +136,13 @@ export function calculateJobCapacity(state, job) {
  * @param {Object} state Данные для чтения.
  * @returns {number} Коэффициент 0–1.
  */
-export function calculateStressEfficiency(state) {
+export function calculateStressEfficiency(state)
+{
 	if (!Number.isFinite(state.stress))
+	{
 		throw new Error("stress должен быть конечным числом")
-	return Math.min(
-		1,
-		Math.max(0, state.stress) / GameRules.FULL_EFFICIENCY_STRESS,
-	)
+	}
+	return Math.min(1, Math.max(0, state.stress) / GameRules.FULL_EFFICIENCY_STRESS)
 }
 
 /**
@@ -135,15 +151,20 @@ export function calculateStressEfficiency(state) {
  * @param {Object} job Работа.
  * @returns {number} Неотрицательный коэффициент без верхнего ограничения.
  */
-export function calculateJobEfficiency(state, job) {
+export function calculateJobEfficiency(state, job)
+{
 	const definition = resolveEntity("job", job)
 	let efficiency =
 		calculateStressEfficiency(state) *
-		calculateModifiedValue(state, "modf_jobEfficiency", job)
+		Modifiers.calculateModifiedValue(state, "modf_jobEfficiency", job)
 	if (hasTag(definition, "construction"))
-		efficiency *= calculateModifiedValue(state, "modf_constructionSpeed")
+	{
+		efficiency *= Modifiers.calculateModifiedValue(state, "modf_constructionSpeed")
+	}
 	if (!Number.isFinite(efficiency))
+	{
 		throw new Error(`Работа ${job.id}: переполнение эффективности`)
+	}
 	return Math.max(0, efficiency)
 }
 
@@ -153,14 +174,13 @@ export function calculateJobEfficiency(state, job) {
  * @param {Object} job Runtime-работа с производством.
  * @returns {number} Неотрицательное целое производство.
  */
-export function calculateJobProduction(state, job) {
-	validateJobInteger(job.assigned_slaves, "assigned_slaves")
+export function calculateJobProduction(state, job)
+{
+	JobValidation.validateJobInteger(job.assigned_slaves, "assigned_slaves")
 	const production = Math.floor(
-		Balance.BASE_PRODUCTION_PER_SLAVE *
-			job.assigned_slaves *
-			calculateJobEfficiency(state, job),
+		Balance.BASE_PRODUCTION_PER_SLAVE * job.assigned_slaves * calculateJobEfficiency(state, job),
 	)
-	validateJobInteger(production, "production")
+	JobValidation.validateJobInteger(production, "production")
 	return production
 }
 
@@ -171,10 +191,11 @@ export function calculateJobProduction(state, job) {
  * @param {Object} effect Исходный эффект.
  * @returns {Object} Независимая подготовленная копия.
  */
-export function scaleJobEffect(state, job, effect) {
-	validateJobInteger(job.assigned_slaves, "assigned_slaves")
+export function scaleJobEffect(state, job, effect)
+{
+	JobValidation.validateJobInteger(job.assigned_slaves, "assigned_slaves")
 	const scale = job.assigned_slaves * calculateJobEfficiency(state, job)
-	return scaleEffect(effect, scale)
+	return EffectScaling.scaleEffect(effect, scale)
 }
 
 /**
@@ -183,82 +204,95 @@ export function scaleJobEffect(state, job, effect) {
  * @param {Object} job Runtime-работа.
  * @returns {Object[]} Независимые эффекты; при нулевом назначении или эффективности список пуст.
  */
-export function getJobEffects(state, job) {
-	validateJobInteger(job.assigned_slaves, "assigned_slaves")
+export function getScaledEffects(state, job)
+{
+	JobValidation.validateJobInteger(job.assigned_slaves, "assigned_slaves")
 	if (job.assigned_slaves === 0 || calculateJobEfficiency(state, job) === 0)
+	{
 		return []
+	}
 	const definition = resolveEntity("job", job)
-	return (definition.per_slave_effects ?? []).map((effect) =>
-		scaleJobEffect(state, job, effect),
+	return (definition.per_slave_effects ?? []).map(
+		// Масштабирует отдельный эффект.
+		(effect) => scaleJobEffect(state, job, effect),
 	)
 }
 
 /**
  * Прибавляет производство; в compute завершение выполняет отдельный проход.
  * @param {Object} state Изменяемое состояние.
- * @param {string} job_id ID активной работы с производством.
+ * @param {string} instance_id ID активной работы с производством.
  * @param {number} amount Неотрицательное целое производство.
  * @param {Object} [context] Контекст эффектов завершения.
  * @returns {void}
  */
-export function addJobProduction(state, job_id, amount, context) {
-	validateJobInteger(amount, "production")
-	const job = getActiveJob(state, job_id)
-	if (!hasJobProduction(job))
-		throw new Error(
-			"Производство получает только работа с production_required",
-		)
-	job.production_gained = addProgress(
-		job.production_gained ?? 0,
-		"add",
-		amount,
-	)
-	if (state.phase !== "compute") completeJob(state, job, context)
+export function addJobProduction(state, instance_id, amount, context)
+{
+	JobValidation.validateJobInteger(amount, "production")
+	const job = getActiveInstance(state, instance_id)
+	if (!hasProductionTarget(job))
+	{
+		throw new Error("Производство получает только работа с production_required")
+	}
+	job.production_gained = calculateUpdatedProgress(job.production_gained ?? 0, "add", amount)
+	if (state.phase !== "compute")
+	{
+		completeJob(state, job, context)
+	}
 }
 
-/** Наличие цели производства не зависит от постоянности работы. */
-export function hasJobProduction(job) {
+// Наличие цели производства не зависит от постоянности работы.
+export function hasProductionTarget(job)
+{
 	return Object.hasOwn(resolveEntity("job", job), "production_required")
 }
 
-/** Выполняет готовые циклы; временную работу удаляет, постоянной сохраняет остаток. */
-function completeJob(state, job, context) {
-	if (
-		!state.jobs.includes(job) ||
-		!hasJobProduction(job) ||
-		CompletingJobs.has(job)
-	)
+// Выполняет готовые циклы; временную работу удаляет, постоянной сохраняет остаток.
+function completeJob(state, job, context)
+{
+	if (!state.jobs.includes(job) || !hasProductionTarget(job) || CompletingJobs.has(job))
+	{
 		return
+	}
 	const definition = resolveEntity("job", job)
 	const required = definition.production_required
-	if ((job.production_gained ?? 0) < required) return
+	if ((job.production_gained ?? 0) < required)
+	{
+		return
+	}
 	CompletingJobs.add(job)
-	try {
+	try
+	{
 		// Число циклов фиксируется до эффектов: самоприбавка не создаёт бесконечный цикл.
-		const cycles =
-			job.mode === "temporary"
-				? 1
-				: Math.floor(job.production_gained / required)
+		const cycles = job.mode === "temporary" ? 1 : Math.floor(job.production_gained / required)
 		for (
 			let cycle = 0;
-			cycle < cycles &&
-			state.jobs.includes(job) &&
-			job.production_gained >= required;
+			cycle < cycles && state.jobs.includes(job) && job.production_gained >= required;
 			cycle++
-		) {
-			if (job.mode === "permanent") job.production_gained -= required
-			applyEffects(state, definition.on_complete_effects ?? [], {
+		)
+		{
+			if (job.mode === "permanent")
+			{
+				job.production_gained -= required
+			}
+			Effects.validateAndApplyEffects(state, definition.on_complete_effects ?? [], {
 				...context,
 				source: job,
 				job,
 				stop_on_job_removal: false,
 			})
-			if (job.mode === "temporary") {
-				state.jobs = state.jobs.filter((entry) => entry !== job)
+			if (job.mode === "temporary")
+			{
+				state.jobs = state.jobs.filter(
+					// Исключает завершённую временную работу.
+					(entry) => entry !== job,
+				)
 				reconcileAssignments(state)
 			}
 		}
-	} finally {
+	}
+	finally
+	{
 		CompletingJobs.delete(job)
 	}
 }
@@ -267,17 +301,28 @@ function completeJob(state, job, context) {
  * Завершает уже достигшие цели работы, не начисляя производство.
  * @param {Object} state Основное состояние.
  * @param {Object} [context] Контекст эффектов.
- * @param {string[]} [job_ids] Выбранные исходные ID; по умолчанию все текущие работы.
+ * @param {string[]} [instance_ids] Выбранные исходные ID; по умолчанию все текущие работы.
  * @returns {void}
  */
 export function completeJobs(
 	state,
 	context,
-	job_ids = state.jobs.map((job) => job.id),
-) {
-	for (const id of job_ids) {
-		const job = state.jobs.find((entry) => entry.id === id)
-		if (job) completeJob(state, job, context)
+	instance_ids = state.jobs.map(
+		// Собирает ID исходных работ.
+		(job) => job.id,
+	),
+)
+{
+	for (const id of instance_ids)
+	{
+		const job = state.jobs.find(
+			// Ищет сохранившуюся работу по ID.
+			(entry) => entry.id === id,
+		)
+		if (job)
+		{
+			completeJob(state, job, context)
+		}
 	}
 }
 
@@ -287,32 +332,33 @@ export function completeJobs(
  * @param {Object} job Ссылка {definition_id} либо полное определение.
  * @returns {void}
  */
-export function addJob(state, job) {
-	validateJobAddition(job)
+export function addJob(state, job)
+{
+	JobValidation.validateJobAddition(job)
 	const defined = Object.keys(job).length === 1
 	const definition = defined ? getDefinition("job", job.definition_id) : job
-	if (definition.mode === "permanent") {
+	if (definition.mode === "permanent")
+	{
 		if (
 			!state.buildings.some(
+				// Ищет готовое здание, дающее эту работу.
 				(building) =>
 					building.amount > 0 &&
-					getDefinition(
-						"building",
-						building.definition_id,
-					).job_ids?.includes(definition.id),
+					getDefinition("building", building.definition_id).job_ids?.includes(definition.id),
 			)
 		)
-			throw new Error(
-				`Постоянная работа ${definition.id} должна иметь источник в здании`,
-			)
+		{
+			throw new Error(`Постоянная работа ${definition.id} должна иметь источник в здании`)
+		}
 		if (
 			state.jobs.some(
-				(entry) =>
-					entry.mode === "permanent" &&
-					entry.definition_id === definition.id,
+				// Проверяет наличие общей постоянной работы.
+				(entry) => entry.mode === "permanent" && entry.definition_id === definition.id,
 			)
 		)
+		{
 			throw new Error(`Постоянная работа ${definition.id} уже существует`)
+		}
 	}
 	const instance = defined
 		? {
@@ -330,9 +376,11 @@ export function addJob(state, job) {
 				...structuredClone(job),
 				assigned_slaves: 0,
 			}
-	Object.assign(instance, createEntityIdentity(state, definition.id))
+	Object.assign(instance, EntityIds.createEntityIdentity(state, definition.id))
 	if (Object.hasOwn(definition, "production_required"))
+	{
 		instance.production_gained = definition.production_gained ?? 0
+	}
 	state.jobs.push(instance)
 	reconcileAssignments(state)
 }
@@ -343,20 +391,28 @@ export function addJob(state, job) {
  * @param {Object|string|string[]} selector Выбор id/definition_id/tag либо прямой тег.
  * @returns {void}
  */
-export function removeJobs(state, selector, context) {
+export function removeMatchingJobs(state, selector, context)
+{
 	if (typeof selector === "string" || Array.isArray(selector))
+	{
 		selector = { tag: selector }
-	selector = resolveEntitySelector("job", selector, context)
-	const jobs = state.jobs.filter((job) =>
-		matchesEntitySelector("job", job, selector),
-	)
-	for (const job of jobs) {
-		if (job.mode === "permanent")
-			throw new Error(
-				`Работа ${job.id} принадлежит зданию и не может быть удалена`,
-			)
 	}
-	state.jobs = state.jobs.filter((job) => !jobs.includes(job))
+	selector = resolveEntitySelector("job", selector, context)
+	const jobs = state.jobs.filter(
+		// Сопоставляет работу с селектором удаления.
+		(job) => matchesEntitySelector("job", job, selector),
+	)
+	for (const job of jobs)
+	{
+		if (job.mode === "permanent")
+		{
+			throw new Error(`Работа ${job.id} принадлежит зданию и не может быть удалена`)
+		}
+	}
+	state.jobs = state.jobs.filter(
+		// Оставляет работы вне выборки.
+		(job) => !jobs.includes(job),
+	)
 	reconcileAssignments(state)
 }
 
@@ -367,13 +423,16 @@ export function removeJobs(state, selector, context) {
  * @param {number} amount Прибавка либо множитель.
  * @returns {number} Неотрицательное безопасное целое.
  */
-function addProgress(current, mode, amount) {
-	validateJobInteger(current, "production_gained")
+function calculateUpdatedProgress(current, mode, amount)
+{
+	JobValidation.validateJobInteger(current, "production_gained")
 	const changed = mode === "add" ? current + amount : current * amount
 	if (!Number.isFinite(changed))
+	{
 		throw new Error("Переполнение прогресса работы")
+	}
 	const result = Math.max(0, Math.floor(changed))
-	validateJobInteger(result, "production_gained")
+	JobValidation.validateJobInteger(result, "production_gained")
 	return result
 }
 
@@ -386,26 +445,33 @@ function addProgress(current, mode, amount) {
  * @param {Object} [context] Контекст эффектов.
  * @returns {void}
  */
-export function changeJobProgress(state, selector, mode, amount, context) {
+export function changeJobProgress(state, selector, mode, amount, context)
+{
 	// Строка сохраняет контракт прямых вызовов по тегу.
 	if (typeof selector === "string" || Array.isArray(selector))
+	{
 		selector = { tag: selector }
+	}
 	selector = resolveEntitySelector("job", selector, context)
 	if (!["add", "multiply"].includes(mode) || !Number.isFinite(amount))
+	{
 		throw new Error("Некорректная операция прогресса")
+	}
 	const jobs = state.jobs.filter(
-		(job) =>
-			hasJobProduction(job) &&
-			matchesEntitySelector("job", job, selector),
+		// Выбирает работы с целью и подходящим селектором.
+		(job) => hasProductionTarget(job) && matchesEntitySelector("job", job, selector),
 	)
-	for (const job of jobs) {
-		if (!state.jobs.includes(job)) continue
-		job.production_gained = addProgress(
-			job.production_gained ?? 0,
-			mode,
-			amount,
-		)
-		if (state.phase !== "compute") completeJob(state, job, context)
+	for (const job of jobs)
+	{
+		if (!state.jobs.includes(job))
+		{
+			continue
+		}
+		job.production_gained = calculateUpdatedProgress(job.production_gained ?? 0, mode, amount)
+		if (state.phase !== "compute")
+		{
+			completeJob(state, job, context)
+		}
 	}
 }
 
@@ -414,18 +480,26 @@ export function changeJobProgress(state, selector, mode, amount, context) {
  * @param {Object} state Основное состояние.
  * @returns {void}
  */
-export function reconcileAssignments(state) {
-	validateJobInteger(state.slaves, "slaves")
-	for (const job of state.jobs) {
-		validateJobInteger(job.assigned_slaves, "assigned_slaves")
+export function reconcileAssignments(state)
+{
+	JobValidation.validateJobInteger(state.slaves, "slaves")
+	for (const job of state.jobs)
+	{
+		JobValidation.validateJobInteger(job.assigned_slaves, "assigned_slaves")
 		const capacity = calculateJobCapacity(state, job)
 		if (capacity !== -1)
+		{
 			job.assigned_slaves = Math.min(job.assigned_slaves, capacity)
+		}
 	}
 	let excess =
-		state.jobs.reduce((total, job) => total + job.assigned_slaves, 0) -
-		state.slaves
-	for (let index = state.jobs.length - 1; index >= 0 && excess > 0; index--) {
+		state.jobs.reduce(
+			// Суммирует текущие назначения.
+			(total, job) => total + job.assigned_slaves,
+			0,
+		) - state.slaves
+	for (let index = state.jobs.length - 1; index >= 0 && excess > 0; index--)
+	{
 		const job = state.jobs[index]
 		const removed = Math.min(excess, job.assigned_slaves)
 		job.assigned_slaves -= removed
@@ -436,19 +510,25 @@ export function reconcileAssignments(state) {
 /**
  * Отменяет временную работу и возвращает половину реально уплаченных денег без эффектов завершения.
  * @param {Object} state Основное состояние.
- * @param {string} job_id ID активной временной работы.
+ * @param {string} instance_id ID активной временной работы.
  * @returns {void}
  */
-export function cancelTemporaryJob(state, job_id) {
-	const job = getActiveJob(state, job_id)
+export function cancelTemporaryJob(state, instance_id)
+{
+	const job = getActiveInstance(state, instance_id)
 	if (job.mode !== "temporary")
+	{
 		throw new Error("Отменить можно только временную работу")
-	const money =
-		state.money +
-		Math.floor((job.paid_money ?? 0) * GameRules.CONSTRUCTION_REFUND_RATE)
+	}
+	const money = state.money + Math.floor((job.paid_money ?? 0) * GameRules.CONSTRUCTION_REFUND_RATE)
 	if (!Number.isSafeInteger(money))
+	{
 		throw new Error("Переполнение денег при отмене работы")
+	}
 	state.money = money
-	state.jobs = state.jobs.filter((entry) => entry.id !== job.id)
+	state.jobs = state.jobs.filter(
+		// Исключает отменённую работу по ID.
+		(entry) => entry.id !== job.id,
+	)
 	reconcileAssignments(state)
 }

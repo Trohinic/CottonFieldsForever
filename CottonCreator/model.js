@@ -1,4 +1,4 @@
-import { Registry } from "../src/core/registry.js"
+import { Registry } from "../src/core/entities/registry.js"
 import { validateJobDefinition } from "../src/validation/jobs.js"
 import { validateBuildingDefinition } from "../src/validation/buildings.js"
 import { validateStatusDefinition } from "../src/validation/statuses.js"

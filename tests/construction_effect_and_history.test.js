@@ -3,11 +3,11 @@ import "./setup.js"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { ScenarioState as GameState } from "./fixtures.js"
-import { Registry } from "../src/core/registry.js"
-import { applyEffect, applyEffects } from "../src/systems/effects.js"
-import { cancelConstruction } from "../src/systems/buildings.js"
+import { Registry } from "../src/core/entities/registry.js"
+import { applyEffect, validateAndApplyEffects } from "../src/systems/effects/effects.js"
+import * as Buildings from "../src/systems/buildings.js"
 import { createEventHistoryEntry } from "../src/systems/events.js"
-import { checkCondition } from "../src/systems/conditions.js"
+import { isMet } from "../src/systems/conditions.js"
 
 /** Создаёт состояние для проверки обхода ограничений. @returns {Object} Состояние. */
 function createState() {
@@ -33,7 +33,7 @@ test("эффект бесплатно создаёт стройки сверх �
 	assert.deepEqual(jobs.map(job => job.production_required), [500, original.cost_production])
 	assert.ok(jobs.every(job => job.paid_money === 0 && job.assigned_slaves === 0 && job.production_gained === 0))
 	assert.equal(state.money, -100)
-	cancelConstruction(state, jobs[1].id)
+	Buildings.cancelConstruction(state, jobs[1].id)
 	assert.equal(state.money, -100)
 	applyEffect(state, { type: "effct_changeJobProgress", id: jobs[0].id, mode: "add", amount: 500 })
 	assert.equal(state.jobs.some(job => job.id === jobs[0].id), false)
@@ -44,7 +44,7 @@ test("неверная стройка в любой ветви отклоняе�
 	for (const fields of [{ id: "missing" }, ...[0, -1, 1.5, null, "100", Infinity, Number.MAX_SAFE_INTEGER + 1].map(production_cost => ({ id: "bld_cotton_field", production_cost }))]) {
 		const state = createState()
 		const before = structuredClone(state)
-		assert.throws(() => applyEffects(state, [
+		assert.throws(() => validateAndApplyEffects(state, [
 			{ type: "effct_changeMoney", mode: "add", amount: 100 },
 			{ type: "effct_randomChance", chance: 0, success: [{ type: "effct_startConctruction", ...fields }], failure: [] },
 		]))
@@ -62,9 +62,9 @@ test("dynamic-история хранит только факт выбора и 
 	const state = structuredClone(GameState)
 	state.turn = 3
 	state.event_history = JSON.parse(JSON.stringify([history]))
-	assert.equal(checkCondition(state, { type: "cond_eventOccurred", tag: ["field", "negative"] }), true)
-	assert.equal(checkCondition(state, { type: "cond_eventOccurredAtLeastAgo", definition_id: "evnt_local", turns: 2 }), true)
-	assert.equal(checkCondition(state, { type: "cond_eventOptionIs", definition_id: "evnt_local", option_id: "accept" }), true)
+	assert.equal(isMet(state, { type: "cond_eventOccurred", tag: ["field", "negative"] }), true)
+	assert.equal(isMet(state, { type: "cond_eventOccurredAtLeastAgo", definition_id: "evnt_local", turns: 2 }), true)
+	assert.equal(isMet(state, { type: "cond_eventOptionIs", definition_id: "evnt_local", option_id: "accept" }), true)
 	assert.deepEqual(createEventHistoryEntry({ id: "defined_1", definition_id: "defined" }, 2, "ok"), {
 		id: "defined_1", definition_id: "defined", turn: 2, option_id: "ok",
 	})

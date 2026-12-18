@@ -51,7 +51,7 @@ test('предпросмотр: скрытые примитивы, вложен�
         input.value = '[bld_church]'; input.dispatchEvent(new Event('input', { bubbles: true }));
     })()`)
     await evaluate(`(async () => {
-        const { ModifierDefinitions } = await import('/src/core/content.js');
+        const { ModifierDefinitions } = await import('/src/core/content/catalogs.js');
         ModifierDefinitions.modf_stressGain.is_visible = false;
         document.querySelector('#preview [data-tooltip]').dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     })()`)

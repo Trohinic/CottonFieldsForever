@@ -20,10 +20,10 @@ test('browser loads ordered JSON mods, preserves startup content, and displays s
         };
     }` })
     await navigate('index.html?debug=1')
-    assert.equal(await evaluate(`(async () => { const { Buildings } = await import('/src/core/content.js'); return Buildings.bld_cotton_field.name })()`), 'JSON workshop')
+    assert.equal(await evaluate(`(async () => { const { Buildings } = await import('/src/core/content/catalogs.js'); return Buildings.bld_cotton_field.name })()`), 'JSON workshop')
     assert.equal(await evaluate(`(async () => { const game = await import('/src/core/game.js'); return game.getDebugState().phase })()`), 'events')
     await evaluate(`(async () => {
-        const { StartingSetup } = await import('/src/core/content.js');
+        const { StartingSetup } = await import('/src/core/content/catalogs.js');
         const game = await import('/src/core/game.js');
         StartingSetup.events = []; game.initializeGame(7, {debug:true});
         const save = JSON.parse(game.exportSave().content);

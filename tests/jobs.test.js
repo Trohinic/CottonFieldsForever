@@ -6,20 +6,15 @@ import { jobId } from "./fixtures.js"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { ScenarioState as GameState } from "./fixtures.js"
-import { Registry } from "../src/core/registry.js"
-import { syncBuildingJobs } from "../src/systems/buildings.js"
-import { Jobs } from "../src/core/content.js"
+import { Registry } from "../src/core/entities/registry.js"
+import * as Buildings from "../src/systems/buildings.js"
+import { Jobs } from "../src/core/content/catalogs.js"
 import { initializeRandom } from "../src/utils/random.js"
-import { applyEffect, applyEffects } from "../src/systems/effects.js"
-import { calculateModifiedValue } from "../src/systems/modifiers.js"
+import { applyEffect, validateAndApplyEffects } from "../src/systems/effects/effects.js"
+import { calculateModifiedValue } from "../src/systems/modifiers/modifiers.js"
 import { validateEffect } from "../src/validation/effects.js"
 import { validateJobDefinition, validateJobAddition } from "../src/validation/jobs.js"
-import {
-	addJob, removeJobs, assignSlaves, assignFreeSlaves, getFreeSlaves, reconcileAssignments,
-	calculateJobCapacity, calculateStressEfficiency, calculateJobEfficiency, calculateJobProduction,
-	scaleJobEffect, getJobEffects, addJobProduction, changeJobProgress,
-	completeJobs, cancelTemporaryJob,
-} from "../src/systems/jobs.js"
+import { addJob, removeMatchingJobs, assignSlaves, assignFreeSlaves, getFreeSlaves, reconcileAssignments, calculateJobCapacity, calculateStressEfficiency, calculateJobEfficiency, calculateJobProduction, scaleJobEffect, getScaledEffects, addJobProduction, changeJobProgress, completeJobs, cancelTemporaryJob } from "../src/systems/jobs.js"
 
 /** Создаёт независимое состояние при полной базовой эффективности. @returns {Object} Состояние. */
 function createState() {
@@ -91,13 +86,13 @@ test("подготовка эффектов чистая, применение �
 	const state = createState()
 	const job = addTemporary(state, "job", { per_slave_effects: [money(10)], production_required: 10, on_complete_effects: [money(50)] }, 2)
 	const previous = structuredClone(state)
-	const effects = getJobEffects(state, job)
+	const effects = getScaledEffects(state, job)
 	assert.deepEqual(effects, [money(20)])
 	assert.deepEqual(state, previous)
 	effects[0].amount = 999
 	assert.equal(job.per_slave_effects[0].amount, 10)
 	state.stress = 15
-	assert.deepEqual(getJobEffects(state, job), [money(10)])
+	assert.deepEqual(getScaledEffects(state, job), [money(10)])
 	addJobProduction(state, job.id, 12)
 	assert.equal(job.production_gained, 12)
 	assert.equal(state.money, GameState.money + 50)
@@ -143,7 +138,7 @@ test("defined-ссылка, dynamic-копия, начальные поля и �
 	addJob(state, definition)
 	assert.notEqual(state.jobs[1].id, state.jobs[2].id)
 	assert.throws(() => addJob(state, { definition_id: "job_cotton_field" }), /уже существует/)
-	removeJobs(state, "test")
+	removeMatchingJobs(state, "test")
 	addJob(state, definition)
 })
 
@@ -164,7 +159,7 @@ test("полная валидация схемы, ссылок, списков �
 		assert.throws(() => addJob(state, invalid))
 		assert.deepEqual(state, previous)
 	}
-	assert.throws(() => applyEffects(state, [money(99), { type: "effct_randomChance", chance: 0, success: [
+	assert.throws(() => validateAndApplyEffects(state, [money(99), { type: "effct_randomChance", chance: 0, success: [
 		{ type: "effct_addJob", job: temporary("x", { production_required: 0 }) },
 	], failure: [] }]))
 	assert.equal(state.money, GameState.money)
@@ -287,7 +282,7 @@ test("завершение немедленное, вложенные эффек
 	const state = createState()
 	const job = addTemporary(state, "job", { paid_money: 100, on_complete_effects: [money(50)] }, 2)
 	state.money = 100
-	applyEffects(state, [
+	validateAndApplyEffects(state, [
 		{ type: "effct_changeJobProgress", tag: "test", mode: "add", amount: 150 },
 		{ type: "effct_changeMoney", mode: "multiply", amount: 2 },
 	])
@@ -342,13 +337,13 @@ test("удаление защищённой работы зданий выдаё
 	register(context, "building", { id: "bld_test", tags: [], job_ids: ["job_cotton_field"], modifiers: [] })
 	state.buildings.push({ id: "bld_test", definition_id: "bld_test", amount: 1 })
 	const previous = structuredClone(state)
-	assert.throws(() => removeJobs(state, "all"), /job_cotton_field.*зданию/)
+	assert.throws(() => removeMatchingJobs(state, "all"), /job_cotton_field.*зданию/)
 	assert.deepEqual(state, previous)
 	assert.throws(() => applyEffect(state, { type: "effct_removeJob", tag: "cotton" }), /зданию/)
 	state.buildings = []
-	assert.throws(() => removeJobs(state, "all"), /зданию/)
-	syncBuildingJobs(state)
-	removeJobs(state, "all")
+	assert.throws(() => removeMatchingJobs(state, "all"), /зданию/)
+	Buildings.syncLinkedJobs(state)
+	removeMatchingJobs(state, "all")
 	assert.deepEqual(state.jobs, [])
 })
 
@@ -359,7 +354,7 @@ test("отмена возвращает половину оплаты, удал�
 	assert.equal(state.money, GameState.money + 50)
 	assert.equal(getFreeSlaves(state), 10)
 	addTemporary(state, "job", { paid_money: 101 })
-	removeJobs(state, "test")
+	removeMatchingJobs(state, "test")
 	assert.equal(state.money, GameState.money + 50)
 	state.buildings.push({ id: "bld_cotton_field", definition_id: "bld_cotton_field", amount: 1 })
 	addJob(state, { definition_id: "job_cotton_field" })
@@ -402,7 +397,7 @@ test("проверка переполнений и некорректного п
 test("нейтральные изменения стресса остаются нейтральными при бонусах", () => {
 	const state = createState()
 	addModifiers(state, [{ type: "modf_stressReduction", mode: "add_procent", amount: 100 }])
-	applyEffects(state, [
+	validateAndApplyEffects(state, [
 		{ type: "effct_changeStress", mode: "add", amount: 0 },
 		{ type: "effct_changeStress", mode: "multiply", amount: 1 },
 	])

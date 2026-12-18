@@ -2,13 +2,13 @@ import "./setup.js"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { isPrimitiveVisible } from "../src/utils/primitive_visibility.js"
-import { ModifierDefinitions } from "../src/core/content.js"
+import { ModifierDefinitions } from "../src/core/content/catalogs.js"
 import { validateEffect } from "../src/validation/effects.js"
 import { validateConditionTree } from "../src/validation/conditions.js"
 import { validateModifier } from "../src/validation/modifiers.js"
 import { templates, refreshModifierTemplates } from "../CottonCreator/schema.js"
-import { applyEffects } from "../src/systems/effects.js"
-import { checkCondition } from "../src/systems/conditions.js"
+import { validateAndApplyEffects } from "../src/systems/effects/effects.js"
+import { isMet } from "../src/systems/conditions.js"
 
 const hidden = [
 	"effct_changeGrace", "effct_changeData", "effct_setData", "effct_addEventToQueue",
@@ -51,6 +51,6 @@ test("валидаторы принимают только boolean, провер
 
 test("скрытые эффекты и условия продолжают работать", () => {
 	const state = { flags: [], data: {} }
-	applyEffects(state, [{ type: "effct_setFlag", flag: "hidden", value: true, is_visible: false }])
-	assert.equal(checkCondition(state, { type: "cond_hasFlag", flag: "hidden", is_visible: false }), true)
+	validateAndApplyEffects(state, [{ type: "effct_setFlag", flag: "hidden", value: true, is_visible: false }])
+	assert.equal(isMet(state, { type: "cond_hasFlag", flag: "hidden", is_visible: false }), true)
 })

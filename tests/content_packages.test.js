@@ -1,17 +1,17 @@
 import test, { afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { readPackage, assemblePackages } from '../src/core/content_packages.js'
-import { loadGameContent } from '../src/core/content_loader.js'
-import { Content, ContentInfo, installContent, Buildings, Jobs, StartingSetup } from '../src/core/content.js'
-import { createNewGameState } from '../src/core/new_game.js'
-import { serializeGame, restoreGame } from '../src/utils/save_load.js'
+import { readPackage, assemblePackages } from "../src/core/content/packages.js"
+import { loadGameContent } from "../src/core/content/loader.js"
+import { Content, ContentInfo, replaceCatalogContents, Buildings, Jobs, StartingSetup } from "../src/core/content/catalogs.js"
+import { createNewGameState } from "../src/core/session/new_game.js"
+import { serializeGame, restoreGame } from "../src/core/saves/serialization.js"
 import * as game from '../src/core/game.js'
 
 const base = await readPackage(new URL('../src/content/manifest.json', import.meta.url), async url => JSON.parse(await readFile(url, 'utf8')))
 const initial = assemblePackages([base])
-installContent(initial)
-afterEach(() => installContent(initial))
+replaceCatalogContents(initial)
+afterEach(() => replaceCatalogContents(initial))
 
 function fixture(mods = {}, order = Object.keys(mods)) {
     const root = 'https://cff.test/'

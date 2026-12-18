@@ -1,13 +1,11 @@
-/** Отчёт фиксируется при ошибке, до загрузки/новой игры, отдельно от игровых сохранений. */
-import { getDiagnosticReport, getGameError } from "../core/game.js"
-import { getUI } from "./state.js"
+// Отчёт фиксируется при ошибке, до загрузки/новой игры, отдельно от игровых сохранений.
+import * as Game from "../core/game.js"
+import { getUiState } from "./state.js"
 import { resetTooltips, syncWindows } from "./render.js"
 
-export function downloadJSON(
-	content,
-	filename,
-	mime_type = "application/json",
-) {
+// Скачивает данные JSON через временный URL.
+export function downloadJson(content, filename, mime_type = "application/json")
+{
 	const url = URL.createObjectURL(new Blob([content], { type: mime_type }))
 	const anchor = document.createElement("a")
 	anchor.href = url
@@ -15,27 +13,28 @@ export function downloadJSON(
 	document.body.append(anchor)
 	anchor.click()
 	anchor.remove()
-	setTimeout(() => URL.revokeObjectURL(url), 1000)
+	setTimeout(
+		// Освобождает URL после скачивания.
+		() => URL.revokeObjectURL(url),
+		1000,
+	)
 }
 
-export function showError(
-	root,
-	error,
-	action = "interface",
-	args = [],
-	fatal = false,
-) {
-	const ui = getUI(root)
+// Подготавливает сведения о сбое и показывает ошибку.
+export function showError(root, error, action = "interface", args = [], fatal = false)
+{
+	const ui = getUiState(root)
 	let diagnostic
-	try {
-		diagnostic = getDiagnosticReport()
-	} catch (snapshot_error) {
+	try
+	{
+		diagnostic = Game.getDiagnosticReport()
+	}
+	catch (snapshot_error)
+	{
 		diagnostic = { snapshot_error: snapshot_error.message }
 	}
-	const failure = getGameError()
-	ui.last_notice = diagnostic.session?.notice
-		? JSON.stringify(diagnostic.session.notice)
-		: null
+	const failure = Game.getGameError()
+	ui.last_notice = diagnostic.session?.notice ? JSON.stringify(diagnostic.session.notice) : null
 	ui.error_report = {
 		version: 1,
 		captured_at: new Date().toISOString(),
@@ -58,7 +57,8 @@ export function showError(
 	}
 	resetTooltips(root)
 	ui.error_return_focus = document.activeElement
-	if (failure || fatal) {
+	if (failure || fatal)
+	{
 		ui.debug_menu = false
 		ui.error_dialog = false
 		ui.recovery = failure ?? {
@@ -69,10 +69,11 @@ export function showError(
 		ui.menu = false
 		ui.confirmation = null
 		root.querySelector("#Recovery-Text").textContent = error.message
-	} else {
+	}
+	else
+	{
 		ui.error_dialog = true
-		root.querySelector("#Error-Text").textContent =
-			error.message ?? String(error)
+		root.querySelector("#Error-Text").textContent = error.message ?? String(error)
 	}
 	syncWindows(root)
 	root.querySelector(`#${ui.active_dialog} [role$="dialog"]`).focus({
@@ -80,19 +81,22 @@ export function showError(
 	})
 }
 
-export function downloadErrorLog(root) {
-	const report = getUI(root).error_report
-	if (!report) return
+// Скачивает диагностический отчёт.
+export function downloadErrorLog(root)
+{
+	const report = getUiState(root).error_report
+	if (!report)
+	{
+		return
+	}
 	const content = JSON.stringify(
 		report,
+		// Преобразует неконечные числа при сериализации отчёта.
 		(_key, value) =>
 			typeof value === "number" && !Number.isFinite(value)
 				? { non_finite_number: String(value) }
 				: value,
 		2,
 	)
-	downloadJSON(
-		content,
-		`cotton-fields-error-${report.captured_at.replace(/[:.]/g, "-")}.json`,
-	)
+	downloadJson(content, `cotton-fields-error-${report.captured_at.replace(/[:.]/g, "-")}.json`)
 }

@@ -10,12 +10,8 @@ import {
 import { createHash, randomUUID } from "node:crypto"
 import { resolve, relative, extname, sep, isAbsolute } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import {
-	readPackage,
-	assemblePackages,
-	kindSections,
-} from "../src/core/content_packages.js"
-import { installContent } from "../src/core/content.js"
+import { readPackage, assemblePackages, KIND_SECTIONS } from "../src/core/content/packages.js"
+import { replaceCatalogContents } from "../src/core/content/catalogs.js"
 import { applyAction, rewriteReferences } from "./model.js"
 
 const projectRoot = resolve(fileURLToPath(new URL("..", import.meta.url)))
@@ -60,9 +56,9 @@ export async function loadContent(contentDir, inherited = []) {
 	)
 	packs.push(pack)
 	const runtime = assemblePackages(packs)
-	installContent(runtime)
+	replaceCatalogContents(runtime)
 	const catalogs = Object.fromEntries(
-		Object.entries(kindSections).map(([kind, section]) => [
+		Object.entries(KIND_SECTIONS).map(([kind, section]) => [
 			kind,
 			runtime.catalogs[section],
 		]),
@@ -91,7 +87,7 @@ async function writeChanges(previous, catalogs, input) {
 		documents.find((file) =>
 			file.data[section]?.some?.((entry) => entry.id === id),
 		)
-	const section = kindSections[input.kind]
+	const section = KIND_SECTIONS[input.kind]
 	if (
 		(input.action === "delete" ||
 			(input.action === "save" &&
@@ -114,7 +110,7 @@ async function writeChanges(previous, catalogs, input) {
 				input.entity.id,
 			)
 	}
-	for (const [kind, section] of Object.entries(kindSections)) {
+	for (const [kind, section] of Object.entries(KIND_SECTIONS)) {
 		for (const id of Object.keys(previous.catalogs[kind])) {
 			if (Object.hasOwn(catalogs[kind], id)) continue
 			const file = localEntry(section, id)
@@ -380,9 +376,9 @@ export function createCreatorServer({
 					if (
 						input.action === "restore" &&
 						input.entity &&
-						Object.hasOwn(kindSections, input.kind) &&
+						Object.hasOwn(KIND_SECTIONS, input.kind) &&
 						!Object.hasOwn(
-							current.pack.catalogs[kindSections[input.kind]],
+							current.pack.catalogs[KIND_SECTIONS[input.kind]],
 							input.entity.id,
 						)
 					)

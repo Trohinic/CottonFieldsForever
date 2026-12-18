@@ -6,14 +6,14 @@ import { jobId, withoutId } from "./fixtures.js"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { ScenarioState as GameState } from "./fixtures.js"
-import { Registry } from "../src/core/registry.js"
+import { Registry } from "../src/core/entities/registry.js"
 import { prepareTurn, tickStatuses, processStatusTurnEffects, expireStatuses as expireTurnStatuses, processBuildingUpkeep } from "../src/core/turn_manager.js"
-import { addStatus, removeStatuses, setStatusDuration, changeStatusDuration, changeStatusVisibility, processStatuses, expireStatuses } from "../src/systems/statuses.js"
-import { applyEffect, applyEffects } from "../src/systems/effects.js"
-import { calculateModifiedValue } from "../src/systems/modifiers.js"
+import { addStatus, removeMatchingStatuses, setStatusDuration, changeStatusDuration, changeStatusVisibility, applyTurnEffects, expireStatuses } from "../src/systems/statuses.js"
+import { applyEffect, validateAndApplyEffects } from "../src/systems/effects/effects.js"
+import { calculateModifiedValue } from "../src/systems/modifiers/modifiers.js"
 import { addJob, assignSlaves } from "../src/systems/jobs.js"
-import { checkCondition } from "../src/systems/conditions.js"
-import { scaleEffect } from "../src/systems/effect_scaling.js"
+import { isMet } from "../src/systems/conditions.js"
+import { scaleEffect } from "../src/systems/effects/scaling.js"
 import { initializeRandom } from "../src/utils/random.js"
 import { validateEffect } from "../src/validation/effects.js"
 import { validateStatusDefinition, validateStatusInstance } from "../src/validation/statuses.js"
@@ -70,7 +70,7 @@ test("dynamic-определение с ID каталога остаётся с�
 	register(t, "active_status", definition({ on_turn_effects: [money(2)] }))
 	addStatus(s, { definition_id: "sts_test" })
 	addStatus(s, definition({ on_turn_effects: [money(5)] }))
-	processStatuses(s)
+	applyTurnEffects(s)
 	assert.equal(s.money, 7)
 })
 
@@ -213,7 +213,7 @@ test("ID и AND-теги выбирают все экземпляры, уста�
 	assert.deepEqual(s.active_statuses.map((status) => status.turns_left), [-1, 7, 7])
 	changeStatusDuration(s, { tag: "all" }, "add", 1)
 	assert.deepEqual(s.active_statuses.map((status) => status.turns_left), [-1, 8, 8])
-	removeStatuses(s, { tag: ["weather", "field"] })
+	removeMatchingStatuses(s, { tag: ["weather", "field"] })
 	assert.deepEqual(s.active_statuses.map((status) => status.definition_id), ["other"])
 })
 
@@ -223,7 +223,7 @@ test("массовая установка обрабатывает весь вы
 	addStatus(s, definition({ id: "newer", on_expire_effects: [
 		{ type: "effct_removeStatus", definition_id: "older" }, money(2),
 	] }))
-	applyEffects(s, [{ type: "effct_setStatusDuration", tag: "all", turns_left: 0 }, money(3, "multiply")])
+	validateAndApplyEffects(s, [{ type: "effct_setStatusDuration", tag: "all", turns_left: 0 }, money(3, "multiply")])
 	assert.equal(s.money, 21)
 	assert.deepEqual(s.active_statuses, [])
 })
@@ -251,7 +251,7 @@ test("повторный вход в истечение защищён, ноль
 			money(3),
 			{ type: "effct_setStatusDuration", tag: "all", turns_left: 0 },
 		] }))
-		applyEffects(s, [{ type: "effct_changeStatusDuration", definition_id: "sts_test", mode: "add", amount: -1 }, money(2, "multiply")])
+		validateAndApplyEffects(s, [{ type: "effct_changeStatusDuration", definition_id: "sts_test", mode: "add", amount: -1 }, money(2, "multiply")])
 		assert.equal(s.money, 6)
 		assert.deepEqual(s.active_statuses, [])
 	}
@@ -269,7 +269,7 @@ test("видимость меняется у всех совпадений бе�
 	changeStatusVisibility(s, { tag: ["weather", "field"] }, false)
 	assert.ok(s.active_statuses.every((status) => !status.is_visible))
 	assert.equal(calculateModifiedValue(s, "modf_jobEfficiency"), 5)
-	assert.equal(checkCondition(s, { type: "cond_hasStatus", tag: "weather" }), true)
+	assert.equal(isMet(s, { type: "cond_hasStatus", tag: "weather" }), true)
 })
 
 test("копии JSON сохраняют общий definition_id, независимые сроки и видимость и позволяют начать новый месяц", (t) => {
@@ -297,7 +297,7 @@ test("изменение источника вместимости сразу в
 	assignSlaves(s, jobId(s, "job"), 5)
 	addStatus(s, definition({ modifiers: [{ type: "modf_jobCapacity", tag: "field", mode: "add", amount: -4 }] }))
 	assert.equal(s.jobs[0].assigned_slaves, 1)
-	removeStatuses(s, { definition_id: "sts_test" })
+	removeMatchingStatuses(s, { definition_id: "sts_test" })
 	assignSlaves(s, jobId(s, "job"), 5)
 	addStatus(s, definition({ modifiers: [{ type: "modf_jobCapacity", tag: "field", mode: "add", amount: 4 }] }))
 	assignSlaves(s, jobId(s, "job"), 9)
@@ -332,13 +332,13 @@ test("неверные определения и нулевой начальны
 		assert.deepEqual(s, before)
 	}
 	for (const turns of [0, -2, 0.5, null, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
-		assert.throws(() => applyEffects(s, [money(5), { type: "effct_addStatus", status: definition(), turns }]))
+		assert.throws(() => validateAndApplyEffects(s, [money(5), { type: "effct_addStatus", status: definition(), turns }]))
 		assert.deepEqual(s, before)
 	}
 	const invalid = { type: "effct_randomChance", chance: 100, success: [], failure: [
 		{ type: "effct_addStatus", status: definition({ turns_left: 0 }) },
 	] }
-	assert.throws(() => applyEffects(s, [money(5), invalid]))
+	assert.throws(() => validateAndApplyEffects(s, [money(5), invalid]))
 	assert.deepEqual(s, before)
 })
 
@@ -347,7 +347,7 @@ test("селекторы и boolean проверяются даже при пу�
 	for (const selector of [{}, { id: "x", tag: "all" }, { id: "" }, { tag: [] }]) {
 		for (const type of ["effct_removeStatus", "effct_setStatusDuration", "effct_changeStatusVisibility"])
 			assert.throws(() => validateEffect({ type, ...selector, turns_left: 2, visibility: true }))
-		assert.throws(() => removeStatuses(s, selector))
+		assert.throws(() => removeMatchingStatuses(s, selector))
 	}
 	assert.throws(() => changeStatusVisibility(s, { id: "missing" }, 1))
 	assert.throws(() => setStatusDuration(s, { id: "missing" }, -2))

@@ -1,0 +1,83 @@
+{
+	"version": 1,
+	"content_packages": [
+		{
+			"id": "cff_creator",
+			"version": "1.0.0"
+		}
+	],
+	"state": {
+		"turn": 0,
+		"money": 5000,
+		"slaves": 10,
+		"stress": 50,
+		"grace": -20,
+		"jobs": [
+			{
+				"mode": "permanent",
+				"assigned_slaves": 0,
+				"id": "job_cotton_field_1800_01_2",
+				"definition_id": "job_cotton_field"
+			},
+			{
+				"icon": [
+					"construction",
+					"cotton_field"
+				],
+				"base_capacity": -1,
+				"paid_money": 0,
+				"per_slave_effects": [],
+				"per_slave_modifiers": [],
+				"on_complete_effects": [
+					{
+						"type": "effct_addBuilding",
+						"definition_id": "bld_cotton_field",
+						"amount": 1
+					}
+				],
+				"id": "job_construction_cotton_field_1800_01_5",
+				"name": "Строительство: Хлопковые поля",
+				"description": "После завершения добавляет здание «Хлопковые поля».",
+				"tags": [
+					"construction"
+				],
+				"mode": "temporary",
+				"assigned_slaves": 0,
+				"production_required": 500,
+				"production_gained": 0,
+				"building_id": "bld_cotton_field",
+				"definition_id": "job_construction_cotton_field"
+			}
+		],
+		"buildings": [
+			{
+				"id": "bld_cotton_field_1800_01_1",
+				"definition_id": "bld_cotton_field",
+				"amount": 1
+			},
+			{
+				"id": "bld_slave_shack_1800_01_3",
+				"definition_id": "bld_slave_shack",
+				"amount": 1
+			}
+		],
+		"decisions": [],
+		"event_queue": [],
+		"active_statuses": [
+			{
+				"id": "sts_starting_housing_1800_01_4",
+				"definition_id": "sts_starting_housing",
+				"turns_left": -1
+			}
+		],
+		"flags": [],
+		"data": {},
+		"event_history": [],
+		"random_state": {
+			"seed": 7,
+			"value": 7
+		},
+		"phase": "player",
+		"id_counter": 5
+	}
+}

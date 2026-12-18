@@ -3,13 +3,13 @@ import "./setup.js"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { accessSync } from "node:fs"
-import { IconPaths } from "../src/core/content.js"
+import { IconPaths } from "../src/core/content/catalogs.js"
 import { validateIconList, validateEntityIcons } from "../src/validation/icons.js"
-import { Registry, getDefinition, resolveEntity } from "../src/core/registry.js"
+import { Registry, getDefinition, resolveEntity } from "../src/core/entities/registry.js"
 import { validateJobDefinition } from "../src/validation/jobs.js"
-import { applyEffects } from "../src/systems/effects.js"
+import { validateAndApplyEffects } from "../src/systems/effects/effects.js"
 import { ScenarioState as GameState } from "./fixtures.js"
-import { Jobs } from "../src/core/content.js"
+import { Jobs } from "../src/core/content/catalogs.js"
 import { BuildingExample } from "./content.js"
 import { StatusExample } from "./content.js"
 import { EventExample } from "./content.js"
@@ -61,7 +61,7 @@ test("проверка jobs допускает отсутствие icon и от
 test("неверная иконка ответа в невыбранной ветви останавливает эффекты до изменений", () => {
 	const state = structuredClone(GameState)
 	const previous = structuredClone(state)
-	assert.throws(() => applyEffects(state, [
+	assert.throws(() => validateAndApplyEffects(state, [
 		{ type: "effct_changeMoney", mode: "add", amount: 10 },
 		{ type: "effct_randomChance", chance: 0, success: [
 			{ type: "effct_addEventToQueue", event: { id: "event", tags: [], options: [{ id: "answer", icon: ["missing"] }] } },

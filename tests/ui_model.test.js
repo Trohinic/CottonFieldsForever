@@ -2,8 +2,8 @@ import "./setup.js"
 import test from "node:test"
 import assert from "node:assert/strict"
 import * as game from "../src/core/game.js"
-import { GameState } from "../src/core/game_state.js"
-import { Registry } from "../src/core/registry.js"
+import { GameState } from "../src/core/session/game_state.js"
+import { Registry } from "../src/core/entities/registry.js"
 import { eventDefinition } from "./fixtures.js"
 
 test("сила рабов: бонус all минус штраф стресса", () => {
@@ -66,7 +66,7 @@ test("debug меняет стресс точно, в том числе при с
     assert.equal(GameState.money, 101200)
     assert.equal(GameState.event_queue[0].id, event_id)
     assert.deepEqual(GameState.random_state, random)
-    for (const action of [game.nextMonth, game.saveGame, game.exportSave, () => game.importSave("{}")]) assert.throws(action, { code: "WRONG_PHASE" })
+    for (const action of [game.nextTurn, game.saveGame, game.exportSave, () => game.importSave("{}")]) assert.throws(action, { code: "WRONG_PHASE" })
     game.chooseEventOption(event_id, "accept")
     assert.equal(GameState.phase, "player")
     game.initializeGame(42)

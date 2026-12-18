@@ -10,36 +10,40 @@
 | --- | --- |
 | `main` | Запуск и связывание приложения |
 | `core/game` | Публичные команды, инициализация, `getGameView`, сохранения |
-| `core/game_session` | Закрытое техническое состояние сеанса, проверки доступа, обработка ошибок и автосохранение |
-| `core/game_view`, `core/entity_details`, `core/new_game` | Независимая модель UI, определения тултипов и применение стартового набора |
-| `core/game_state` | Единственный объект прохождения |
-| `core/turn_manager` | Фазы, снимок и порядок месячных шагов |
-| `core/registry`, `core/entity_ids` | Каталоги, разрешение ссылок и runtime ID |
+| `core/session/game_session` | Закрытое техническое состояние сеанса, проверки доступа, обработка ошибок и автосохранение |
+| `core/view/game_view`, `core/view/entity_details`, `core/session/new_game` | Независимая модель UI, определения тултипов и применение стартового набора |
+| `core/session/game_state` | Единственный объект прохождения |
+| `core/turn_manager` | Фазы, снимок и порядок шагов хода |
+| `core/entities/registry`, `core/entities/entity_ids` | Каталоги, разрешение ссылок и runtime ID |
 | `core/constants` | Правила игры и отдельно авторский `Balance` |
 | `content` | Определения контента, типов бонусов, иконок и игровых понятий |
 | `systems` | Проверки, вычисления и игровые операции |
 | `validation` | Проверка схем и входных данных |
 | `ui` | DOM-события, панели, окна, иконки и подсказки |
-| `utils` | JSON, случайность, сохранения и форматирование |
+| `core/content` | Загрузка, объединение и активация пакетов JSON |
+| `core/saves` | Сериализация, восстановление и слоты localStorage |
+| `utils` | JSON, календарь, случайность и форматирование |
 
-Точная карта файлов и тесты собраны в [FORCODEX.md](../FORCODEX.md).
+[Карта модулей](../refactoring/Architecture.md) показывает расположение файлов. [Отчёт о рефакторинге](../refactoring/RefactoringReport.md) содержит команды проверок и их результаты.
 
 ## Вызовы и зависимости
 
 ```text
-main → ui/actions → core/game → turn_manager / systems / save_load
-                            ↘ core/game_session → turn_manager / game_view / validation / save_load
+main → ui/actions → core/game → turn_manager / systems / core/saves
+                            ↘ core/session/game_session → turn_manager / core/view/game_view / validation / core/saves
                  ↘ ui/render ← getGameView()
-registry → content
+core/entities/registry → core/content/catalogs
 systems → registry / constants / validation / чистые утилиты
 jobs / buildings / statuses / decisions / events ↔ effects
-modifiers → content/modifiers / validation/modifiers / modifier_sources
-modifier_sources → registry / validation/modifiers
+modifiers → content/modifiers / validation/modifiers / modifiers/sources
+modifiers/sources → registry / validation/modifiers
 ```
 
 Системы не зависят от DOM. Чистые расчёты не меняют состояние, определения или генератор. `resolveEntity` также не меняет определения.
 
-Взаимные импорты эффектов и систем допустимы: системы вызывают побочные списки через `applyEffects`, обработчики эффектов вызывают операции систем. Игровые вызовы и чтение импортированных значений выполняются внутри функций после загрузки модулей.
+Buildings и Conditions обращаются друг к другу при проверке доступности строительства и подсчёте зданий по тегу. Вызовы выполняются внутри функций.
+
+Взаимные импорты эффектов и систем допустимы: системы вызывают побочные списки через `validateAndApplyEffects`, обработчики эффектов вызывают операции систем. Игровые вызовы и чтение импортированных значений выполняются внутри функций после загрузки модулей.
 
 ## Публичные команды
 
@@ -47,13 +51,13 @@ modifier_sources → registry / validation/modifiers
 
 | Команда | Аргументы | Фаза |
 | --- | --- | --- |
-| `nextMonth` | — | `player` |
-| `assignSlaves` | `job_id, amount` | `player` |
+| `nextTurn` | — | `player` |
+| `assignSlaves` | `instance_id, amount` | `player` |
 | `startConstruction` | ID определения здания | `player` |
 | `cancelTemporaryJob` | Runtime ID работы | `player` |
 | `cancelConstruction` | Runtime ID стройки; обёртка отмены временной работы | `player` |
 | `demolishBuilding` | Runtime ID здания; снос одного экземпляра | `player` |
-| `takeDecision` | `decision_id` | `player` |
+| `takeDecision` | `definition_id` | `player` |
 | `chooseEventOption` | Runtime ID первого события, `option_id` | `events` |
 | `saveGame / loadGame` | Слот сохранения | `player`, обычное меню |
 | `importSave / exportSave` | JSON-строка / получение данных файла | `player`, либо восстановление для импорта |

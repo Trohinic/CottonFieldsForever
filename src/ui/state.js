@@ -1,4 +1,4 @@
-/** Состояние интерфейса отдельно от прохождения и его сохранений. */
+// Состояние интерфейса отдельно от прохождения и его сохранений.
 const applications = new WeakMap()
 const PREFERENCES_KEY = "cotton-fields-ui-preferences"
 const DEFAULTS = {
@@ -7,17 +7,29 @@ const DEFAULTS = {
 	entity_metadata: false,
 }
 
-export function getUI(root) {
-	if (!applications.has(root)) {
+// Получает или создаёт состояние интерфейса для корня.
+export function getUiState(root)
+{
+	if (!applications.has(root))
+	{
 		const preferences = { ...DEFAULTS }
-		try {
+		try
+		{
 			const stored = JSON.parse(localStorage.getItem(PREFERENCES_KEY))
 			if (typeof stored?.hidden_statuses === "boolean" && stored.hidden_content === undefined)
+			{
 				preferences.hidden_content = stored.hidden_statuses
+			}
 			for (const key of Object.keys(DEFAULTS))
+			{
 				if (typeof stored?.[key] === "boolean")
+				{
 					preferences[key] = stored[key]
-		} catch {
+				}
+			}
+		}
+		catch
+		{
 			/* Недоступное хранилище не мешает запуску игры. */
 		}
 		applications.set(root, {
@@ -40,14 +52,15 @@ export function getUI(root) {
 	return applications.get(root)
 }
 
-export function savePreferences(root) {
-	localStorage.setItem(
-		PREFERENCES_KEY,
-		JSON.stringify(getUI(root).preferences),
-	)
+// Сохраняет настройки интерфейса в localStorage.
+export function savePreferences(root)
+{
+	localStorage.setItem(PREFERENCES_KEY, JSON.stringify(getUiState(root).preferences))
 }
 
-export function element(tag, class_name = "", text = "") {
+// Создаёт DOM-элемент с классом и текстом.
+export function createElement(tag, class_name = "", text = "")
+{
 	const node = document.createElement(tag)
 	node.className = class_name
 	node.textContent = text

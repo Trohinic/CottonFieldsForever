@@ -1,4 +1,4 @@
-/** Display names shared by the interface and tooltips. */
+// Общие подписи интерфейса и подсказок.
 
 export const MODIFIER_NAMES = {
 	modf_jobCapacity: "Рабочие места",

@@ -220,7 +220,7 @@
             {
               "type": "effct_changeMoney",
               "mode": "add",
-              "amount": 10000
+              "amount": 5500
             }
           ]
         },
@@ -305,7 +305,28 @@
           "no_tooltip": true,
           "conditions": [],
           "is_visible_conditions": [],
-          "effects": []
+          "effects": [
+            {
+              "type": "effct_randomChance",
+              "is_visible": false,
+              "chance": 50,
+              "success": [
+                {
+                  "type": "effct_changeStress",
+                  "is_visible": true,
+                  "mode": "add",
+                  "amount": -10
+                }
+              ],
+              "failure": [
+                {
+                  "type": "effct_addEventToQueue",
+                  "is_visible": false,
+                  "definition_id": "evnt_giant_pumpkin_bad_slaves_poisoning"
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "opt_sell_on_market",
@@ -577,6 +598,40 @@
         {
           "id": "opt_no",
           "name": "Пожалуй, откажусь",
+          "description": "",
+          "icon": [],
+          "no_tooltip": true,
+          "conditions": [],
+          "is_visible_conditions": [],
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "evnt_ending_development",
+      "name": "Конец ",
+      "description": "Это пока что вся текущая версия игры. В будущем я планирую добавить больше ивентов, решений, зданий, статусов, сделать более гибкие события, а в конце игры игроку будет предстоять пройти гражданскую войну. Потому что мужчина красен делом, а не словом. Имя Ибрагим вам о чём то говорит?\n\nПоделитесь своим экспириенсом в моём тгк!\n\nhttps://t.me/CottonFieldsForever",
+      "tags": [
+        "system"
+      ],
+      "icon": [
+        "skull"
+      ],
+      "weight": -1000,
+      "base_cooldown": 0,
+      "grace_change": 0,
+      "max_uses": -1,
+      "conditions": [
+        {
+          "type": "cond_yearIs",
+          "is_visible": true,
+          "year": 1864
+        }
+      ],
+      "options": [
+        {
+          "id": "opt_1",
+          "name": "Окей, буду ждать",
           "description": "",
           "icon": [],
           "no_tooltip": true,

@@ -3,19 +3,19 @@ import "./setup.js"
 
 import test from "node:test"
 import assert from "node:assert/strict"
-import { createInitialState } from "../src/core/game_state.js"
-import { Registry, resolveEntity, matchesEntitySelector } from "../src/core/registry.js"
-import { validateEntityIdentities } from "../src/core/entity_ids.js"
-import { prepareTurn, resetDecisions } from "../src/core/turn_manager.js"
-import { getDecisionOptions, takeDecision, updateDecisionTimers, setDecisionCooldown, changeDecisionCooldown } from "../src/systems/decisions.js"
-import { applyEffect } from "../src/systems/effects.js"
+import { createEmptyState } from "../src/core/session/game_state.js"
+import { Registry, resolveEntity, matchesEntitySelector } from "../src/core/entities/registry.js"
+import { validateEntityIdentities } from "../src/core/entities/entity_ids.js"
+import { prepareTurn, updateDecisionTimers } from "../src/core/turn_manager.js"
+import { getOptions, takeDecision, updateTimers, setCooldown, changeCooldown } from "../src/systems/decisions.js"
+import { applyEffect } from "../src/systems/effects/effects.js"
 import { enqueueEvent } from "../src/systems/events.js"
 import { eventDefinition } from "./fixtures.js"
 import { initializeRandom } from "../src/utils/random.js"
 import { validateDecisionDefinition } from "../src/validation/decisions.js"
 
 function state() {
-	const s = createInitialState()
+	const s = createEmptyState()
 	Object.assign(s, { jobs: [], buildings: [], money: 0, id_counter: 0 })
 	initializeRandom(s.random_state, 1)
 	return s
@@ -38,7 +38,7 @@ function money(amount, mode = "add") {
 
 test("пустой каталог не создаёт записей, неизвестный ID является технической ошибкой", () => {
 	const s = state(), before = structuredClone(s)
-	assert.deepEqual(getDecisionOptions(s), [])
+	assert.deepEqual(getOptions(s), [])
 	assert.throws(() => takeDecision(s, "missing"), /Неизвестный ID/)
 	assert.deepEqual(s, before)
 })
@@ -48,10 +48,10 @@ test("видимость следует условиям и порядку ка�
 	const first = register(t, definition("dcsn_first", { is_visible_conditions: [{ type: "cond_hasFlag", flag: "open" }] }))
 	register(t, definition("dcsn_second"))
 	register(t, definition("dcsn_never", { max_uses: 0 }))
-	assert.deepEqual(getDecisionOptions(s).map((o) => o.decision.id), ["dcsn_second"])
+	assert.deepEqual(getOptions(s).map((o) => o.decision.id), ["dcsn_second"])
 	s.flags.push("open")
 	const before = structuredClone(s)
-	const options = getDecisionOptions(s)
+	const options = getOptions(s)
 	assert.deepEqual(options.map((o) => o.decision.id), ["dcsn_first", "dcsn_second"])
 	assert.equal(options.every((o) => o.is_available), true)
 	assert.deepEqual(Object.keys(options[0]).sort(), ["decision", "is_available"])
@@ -73,7 +73,7 @@ test("недоступные решения остаются видимыми; �
 		const s = state()
 		if (usage) s.decisions.push({ id, uses: 0, ...usage })
 		const before = structuredClone(s)
-		assert.equal(getDecisionOptions(s).find((o) => o.decision.id === id).is_available, false)
+		assert.equal(getOptions(s).find((o) => o.decision.id === id).is_available, false)
 		assert.deepEqual(takeDecision(s, id), { success: false })
 		assert.deepEqual(s, before)
 	}
@@ -91,7 +91,7 @@ test("первое применение сохраняет только счёт
 	assert.deepEqual(takeDecision(s, "dcsn_take"), { success: false })
 	assert.deepEqual(s, before)
 	register(t, definition("dcsn_stale", { take_conditions: [{ type: "cond_moneyAtLeast", amount: 10 }] }))
-	assert.equal(getDecisionOptions(s).find((o) => o.decision.id === "dcsn_stale").is_available, true)
+	assert.equal(getOptions(s).find((o) => o.decision.id === "dcsn_stale").is_available, true)
 	s.money = 0
 	assert.deepEqual(takeDecision(s, "dcsn_stale"), { success: false })
 })
@@ -102,16 +102,16 @@ test("исчерпанное и скрытое решение нельзя пр�
 	register(t, definition("dcsn_flag", { is_visible_conditions: [{ type: "cond_hasFlag", flag: "open" }] }))
 	assert.deepEqual(takeDecision(s, "dcsn_flag"), { success: false })
 	takeDecision(s, "dcsn_once")
-	assert.deepEqual(getDecisionOptions(s), [])
+	assert.deepEqual(getOptions(s), [])
 	assert.deepEqual(takeDecision(s, "dcsn_once"), { success: false })
 	s.flags.push("open")
 	takeDecision(s, "dcsn_flag")
 	s.flags = []
-	updateDecisionTimers(s)
-	assert.deepEqual(getDecisionOptions(s), [])
+	updateTimers(s)
+	assert.deepEqual(getOptions(s), [])
 	s.flags.push("open")
-	assert.equal(getDecisionOptions(s)[0].decision.uses, 1)
-	assert.equal(getDecisionOptions(s)[0].is_available, true)
+	assert.equal(getOptions(s)[0].decision.uses, 1)
+	assert.equal(getOptions(s)[0].is_available, true)
 	assert.equal(s.decisions.length, 2)
 })
 
@@ -122,7 +122,7 @@ test("нулевой кулдаун не разрешает повтор в то
 		assert.deepEqual(takeDecision(s, "dcsn_repeat"), { success: true })
 		assert.equal(s.decisions[0].uses, uses)
 		assert.deepEqual(takeDecision(s, "dcsn_repeat"), { success: false })
-		updateDecisionTimers(s)
+		updateTimers(s)
 	}
 	assert.equal(s.decisions.length, 1)
 })
@@ -131,16 +131,16 @@ test("кулдауны выбирают каталог по ID и AND-тегам
 	const s = state()
 	register(t, definition("dcsn_a", { tags: ["field", "work"], is_visible_conditions: [{ type: "cond_hasFlag", flag: "hidden" }] }))
 	register(t, definition("dcsn_b"))
-	setDecisionCooldown(s, { tag: ["all", "field", "work"] }, 5)
+	setCooldown(s, { tag: ["all", "field", "work"] }, 5)
 	assert.deepEqual(s.decisions, [{ id: "dcsn_a", cooldown: 5, uses: 0, used_this_turn: false }])
-	changeDecisionCooldown(s, { definition_id: "dcsn_a" }, "multiply", 0.5)
+	changeCooldown(s, { definition_id: "dcsn_a" }, "multiply", 0.5)
 	assert.equal(s.decisions[0].cooldown, 2)
-	changeDecisionCooldown(s, { id: "dcsn_a" }, "add", -10)
+	changeCooldown(s, { id: "dcsn_a" }, "add", -10)
 	assert.equal(s.decisions[0].cooldown, 0)
 	applyEffect(s, { type: "effct_setDecisionCooldown", tag: "all", cooldown: 3 })
 	assert.deepEqual(s.decisions.map((d) => d.cooldown), [3, 3])
 	assert.equal(s.id_counter, 0)
-	assert.equal(getDecisionOptions(s).find((o) => o.decision.id === "dcsn_b").is_available, false)
+	assert.equal(getOptions(s).find((o) => o.decision.id === "dcsn_b").is_available, false)
 	assert.equal(resolveEntity("decision", s.decisions[0]), Registry.decision.dcsn_a)
 	assert.equal(matchesEntitySelector("decision", s.decisions[0], { definition_id: "dcsn_a" }), true)
 	assert.equal(matchesEntitySelector("decision", s.decisions[0], { tag: "work" }), true)
@@ -151,10 +151,10 @@ test("изменение кулдауна создаёт запись до пе�
 	register(t, definition("dcsn_a"))
 	applyEffect(s, { type: "effct_changeDecisionCooldown", id: "dcsn_a", mode: "add", amount: 2.9 })
 	assert.deepEqual(s.decisions[0], { id: "dcsn_a", cooldown: 2, uses: 0, used_this_turn: false })
-	updateDecisionTimers(s)
-	updateDecisionTimers(s)
+	updateTimers(s)
+	updateTimers(s)
 	takeDecision(s, "dcsn_a")
-	setDecisionCooldown(s, { id: "dcsn_a" }, 0)
+	setCooldown(s, { id: "dcsn_a" }, 0)
 	assert.equal(s.decisions[0].uses, 1)
 	assert.equal(s.decisions[0].used_this_turn, true)
 	assert.deepEqual(takeDecision(s, "dcsn_a"), { success: false })
@@ -169,23 +169,23 @@ test("self использует контекст определения, вкл�
 	assert.deepEqual(s.decisions, [{ id: "dcsn_self", cooldown: 4, uses: 1, used_this_turn: true }])
 	applyEffect(s, { type: "effct_setDecisionCooldown", id: "self", cooldown: 7 }, { decision: Registry.decision.dcsn_self })
 	assert.equal(s.decisions[0].cooldown, 7)
-	assert.throws(() => setDecisionCooldown(s, { id: "self" }, 0), /self/)
+	assert.throws(() => setCooldown(s, { id: "self" }, 0), /self/)
 })
 
 test("месячный шаг использует исходные записи, не меняет снимок и сохраняет поздние кулдауны", (t) => {
 	const s = state()
 	for (const id of ["dcsn_a", "dcsn_b", "dcsn_new"]) register(t, definition(id))
-	setDecisionCooldown(s, { id: "dcsn_a" }, 2)
+	setCooldown(s, { id: "dcsn_a" }, 2)
 	takeDecision(s, "dcsn_b")
 	const frame = prepareTurn(s), before = structuredClone(frame)
-	setDecisionCooldown(s, { id: "dcsn_new" }, 5)
-	resetDecisions(s, frame)
+	setCooldown(s, { id: "dcsn_new" }, 5)
+	updateDecisionTimers(s, frame)
 	assert.deepEqual(s.decisions.map((d) => [d.cooldown, d.used_this_turn]), [[1, false], [0, false], [5, false]])
 	assert.deepEqual(frame, before)
-	setDecisionCooldown(s, { id: "dcsn_a" }, 5)
+	setCooldown(s, { id: "dcsn_a" }, 5)
 	assert.equal(s.decisions[0].cooldown, 5)
-	assert.throws(() => resetDecisions(s), /снимок/)
-	assert.throws(() => resetDecisions(s, { ...frame, decisions: undefined }), /decisions/)
+	assert.throws(() => updateDecisionTimers(s), /снимок/)
+	assert.throws(() => updateDecisionTimers(s, { ...frame, decisions: undefined }), /decisions/)
 })
 
 test("ошибка схемы предотвращает эффекты и запись использования; ошибка выполнения сохраняет частичный результат", (t) => {
@@ -214,11 +214,11 @@ test("определение требует ограничения, провер
 test("неверные операции таймеров не создают записей даже при пустом выборе", () => {
 	const s = state(), before = structuredClone(s)
 	for (const cooldown of [-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])
-		assert.throws(() => setDecisionCooldown(s, { tag: "all" }, cooldown))
-	assert.throws(() => changeDecisionCooldown(s, { tag: "all" }, "bad", 1))
-	assert.throws(() => changeDecisionCooldown(s, { tag: "all" }, "add", Infinity))
-	assert.throws(() => setDecisionCooldown(s, { id: "x", tag: "all" }, 0))
-	assert.throws(() => changeDecisionCooldown(s, { id: "self" }, "add", 1))
+		assert.throws(() => setCooldown(s, { tag: "all" }, cooldown))
+	assert.throws(() => changeCooldown(s, { tag: "all" }, "bad", 1))
+	assert.throws(() => changeCooldown(s, { tag: "all" }, "add", Infinity))
+	assert.throws(() => setCooldown(s, { id: "x", tag: "all" }, 0))
+	assert.throws(() => changeCooldown(s, { id: "self" }, "add", 1))
 	assert.deepEqual(s, before)
 })
 
@@ -257,6 +257,6 @@ test("система не проверяет фазу; эффекты читаю
 	assert.deepEqual(takeDecision(s, "dcsn_live"), { success: true })
 	assert.equal(s.money, 15)
 	const restored = JSON.parse(JSON.stringify(s))
-	assert.deepEqual(getDecisionOptions(restored), getDecisionOptions(s))
+	assert.deepEqual(getOptions(restored), getOptions(s))
 	assert.deepEqual(takeDecision(restored, "dcsn_live"), { success: false })
 })

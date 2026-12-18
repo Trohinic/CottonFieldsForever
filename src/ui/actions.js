@@ -1,6 +1,6 @@
-/** DOM-команды вызывают только публичный API. Окна и настройки не входят в GameState. */
-import * as game from "../core/game.js"
-import { getUI, savePreferences } from "./state.js"
+// DOM-команды вызывают только публичный API. Окна и настройки не входят в GameState.
+import * as Game from "../core/game.js"
+import { getUiState, savePreferences } from "./state.js"
 import {
 	renderGame,
 	renderMenu,
@@ -9,101 +9,137 @@ import {
 	resetTooltips,
 	syncWindows,
 	clampEventPosition,
-	richText,
+	createRichTextFragment,
 } from "./render.js"
-import { showError, downloadErrorLog, downloadJSON } from "./diagnostics.js"
-import { formatMoney, formatNumber } from "../utils/formatting.js"
+import { showError, downloadErrorLog, downloadJson } from "./diagnostics.js"
+import * as Formatting from "../utils/formatting.js"
 
+// Находит элемент по селектору внутри корня.
 const query = (root, selector) => root.querySelector(selector)
 
-function showSlots(root, selector) {
-	try {
-		renderSaveSlots(root, selector, game.getSaveSlots())
-	} catch (error) {
-		query(root, selector).textContent =
-			`Не удалось прочитать сохранения: ${error.message}`
-		if (!game.getGameError()) showError(root, error, "getSaveSlots")
+// Обновляет список слотов в выбранной панели.
+function showSlots(root, selector)
+{
+	try
+	{
+		renderSaveSlots(root, selector, Game.getSaveSlots())
+	}
+	catch (error)
+	{
+		query(root, selector).textContent = `Не удалось прочитать сохранения: ${error.message}`
+		if (!Game.getGameError())
+		{
+			showError(root, error, "getSaveSlots")
+		}
 	}
 }
 
-export function refreshGame(root) {
-	const ui = getUI(root)
-	if (!game.getGameError() && !(ui.recovery && !ui.view)) {
-		try {
-			const view = game.getGameView()
+// Получает текущую модель и обновляет экран.
+export function refreshGame(root)
+{
+	const ui = getUiState(root)
+	if (!Game.getGameError() && !(ui.recovery && !ui.view))
+	{
+		try
+		{
+			const view = Game.getGameView()
 			renderGame(root, view)
 			const notice = view.notice ? JSON.stringify(view.notice) : null
-			if (notice && notice !== ui.last_notice && view.notice.code !== 'CONTENT_CHANGED')
+			if (notice && notice !== ui.last_notice && view.notice.code !== "CONTENT_CHANGED")
+			{
 				showError(
 					root,
 					new Error(view.notice.message),
 					ui.last_command?.name ?? "getGameView",
 					ui.last_command?.args ?? [],
 				)
+			}
 			ui.last_notice = notice
-		} catch (error) {
+		}
+		catch (error)
+		{
 			showError(root, error, "getGameView", [], true)
 		}
 	}
-	const error =
-		game.getGameError() ?? (ui.recovery?.ui_error ? ui.recovery : null)
+	const error = Game.getGameError() ?? (ui.recovery?.ui_error ? ui.recovery : null)
 	ui.recovery = error
-	if (error) {
+	if (error)
+	{
 		if (ui.error_report?.error?.message !== error.message)
+		{
 			showError(root, error, error.action, [], true)
+		}
 		ui.menu = false
 		ui.confirmation = null
 		resetTooltips(root)
-		query(root, "#Recovery-Text").textContent =
-			`${error.message} (${error.action})`
+		query(root, "#Recovery-Text").textContent = `${error.message} (${error.action})`
 		showSlots(root, "#Recovery-Slots")
-		for (const button of root.querySelectorAll(
-			".debug-resources button, #Execute-Effect",
-		))
+		for (const button of root.querySelectorAll(".debug-resources button, #Execute-Effect"))
+		{
 			button.setAttribute("aria-disabled", "true")
+		}
 	}
 	syncWindows(root)
-	if (error && !ui.debug_menu) focusDialog(root)
+	if (error && !ui.debug_menu)
+	{
+		focusDialog(root)
+	}
 }
 
-function focusDialog(root) {
-	const id = getUI(root).active_dialog
+// Переносит фокус в диалог.
+function focusDialog(root)
+{
+	const id = getUiState(root).active_dialog
 	if (id)
+	{
 		query(root, `#${id} [role$="dialog"]`).focus({ preventScroll: true })
+	}
 }
 
-function restoreFocus(root) {
-	const ui = getUI(root)
+// Возвращает фокус после закрытия окна.
+function restoreFocus(root)
+{
+	const ui = getUiState(root)
 	syncWindows(root)
-	if (ui.active_dialog) focusDialog(root)
-	else if (
-		ui.return_focus?.isConnected &&
-		!ui.return_focus.closest("[hidden]")
-	)
+	if (ui.active_dialog)
+	{
+		focusDialog(root)
+	}
+	else if (ui.return_focus?.isConnected && !ui.return_focus.closest("[hidden]"))
+	{
 		ui.return_focus.focus({ preventScroll: true })
-	else query(root, "#next-month-button").focus({ preventScroll: true })
+	}
+	else
+	{
+		query(root, "#next-month-button").focus({ preventScroll: true })
+	}
 }
 
-export function handleGameAction(action, action_arguments, root) {
-	const ui = getUI(root)
+// Выполняет игровую команду, обновляет экран и обрабатывает ошибки.
+export function handleGameAction(action, action_arguments, root)
+{
+	const ui = getUiState(root)
 	renderError(root, "")
 	let success = true
 	ui.last_command = {
 		name: action.name || "command",
 		args: structuredClone(action_arguments),
 	}
-	try {
+	try
+	{
 		action(...action_arguments)
-	} catch (error) {
+	}
+	catch (error)
+	{
 		success = false
 		showError(root, error, action.name || "command", action_arguments)
 		if (ui.debug_menu)
+		{
 			query(root, "#Debug-Message").textContent = error.message
+		}
 	}
-	if (
-		success &&
-		[game.loadGame, game.importSave, game.initializeGame].includes(action)
-	) {
+	if (success && [Game.loadGame, Game.importSave, Game.initializeGame].includes(action))
+	{
 		ui.recovery = null
 		ui.menu = false
 	}
@@ -111,26 +147,40 @@ export function handleGameAction(action, action_arguments, root) {
 	return success
 }
 
-export function handleMenuAction(action, slot_name, root) {
-	const ui = getUI(root)
-	if (action === "open") {
-		if (!ui.view?.permissions.save.is_available || ui.recovery) return
+// Обрабатывает команду меню для слота.
+export function handleMenuAction(action, slot_name, root)
+{
+	const ui = getUiState(root)
+	if (action === "open")
+	{
+		if (!ui.view?.permissions.save.is_available || ui.recovery)
+		{
+			return
+		}
 		ui.return_focus = document.activeElement
 		resetTooltips(root)
 		showSlots(root, "#Save-Slots")
 		renderMenu(root, true)
 		focusDialog(root)
-	} else if (action === "close") {
+	}
+	else if (action === "close")
+	{
 		renderMenu(root, false)
 		resetTooltips(root)
 		restoreFocus(root)
-	} else if (action === "save") {
-		if (handleGameAction(game.saveGame, [slot_name || undefined], root)) {
+	}
+	else if (action === "save")
+	{
+		if (handleGameAction(Game.saveGame, [slot_name || undefined], root))
+		{
 			showSlots(root, "#Save-Slots")
 			renderError(root, "Игра сохранена.")
 		}
-	} else if (action === "load") {
-		if (handleGameAction(game.loadGame, [slot_name], root)) {
+	}
+	else if (action === "load")
+	{
+		if (handleGameAction(Game.loadGame, [slot_name], root))
+		{
 			ui.menu = false
 			ui.recovery = null
 			restoreFocus(root)
@@ -139,66 +189,102 @@ export function handleMenuAction(action, slot_name, root) {
 	}
 }
 
-function confirmAction(root, title, text, action, args) {
-	const ui = getUI(root)
+// Готовит диалог подтверждения команды.
+function showConfirmation(root, title, text, action, args)
+{
+	const ui = getUiState(root)
 	ui.return_focus = document.activeElement
 	ui.confirmation = { action, args }
 	query(root, "#Confirm-Title").textContent = title
-	query(root, "#Confirm-Text").replaceChildren(richText(root, text))
+	query(root, "#Confirm-Text").replaceChildren(createRichTextFragment(root, text))
 	resetTooltips(root)
 	syncWindows(root)
 	focusDialog(root)
 }
 
-function toggleDebug(root, force) {
-	const ui = getUI(root)
-	if (!ui.view?.debug) return
+// Переключает отладочную панель.
+function toggleDebug(root, force)
+{
+	const ui = getUiState(root)
+	if (!ui.view?.debug)
+	{
+		return
+	}
 	const opening = force ?? !ui.debug_menu
-	if (opening) ui.return_focus = document.activeElement
+	if (opening)
+	{
+		ui.return_focus = document.activeElement
+	}
 	ui.debug_menu = opening
 	resetTooltips(root)
 	syncWindows(root)
-	if (opening) focusDialog(root)
-	else restoreFocus(root)
+	if (opening)
+	{
+		focusDialog(root)
+	}
+	else
+	{
+		restoreFocus(root)
+	}
 }
 
-function downloadSave(root) {
-	try {
-		const save = game.exportSave()
-		downloadJSON(save.content, save.filename, save.mime_type)
+// Запрашивает и скачивает сохранение.
+function downloadSave(root)
+{
+	try
+	{
+		const save = Game.exportSave()
+		downloadJson(save.content, save.filename, save.mime_type)
 		renderError(root, "Файл сохранения экспортирован.")
-	} catch (error) {
+	}
+	catch (error)
+	{
 		showError(root, error, "exportSave")
 		refreshGame(root)
 	}
 }
 
-/** Подключает делегирование один раз; возвращает освобождение обработчиков. */
-export function bindActions(root) {
-	const ui = getUI(root)
-	const controller = new AbortController()
-	const options = { signal: controller.signal }
-	const listen = (target, type, listener, extra = {}) =>
-		target.addEventListener(type, listener, { ...options, ...extra })
-
-	function blocked(target) {
-		if (!(target instanceof Element)) return false
-		if (target.id === "Import-File") return false
-		const active = ui.active_dialog
-		if (!active) return false
-		if (target.closest(`#${active}`)) return false
-		if (active === "Event-Overlay" && target.closest(".concept-link"))
-			return false
-		return true
+// Проверяет блокировку элемента активным окном.
+function isInteractionBlocked(ui, target)
+{
+	if (!(target instanceof Element))
+	{
+		return false
 	}
+	if (target.id === "Import-File")
+	{
+		return false
+	}
+	const active = ui.active_dialog
+	if (!active)
+	{
+		return false
+	}
+	if (target.closest(`#${active}`))
+	{
+		return false
+	}
+	if (active === "Event-Overlay" && target.closest(".concept-link"))
+	{
+		return false
+	}
+	return true
+}
 
+// Блокирует фон активного окна до выполнения обработчиков.
+function bindDialogGuard(root, ui, listen)
+{
 	// Сохраняем hover событий, блокируя фактическое взаимодействие с фоном.
-	for (const type of ["click", "pointerdown", "input", "change", "submit"]) {
+	for (const type of ["click", "pointerdown", "input", "change", "submit"])
+	{
 		listen(
 			root,
 			type,
-			(event) => {
-				if (blocked(event.target)) {
+			// Перехватывает взаимодействие с фоном модального окна.
+			(event) =>
+			{
+				if (isInteractionBlocked(ui, event.target))
+				{
 					event.preventDefault()
 					event.stopImmediatePropagation()
 				}
@@ -206,341 +292,574 @@ export function bindActions(root) {
 			{ capture: true },
 		)
 	}
+}
 
-	listen(root, "click", (event) => {
-		const button = event.target.closest("[data-action]")
-		if (!button || button.getAttribute("aria-disabled") === "true") return
-		const action = button.dataset.action
-		const id = button.dataset.id
-		const view = ui.view
-		if (action === "menu") handleMenuAction("open", null, root)
-		else if (action === "close-menu") handleMenuAction("close", null, root)
-		else if (action === "next-month")
-			handleGameAction(game.nextMonth, [], root)
-		else if (action === "decision")
-			handleGameAction(game.takeDecision, [id], root)
-		else if (action === "event-option")
-			handleGameAction(
-				game.chooseEventOption,
-				[button.dataset.event, id],
+// Запрашивает подтверждение стройки, сноса или отмены работы.
+function confirmPropertyAction(root, view, action, id)
+{
+	if (action === "build")
+	{
+		const building = view.buildings.find(
+			// Получает вариант для подтверждения стройки.
+			(item) => item.id === id,
+		)
+		if (building?.is_available)
+		{
+			showConfirmation(
 				root,
-			)
-		else if (action === "build") {
-			const building = view.buildings.find((item) => item.id === id)
-			if (building?.is_available)
-				confirmAction(
-					root,
-					`Построить: ${building.name}?`,
-					`Цена: ${formatMoney(building.cost_money)}. Постройка: ${formatNumber(building.cost_production)} @cog.`,
-					game.startConstruction,
-					[id],
-				)
-		} else if (action === "demolish") {
-			const building = view.buildings.find((item) => item.id === id)
-			if (building?.demolition.is_available)
-				confirmAction(
-					root,
-					`Снести: ${building.name}?`,
-					`Возврат: ${formatMoney(building.demolition_refund)}.`,
-					game.demolishBuilding,
-					[building.runtime_id],
-				)
-		} else if (action === "cancel-job") {
-			const job = view.jobs.find((item) => item.id === id)
-			if (job?.cancellation.is_available)
-				confirmAction(
-					root,
-					`Отменить: ${job.name}?`,
-					`Возврат: ${formatMoney(job.cancel_refund)}.`,
-					job.tags.includes("construction")
-						? game.cancelConstruction
-						: game.cancelTemporaryJob,
-					[id],
-				)
-		} else if (action === "cancel-confirm") {
-			ui.confirmation = null
-			restoreFocus(root)
-		} else if (action === "accept-confirm") {
-			const confirmation = ui.confirmation
-			ui.confirmation = null
-			if (
-				confirmation &&
-				handleGameAction(
-					confirmation.action,
-					confirmation.args,
-					root,
-				) &&
-				ui.menu
-			)
-				showSlots(root, "#Save-Slots")
-			restoreFocus(root)
-		} else if (action === "load") handleMenuAction("load", id, root)
-		else if (action === "delete-save")
-			confirmAction(
-				root,
-				"Удалить сохранение?",
-				`Сохранение «${button.dataset.slotLabel}» будет удалено.`,
-				game.deleteSave,
+				`Построить: ${building.name}?`,
+				`Цена: ${Formatting.formatMoney(building.cost_money)}. Постройка: ${Formatting.formatNumber(building.cost_production)} @cog.`,
+				Game.startConstruction,
 				[id],
 			)
-		else if (action === "download-log") downloadErrorLog(root)
-		else if (action === "close-error") closeError()
-		else if (action === "export") downloadSave(root)
-		else if (action === "import") query(root, "#Import-File").click()
-		else if (action === "close-debug") toggleDebug(root, false)
-		else if (action === "debug-money" || action === "debug-money-down")
-			debugEffects({
-				type: "effct_changeMoney",
-				mode: "add",
-				amount: action === "debug-money" ? 100000 : -100000,
-			})
-		else if (action === "debug-slaves" || action === "debug-slaves-down")
-			debugEffects({
-				type: "effct_changeSlaves",
-				mode: "add",
-				amount: action === "debug-slaves" ? 10 : -10,
-			})
-		else if (
-			action === "debug-stress-up" ||
-			action === "debug-stress-down"
-		) {
-			if (
-				handleGameAction(
-					game.changeDebugStress,
-					[action === "debug-stress-up" ? 20 : -20],
-					root,
-				)
-			)
-				query(root, "#Debug-Message").textContent = "Стресс изменён."
-		} else if (action === "new-game")
-			confirmAction(
-				root,
-				"Начать новую игру?",
-				"Текущее прохождение будет заменено новой игрой.",
-				game.initializeGame,
-				[Date.now(), { debug: view?.debug ?? false }],
-			)
-	})
-
-	function debugEffects(input) {
-		if (handleGameAction(game.executeDebugEffects, [input], root))
-			query(root, "#Debug-Message").textContent = "Эффекты исполнены."
+		}
 	}
-
-	listen(root, "submit", (event) => {
-		event.preventDefault()
-		if (event.target.id === "Debug-Form")
-			debugEffects(query(root, "#Debug-Effect").value)
-		else if (event.target.id === "Save-Form") {
-			const name = query(root, "#Save-Name").value.trim()
-			try {
-				if (
-					name &&
-					game.getSaveSlots().some((slot) => slot.name === name)
-				)
-					confirmAction(
-						root,
-						"Перезаписать сохранение?",
-						`Слот «${name}» будет заменён.`,
-						game.saveGame,
-						[name],
-					)
-				else handleMenuAction("save", name, root)
-			} catch (error) {
-				showError(root, error, "saveGame")
-			}
-		}
-	})
-
-	listen(root, "input", (event) => {
-		const slider = event.target.closest("input[data-job]")
-		if (!slider || slider.getAttribute("aria-disabled") === "true") return
-		const job = ui.view.jobs.find((item) => item.id === slider.dataset.job)
-		slider.value = String(
-			Math.min(Number(slider.value), job.max_assignment),
+	else if (action === "demolish")
+	{
+		const building = view.buildings.find(
+			// Получает данные для подтверждения сноса.
+			(item) => item.id === id,
 		)
-		slider.closest(".work-assigment").querySelector("output").textContent =
-			`${slider.value}/${job.capacity === -1 ? "∞" : job.capacity}`
-	})
-	listen(root, "change", async (event) => {
-		const target = event.target
-		if (target.matches("input[data-job]")) {
-			if (target.getAttribute("aria-disabled") !== "true") {
-				const job = ui.view.jobs.find(
-					(item) => item.id === target.dataset.job,
+		if (building?.demolition.is_available)
+		{
+			showConfirmation(
+				root,
+				`Снести: ${building.name}?`,
+				`Возврат: ${Formatting.formatMoney(building.demolition_refund)}.`,
+				Game.demolishBuilding,
+				[building.runtime_id],
+			)
+		}
+	}
+	else if (action === "cancel-job")
+	{
+		const job = view.jobs.find(
+			// Получает работу для подтверждения отмены.
+			(item) => item.id === id,
+		)
+		if (job?.cancellation.is_available)
+		{
+			showConfirmation(
+				root,
+				`Отменить: ${job.name}?`,
+				`Возврат: ${Formatting.formatMoney(job.cancel_refund)}.`,
+				job.tags.includes("construction") ? Game.cancelConstruction : Game.cancelTemporaryJob,
+				[id],
+			)
+		}
+	}
+}
+
+// Выполняет подтверждённую команду и возвращает фокус.
+function acceptConfirmation(root, ui)
+{
+	const confirmation = ui.confirmation
+	ui.confirmation = null
+	if (confirmation && handleGameAction(confirmation.action, confirmation.args, root) && ui.menu)
+	{
+		showSlots(root, "#Save-Slots")
+	}
+	restoreFocus(root)
+}
+
+// Выполняет эффекты из отладочной формы.
+function runDebugEffects(root, input)
+{
+	if (handleGameAction(Game.executeDebugEffects, [input], root))
+	{
+		query(root, "#Debug-Message").textContent = "Эффекты исполнены."
+	}
+}
+
+// Применяет выбранное изменение ресурсов отладочной панели.
+function handleDebugButton(root, action)
+{
+	if (action === "debug-money" || action === "debug-money-down")
+	{
+		runDebugEffects(root, {
+			type: "effct_changeMoney",
+			mode: "add",
+			amount: action === "debug-money" ? 100000 : -100000,
+		})
+	}
+	else if (action === "debug-slaves" || action === "debug-slaves-down")
+	{
+		runDebugEffects(root, {
+			type: "effct_changeSlaves",
+			mode: "add",
+			amount: action === "debug-slaves" ? 10 : -10,
+		})
+	}
+	else if (action === "debug-stress-up" || action === "debug-stress-down")
+	{
+		if (handleGameAction(Game.changeDebugStress, [action === "debug-stress-up" ? 20 : -20], root))
+		{
+			query(root, "#Debug-Message").textContent = "Стресс изменён."
+		}
+	}
+}
+
+// Закрывает сообщение об ошибке.
+function closeError(root, ui)
+{
+	ui.error_dialog = false
+	syncWindows(root)
+	const target = ui.error_return_focus
+	if (target?.isConnected && !target.closest("[hidden], [inert]"))
+	{
+		target.focus({ preventScroll: true })
+	}
+	else
+	{
+		restoreFocus(root)
+	}
+}
+
+// Обрабатывает меню, файлы сохранений и начало новой игры.
+function handleSessionButton(root, view, button)
+{
+	const { action, id } = button.dataset
+	if (action === "menu")
+	{
+		handleMenuAction("open", null, root)
+	}
+	else if (action === "close-menu")
+	{
+		handleMenuAction("close", null, root)
+	}
+	else if (action === "load")
+	{
+		handleMenuAction("load", id, root)
+	}
+	else if (action === "delete-save")
+	{
+		showConfirmation(
+			root,
+			"Удалить сохранение?",
+			`Сохранение «${button.dataset.slotLabel}» будет удалено.`,
+			Game.deleteSave,
+			[id],
+		)
+	}
+	else if (action === "export")
+	{
+		downloadSave(root)
+	}
+	else if (action === "import")
+	{
+		query(root, "#Import-File").click()
+	}
+	else if (action === "new-game")
+	{
+		showConfirmation(
+			root,
+			"Начать новую игру?",
+			"Текущее прохождение будет заменено новой игрой.",
+			Game.initializeGame,
+			[Date.now(), { debug: view?.debug ?? false }],
+		)
+	}
+}
+
+// Направляет нажатие кнопки по data-action.
+function handleButtonClick(root, ui, event)
+{
+	const button = event.target.closest("[data-action]")
+	if (!button || button.getAttribute("aria-disabled") === "true")
+	{
+		return
+	}
+	const action = button.dataset.action
+	const id = button.dataset.id
+	const view = ui.view
+	if (action === "next-month")
+	{
+		handleGameAction(Game.nextTurn, [], root)
+	}
+	else if (action === "decision")
+	{
+		handleGameAction(Game.takeDecision, [id], root)
+	}
+	else if (action === "event-option")
+	{
+		handleGameAction(Game.chooseEventOption, [button.dataset.event, id], root)
+	}
+	else if (["build", "demolish", "cancel-job"].includes(action))
+	{
+		confirmPropertyAction(root, view, action, id)
+	}
+	else if (action === "accept-confirm")
+	{
+		acceptConfirmation(root, ui)
+	}
+	else if (action === "cancel-confirm")
+	{
+		ui.confirmation = null
+		restoreFocus(root)
+	}
+	else if (action === "download-log")
+	{
+		downloadErrorLog(root)
+	}
+	else if (action === "close-error")
+	{
+		closeError(root, ui)
+	}
+	else if (action === "close-debug")
+	{
+		toggleDebug(root, false)
+	}
+	else if (action?.startsWith("debug-"))
+	{
+		handleDebugButton(root, action)
+	}
+	else
+	{
+		handleSessionButton(root, view, button)
+	}
+}
+
+// Обрабатывает отправку форм отладки и сохранения.
+function handleFormSubmit(root, ui, event)
+{
+	event.preventDefault()
+	if (event.target.id === "Debug-Form")
+	{
+		runDebugEffects(root, query(root, "#Debug-Effect").value)
+	}
+	else if (event.target.id === "Save-Form")
+	{
+		const name = query(root, "#Save-Name").value.trim()
+		try
+		{
+			if (
+				name &&
+				Game.getSaveSlots().some(
+					// Проверяет существование одноимённого слота.
+					(slot) => slot.name === name,
 				)
-				target.value = String(
-					Math.min(Number(target.value), job.max_assignment),
-				)
-				handleGameAction(
-					game.assignSlaves,
-					[target.dataset.job, Number(target.value)],
+			)
+			{
+				showConfirmation(
 					root,
+					"Перезаписать сохранение?",
+					`Слот «${name}» будет заменён.`,
+					Game.saveGame,
+					[name],
 				)
 			}
-		} else if (target.matches("[data-preference]") && ui.view?.debug) {
-			ui.preferences[target.dataset.preference] = target.checked
-			try {
-				savePreferences(root)
-			} catch (error) {
-				showError(root, error, "savePreferences")
-			}
-			refreshGame(root)
-		} else if (target.id === "Import-File" && target.files[0]) {
-			const file = target.files[0]
-			target.value = ""
-			try {
-				const content = await file.text()
-				if (handleGameAction(game.importSave, [content], root)) {
-					ui.menu = false
-					restoreFocus(root)
-					renderError(root, "Сохранение импортировано.")
-				}
-			} catch (error) {
-				showError(root, error, "importSave", [{ filename: file.name }])
+			else
+			{
+				handleMenuAction("save", name, root)
 			}
 		}
-	})
+		catch (error)
+		{
+			showError(root, error, "saveGame")
+		}
+	}
+}
 
+// Ограничивает назначение доступной численностью и возвращает соответствующую работу.
+function clampJobAssignment(ui, slider)
+{
+	const job = ui.view.jobs.find(
+		// Находит работу по ползунку назначения.
+		(item) => item.id === slider.dataset.job,
+	)
+	slider.value = String(Math.min(Number(slider.value), job.max_assignment))
+	return job
+}
+
+// Читает файл сохранения и закрывает меню только после успешного импорта.
+async function importSelectedSave(root, ui, target)
+{
+	const file = target.files[0]
+	target.value = ""
+	try
+	{
+		const content = await file.text()
+		if (handleGameAction(Game.importSave, [content], root))
+		{
+			ui.menu = false
+			restoreFocus(root)
+			renderError(root, "Сохранение импортировано.")
+		}
+	}
+	catch (error)
+	{
+		showError(root, error, "importSave", [{ filename: file.name }])
+	}
+}
+
+// Подключает предпросмотр назначений, настройки и импорт сохранений.
+function bindInputChanges(root, ui, listen)
+{
+	listen(
+		root,
+		"input",
+		// Обновляет предварительное число назначений при движении ползунка.
+		(event) =>
+		{
+			const slider = event.target.closest("input[data-job]")
+			if (!slider || slider.getAttribute("aria-disabled") === "true")
+			{
+				return
+			}
+			const job = clampJobAssignment(ui, slider)
+			slider.closest(".work-assigment").querySelector("output").textContent =
+				`${slider.value}/${job.capacity === -1 ? "∞" : job.capacity}`
+		},
+	)
+	listen(
+		root,
+		"change",
+		// Обрабатывает изменения настроек, назначений и импорт файла.
+		async (event) =>
+		{
+			const target = event.target
+			if (target.matches("input[data-job]"))
+			{
+				if (target.getAttribute("aria-disabled") !== "true")
+				{
+					clampJobAssignment(ui, target)
+					handleGameAction(Game.assignSlaves, [target.dataset.job, Number(target.value)], root)
+				}
+			}
+			else if (target.matches("[data-preference]") && ui.view?.debug)
+			{
+				ui.preferences[target.dataset.preference] = target.checked
+				try
+				{
+					savePreferences(root)
+				}
+				catch (error)
+				{
+					showError(root, error, "savePreferences")
+				}
+				refreshGame(root)
+			}
+			else if (target.id === "Import-File" && target.files[0])
+			{
+				await importSelectedSave(root, ui, target)
+			}
+		},
+	)
+}
+
+// Замыкает переход по Tab на диалоге и закреплённых подсказках.
+function keepDialogFocus(root, ui, event)
+{
+	const dialog = query(root, `#${ui.active_dialog}`)
+	const focusable = [
+		...dialog.querySelectorAll(
+			'button:not(:disabled), input:not(:disabled), textarea, [tabindex="0"]',
+		),
+		...document.querySelectorAll(".game-tooltip.is-pinned button"),
+	].filter(
+		// Исключает скрытые и заблокированные элементы из обхода.
+		(node) => !node.closest("[hidden], [inert]") && node.getAttribute("aria-disabled") !== "true",
+	)
+	const index = focusable.indexOf(document.activeElement)
+	if (
+		index < 0 ||
+		(!event.shiftKey && index === focusable.length - 1) ||
+		(event.shiftKey && index === 0)
+	)
+	{
+		event.preventDefault()
+		focusable[event.shiftKey ? focusable.length - 1 : 0]?.focus()
+	}
+}
+
+// Обрабатывает клавиши отладки, меню и активного окна.
+function handleShortcut(root, ui, event)
+{
+	if (event.code === "Backquote" && !event.repeat)
+	{
+		if (ui.view?.debug)
+		{
+			event.preventDefault()
+			toggleDebug(root)
+		}
+		return
+	}
+	if (event.key === "Escape")
+	{
+		event.preventDefault()
+		if (ui.error_dialog)
+		{
+			closeError(root, ui)
+		}
+		else if (ui.debug_menu)
+		{
+			toggleDebug(root, false)
+		}
+		else if (ui.confirmation)
+		{
+			ui.confirmation = null
+			restoreFocus(root)
+		}
+		else if (ui.menu)
+		{
+			handleMenuAction("close", null, root)
+		}
+		else if (!ui.event_id && !ui.recovery)
+		{
+			handleMenuAction("open", null, root)
+		}
+		return
+	}
+	if (event.key === "Tab" && ui.active_dialog)
+	{
+		keepDialogFocus(root, ui, event)
+	}
+	else if (
+		isInteractionBlocked(ui, event.target) &&
+		[
+			"Enter",
+			" ",
+			"ArrowLeft",
+			"ArrowRight",
+			"ArrowUp",
+			"ArrowDown",
+			"Home",
+			"End",
+			"PageUp",
+			"PageDown",
+		].includes(event.key)
+	)
+	{
+		event.preventDefault()
+	}
+}
+
+// Направляет ошибки окна и отклонённые промисы в диагностику.
+function bindDiagnostics(root, listen)
+{
+	listen(
+		window,
+		"error",
+		// Передаёт необработанную ошибку окна в диагностику.
+		(event) => showError(root, event.error ?? new Error(event.message), "window.error", [], true),
+	)
+	listen(
+		window,
+		"unhandledrejection",
+		// Показывает необработанный отказ промиса.
+		(event) =>
+		{
+			event.preventDefault()
+			showError(
+				root,
+				event.reason instanceof Error ? event.reason : new Error(String(event.reason)),
+				"unhandledrejection",
+				[],
+				true,
+			)
+		},
+	)
+}
+
+// Ведёт перетаскивание окна события до отпускания указателя или потери фокуса.
+function bindEventDrag(root, ui, listen)
+{
+	let drag = null
+	const title = query(root, "#Event-Title")
+	listen(
+		title,
+		"pointerdown",
+		// Начинает перетаскивание окна события.
+		(event) =>
+		{
+			if (
+				event.button !== 0 ||
+				event.target.closest("button") ||
+				ui.active_dialog !== "Event-Overlay"
+			)
+			{
+				return
+			}
+			const box = query(root, ".event-window").getBoundingClientRect()
+			drag = {
+				id: event.pointerId,
+				x: event.clientX - box.left,
+				y: event.clientY - box.top,
+			}
+			title.setPointerCapture(event.pointerId)
+			resetTooltips(root)
+			event.preventDefault()
+		},
+	)
+	listen(
+		document,
+		"pointermove",
+		// Перемещает окно по координатам указателя.
+		(event) =>
+		{
+			if (!drag || drag.id !== event.pointerId || ui.active_dialog !== "Event-Overlay")
+			{
+				return
+			}
+			ui.event_position = {
+				x: event.clientX - drag.x,
+				y: event.clientY - drag.y,
+			}
+			clampEventPosition(root)
+		},
+	)
+	// Завершает перетаскивание.
+	const finishEventDrag = () =>
+	{
+		drag = null
+	}
+	listen(document, "pointerup", finishEventDrag)
+	listen(document, "pointercancel", finishEventDrag)
+	listen(window, "blur", finishEventDrag)
+	listen(
+		window,
+		"resize",
+		// Возвращает окно в границы экрана при изменении размера.
+		() => clampEventPosition(root),
+	)
+}
+
+// Подключает делегирование один раз; возвращает освобождение обработчиков.
+export function bindActions(root)
+{
+	const ui = getUiState(root)
+	const controller = new AbortController()
+	const options = { signal: controller.signal }
+	// Подключает слушатель с общими настройками отмены.
+	const listen = (target, type, listener, extra = {}) =>
+		target.addEventListener(type, listener, { ...options, ...extra })
+
+	bindDialogGuard(root, ui, listen)
+	listen(
+		root,
+		"click",
+		// Выполняет команду выбранной кнопки.
+		(event) => handleButtonClick(root, ui, event),
+	)
+	listen(
+		root,
+		"submit",
+		// Обрабатывает форму без перезагрузки страницы.
+		(event) => handleFormSubmit(root, ui, event),
+	)
+	bindInputChanges(root, ui, listen)
 	listen(
 		document,
 		"keydown",
-		(event) => {
-			if (event.code === "Backquote" && !event.repeat) {
-				if (ui.view?.debug) {
-					event.preventDefault()
-					toggleDebug(root)
-				}
-				return
-			}
-			if (event.key === "Escape") {
-				event.preventDefault()
-				if (ui.error_dialog) closeError()
-				else if (ui.debug_menu) toggleDebug(root, false)
-				else if (ui.confirmation) {
-					ui.confirmation = null
-					restoreFocus(root)
-				} else if (ui.menu) handleMenuAction("close", null, root)
-				else if (!ui.event_id && !ui.recovery)
-					handleMenuAction("open", null, root)
-				return
-			}
-			if (event.key === "Tab" && ui.active_dialog) {
-				const dialog = query(root, `#${ui.active_dialog}`)
-				const focusable = [
-					...dialog.querySelectorAll(
-						'button:not(:disabled), input:not(:disabled), textarea, [tabindex="0"]',
-					),
-					...document.querySelectorAll(
-						".game-tooltip.is-pinned button",
-					),
-				].filter(
-					(node) =>
-						!node.closest("[hidden], [inert]") &&
-						node.getAttribute("aria-disabled") !== "true",
-				)
-				const index = focusable.indexOf(document.activeElement)
-				if (
-					index < 0 ||
-					(!event.shiftKey && index === focusable.length - 1) ||
-					(event.shiftKey && index === 0)
-				) {
-					event.preventDefault()
-					focusable[
-						event.shiftKey ? focusable.length - 1 : 0
-					]?.focus()
-				}
-			} else if (
-				blocked(event.target) &&
-				[
-					"Enter",
-					" ",
-					"ArrowLeft",
-					"ArrowRight",
-					"ArrowUp",
-					"ArrowDown",
-					"Home",
-					"End",
-					"PageUp",
-					"PageDown",
-				].includes(event.key)
-			)
-				event.preventDefault()
-		},
+		// Перехватывает клавишу до стандартного действия браузера.
+		(event) => handleShortcut(root, ui, event),
 		{ capture: true },
 	)
-
-	function closeError() {
-		ui.error_dialog = false
-		syncWindows(root)
-		const target = ui.error_return_focus
-		if (target?.isConnected && !target.closest("[hidden], [inert]"))
-			target.focus({ preventScroll: true })
-		else restoreFocus(root)
-	}
-
-	listen(window, "error", (event) =>
-		showError(
-			root,
-			event.error ?? new Error(event.message),
-			"window.error",
-			[],
-			true,
-		),
-	)
-	listen(window, "unhandledrejection", (event) => {
-		event.preventDefault()
-		showError(
-			root,
-			event.reason instanceof Error
-				? event.reason
-				: new Error(String(event.reason)),
-			"unhandledrejection",
-			[],
-			true,
-		)
-	})
-
-	let drag = null
-	const title = query(root, "#Event-Title")
-	listen(title, "pointerdown", (event) => {
-		if (
-			event.button !== 0 ||
-			event.target.closest("button") ||
-			ui.active_dialog !== "Event-Overlay"
-		)
-			return
-		const box = query(root, ".event-window").getBoundingClientRect()
-		drag = {
-			id: event.pointerId,
-			x: event.clientX - box.left,
-			y: event.clientY - box.top,
-		}
-		title.setPointerCapture(event.pointerId)
-		resetTooltips(root)
-		event.preventDefault()
-	})
-	listen(document, "pointermove", (event) => {
-		if (
-			!drag ||
-			drag.id !== event.pointerId ||
-			ui.active_dialog !== "Event-Overlay"
-		)
-			return
-		ui.event_position = {
-			x: event.clientX - drag.x,
-			y: event.clientY - drag.y,
-		}
-		clampEventPosition(root)
-	})
-	const endDrag = () => {
-		drag = null
-	}
-	listen(document, "pointerup", endDrag)
-	listen(document, "pointercancel", endDrag)
-	listen(window, "blur", endDrag)
-	listen(window, "resize", () => clampEventPosition(root))
-	return () => {
+	bindDiagnostics(root, listen)
+	bindEventDrag(root, ui, listen)
+	// Отключает слушатели и подсказки приложения.
+	return () =>
+	{
 		controller.abort()
 		ui.dispose_tooltips?.()
 	}

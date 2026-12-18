@@ -5,16 +5,16 @@ import { buildingId, jobId } from "./fixtures.js"
 import test from "node:test"
 import assert from "node:assert/strict"
 import { ScenarioState as GameState } from "./fixtures.js"
-import { Registry, resolveEntity, hasTag } from "../src/core/registry.js"
-import { addJob, addJobProduction, cancelTemporaryJob, assignSlaves, getJobEffects, removeJobs } from "../src/systems/jobs.js"
-import { addBuilding, demolishBuilding, removeBuildings, syncBuildingJobs, startConstruction } from "../src/systems/buildings.js"
-import { applyEffect, applyEffects } from "../src/systems/effects.js"
+import { Registry, resolveEntity, hasTag } from "../src/core/entities/registry.js"
+import { addJob, addJobProduction, cancelTemporaryJob, assignSlaves, getScaledEffects, removeMatchingJobs } from "../src/systems/jobs.js"
+import * as Buildings from "../src/systems/buildings.js"
+import { applyEffect, validateAndApplyEffects } from "../src/systems/effects/effects.js"
 import { prepareTurn, processJobEffects, processJobProduction, completeJobs } from "../src/core/turn_manager.js"
-import { calculateModifiedValue } from "../src/systems/modifiers.js"
-import { checkCondition } from "../src/systems/conditions.js"
+import { calculateModifiedValue } from "../src/systems/modifiers/modifiers.js"
+import { isMet } from "../src/systems/conditions.js"
 import { validateEffect } from "../src/validation/effects.js"
 import { validateModifier } from "../src/validation/modifiers.js"
-import { scaleEffect } from "../src/systems/effect_scaling.js"
+import { scaleEffect } from "../src/systems/effects/scaling.js"
 
 function state() {
 	return { ...structuredClone(GameState), jobs: [], buildings: [], id_counter: 0, stress: 30, money: 0 }
@@ -32,14 +32,14 @@ function permanent(t, fields = {}) {
 	const s = state()
 	register(t, "job", definition("job_cycle", { mode: "permanent", ...fields }))
 	register(t, "building", { ...Registry.building.bld_cotton_field, id: "bld_cycle", job_ids: ["job_cycle"], modifiers: [] })
-	addBuilding(s, "bld_cycle", 1)
+	Buildings.addCompletedBuildings(s, "bld_cycle", 1)
 	return s
 }
 
 test("постоянная работа повторяет эффекты завершения, сохраняет остаток производства и месячные эффекты", (t) => {
 	const s = permanent(t, { production_required: 100, on_complete_effects: [money(10)], per_slave_effects: [money(2)] })
 	assignSlaves(s, jobId(s, "job_cycle"), 2)
-	assert.deepEqual(getJobEffects(s, s.jobs[0]), [money(4)])
+	assert.deepEqual(getScaledEffects(s, s.jobs[0]), [money(4)])
 	addJobProduction(s, jobId(s, "job_cycle"), 250)
 	assert.equal(s.money, 20)
 	assert.equal(s.jobs[0].production_gained, 50)
@@ -54,7 +54,7 @@ test("все четыре типа работ выполняют месячны�
 	const s = permanent(t, { per_slave_effects: [money(1)] })
 	register(t, "job", definition("job_cycle_producer", { mode: "permanent", production_required: 5, per_slave_effects: [money(2)], on_complete_effects: [money(10)] }))
 	register(t, "building", { ...Registry.building.bld_cotton_field, id: "bld_cycle_producer", job_ids: ["job_cycle_producer"], modifiers: [] })
-	addBuilding(s, "bld_cycle_producer", 1)
+	Buildings.addCompletedBuildings(s, "bld_cycle_producer", 1)
 	addJob(s, definition("temporary_idle", { per_slave_effects: [money(3)] }))
 	addJob(s, definition("temporary_producer", { production_required: 5, per_slave_effects: [money(4)], on_complete_effects: [money(100)] }))
 	for (const job of s.jobs) assignSlaves(s, job.id, 1)
@@ -96,7 +96,7 @@ test("ID временных defined-работ содержит ход и рас
 	assert.equal(restored.jobs[1].id, "job_defined_1801_01_3")
 	assert.equal(restored.id_counter, 3)
 	assignSlaves(restored, restored.jobs[0].id, 1)
-	assert.deepEqual(getJobEffects(restored, restored.jobs[0]), [money(2)])
+	assert.deepEqual(getScaledEffects(restored, restored.jobs[0]), [money(2)])
 })
 
 test("прогресс меняется по точному runtime ID или по defined ID всех экземпляров", (t) => {
@@ -113,13 +113,13 @@ test("прогресс меняется по точному runtime ID или п
 
 test("прогресс постоянной работы меняется по ID и сохраняется до сноса последнего здания-источника", (t) => {
 	const s = permanent(t, { production_required: 100 })
-	addBuilding(s, "bld_cycle", 1)
+	Buildings.addCompletedBuildings(s, "bld_cycle", 1)
 	applyEffect(s, { type: "effct_changeJobProgress", definition_id: "job_cycle", mode: "add", amount: 42 })
-	demolishBuilding(s, buildingId(s, "bld_cycle"))
+	Buildings.demolish(s, buildingId(s, "bld_cycle"))
 	assert.equal(s.jobs[0].production_gained, 42)
-	demolishBuilding(s, buildingId(s, "bld_cycle"))
+	Buildings.demolish(s, buildingId(s, "bld_cycle"))
 	assert.equal(s.jobs.length, 0)
-	addBuilding(s, "bld_cycle", 1)
+	Buildings.addCompletedBuildings(s, "bld_cycle", 1)
 	assert.equal(s.jobs[0].production_gained, 0)
 	assert.equal(s.id_counter, 4)
 })
@@ -131,7 +131,7 @@ test("постоянная работа требует здания, её нел
 	assert.deepEqual(s, before)
 	const built = permanent(t)
 	assert.throws(() => cancelTemporaryJob(built, "job_cycle"))
-	assert.throws(() => removeJobs(built, "all"))
+	assert.throws(() => removeMatchingJobs(built, "all"))
 })
 
 test("модификаторы временной defined-работы исключают только собственный runtime-экземпляр", (t) => {
@@ -151,20 +151,20 @@ test("пересечение тегов применяется к работам
 	assert.deepEqual(s.jobs.map((job) => job.assigned_slaves), [2, 0])
 	applyEffect(s, { type: "effct_changeJobProgress", tag: ["construction", "field"], mode: "add", amount: 20 })
 	assert.deepEqual(s.jobs.map((job) => job.production_gained), [20, 0])
-	assert.equal(checkCondition(s, { type: "cond_hasJob", tag: ["field", "missing"] }), false)
-	assert.equal(checkCondition(s, { type: "cond_hasJob", tag: ["construction", "field"] }), true)
+	assert.equal(isMet(s, { type: "cond_hasJob", tag: ["field", "missing"] }), false)
+	assert.equal(isMet(s, { type: "cond_hasJob", tag: ["construction", "field"] }), true)
 	s.active_statuses.push({ id: "bonus", tags: [], turns_left: -1, modifiers: [{ type: "modf_jobEfficiency", tag: ["construction", "field"], mode: "add_procent", amount: 50 }] })
 	assert.equal(calculateModifiedValue(s, "modf_jobEfficiency", s.jobs[0]), 1.5)
 	assert.equal(calculateModifiedValue(s, "modf_jobEfficiency", s.jobs[1]), 1)
 	s.event_history.push({ definition_id: "evt", tags: ["field", "construction"], turn: 0, option_id: "ok" })
-	assert.equal(checkCondition(s, { type: "cond_eventOccurred", tag: ["construction", "field"] }), true)
-	assert.equal(checkCondition(s, { type: "cond_eventOccurred", tag: ["missing", "field"] }), false)
+	assert.equal(isMet(s, { type: "cond_eventOccurred", tag: ["construction", "field"] }), true)
+	assert.equal(isMet(s, { type: "cond_eventOccurred", tag: ["missing", "field"] }), false)
 	s.buildings.push({ id: "bld_cotton_field", definition_id: "bld_cotton_field", amount: 1 })
-	removeBuildings(s, ["field", "missing"])
+	Buildings.removeMatchingBuildings(s, ["field", "missing"])
 	assert.equal(s.buildings.length, 1)
-	removeBuildings(s, ["field", "cotton"])
+	Buildings.removeMatchingBuildings(s, ["field", "cotton"])
 	assert.equal(s.buildings.length, 0)
-	removeJobs(s, ["construction", "field"])
+	removeMatchingJobs(s, ["construction", "field"])
 	assert.deepEqual(s.jobs.map((job) => job.definition_id), ["one"])
 	assert.equal(hasTag({ tags: ["field"] }, ["all", "field"]), true)
 })
@@ -173,7 +173,7 @@ test("изменение срока пропускает бессрочные с
 	const s = state()
 	register(t, "active_status", { id: "sts_defined", tags: ["weather", "field"], on_expire_effects: [money(5)] })
 	s.active_statuses.push({ id: "sts_defined", definition_id: "sts_defined", turns_left: 2 }, { id: "endless", tags: ["weather", "field"], turns_left: -1 })
-	applyEffects(s, [
+	validateAndApplyEffects(s, [
 		{ type: "effct_changeStatusDuration", tag: ["weather", "field"], mode: "add", amount: -2 },
 		{ type: "effct_changeMoney", mode: "multiply", amount: 3 },
 	])
@@ -215,7 +215,7 @@ test("новые таймеры масштабируются как числов
 			assert.throws(() => validateEffect({ type, ...selector, mode: "add", amount: 2 }))
 	}
 	const s = state(), before = structuredClone(s)
-	assert.throws(() => applyEffects(s, [money(10), { type: "effct_changeStatusDuration", tag: [], mode: "add", amount: 1 }]))
+	assert.throws(() => validateAndApplyEffects(s, [money(10), { type: "effct_changeStatusDuration", tag: [], mode: "add", amount: 1 }]))
 	assert.deepEqual(s, before)
 	assert.throws(() => validateModifier({ type: "modf_jobEfficiency", tag: "all", mode: "add_" + "percent", amount: 1 }))
 })
@@ -251,7 +251,7 @@ test("синхронизация зданий отклоняет временн�
 	register(t, "building", { id: "bld_invalid", tags: [], job_ids: ["job_temp"] })
 	s.buildings.push({ id: "bld_invalid", definition_id: "bld_invalid", amount: 1 })
 	const before = structuredClone(s)
-	assert.throws(() => syncBuildingJobs(s), /permanent/)
+	assert.throws(() => Buildings.syncLinkedJobs(s), /permanent/)
 	assert.deepEqual(s, before)
 })
 
@@ -262,7 +262,7 @@ test("переполнение счётчика не создаёт работы
 	const before = structuredClone(s)
 	assert.throws(() => addJob(s, definition("overflow")), /id_counter/)
 	assert.deepEqual(s, before)
-	assert.throws(() => startConstruction(s, "bld_cotton_field"), /id_counter/)
+	assert.throws(() => Buildings.startConstruction(s, "bld_cotton_field"), /id_counter/)
 	assert.deepEqual(s, before)
 })
 

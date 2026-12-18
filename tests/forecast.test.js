@@ -2,12 +2,12 @@ import "./setup.js"
 /** Прогнозы читают снимок, не исполняют сущности и не расходуют случайность. */
 import test from "node:test"
 import assert from "node:assert/strict"
-import { createNewGameState } from "../src/core/new_game.js"
-import { calculateForecast } from "../src/systems/forecast.js"
+import { createNewGameState } from "../src/core/session/new_game.js"
+import { calculateTurnForecast } from "../src/systems/forecast.js"
 import { addJob, assignSlaves } from "../src/systems/jobs.js"
 import { addStatus } from "../src/systems/statuses.js"
-import { addBuilding } from "../src/systems/buildings.js"
-import { Registry } from "../src/core/registry.js"
+import * as Buildings from "../src/systems/buildings.js"
+import { Registry } from "../src/core/entities/registry.js"
 import { advanceTurn } from "../src/core/turn_manager.js"
 
 const money = (amount, mode = "add") => ({ type: "effct_changeMoney", mode, amount })
@@ -22,8 +22,8 @@ function job(state, fields) {
 
 function breakdown(state) {
 	const before = structuredClone(state)
-	const { money_sources, ...total } = calculateForecast(state, { include_sources: true })
-	assert.deepEqual(total, calculateForecast(state))
+	const { money_sources, ...total } = calculateTurnForecast(state, { include_sources: true })
+	assert.deepEqual(total, calculateTurnForecast(state))
 	assert.equal(money_sources.reduce((sum, source) => sum + source.money, 0), total.money)
 	assert.ok(money_sources.every(source => Number.isSafeInteger(source.money) && source.money !== 0))
 	assert.deepEqual(state, before)
@@ -38,7 +38,7 @@ test("денежные операции выполняются по порядк
 	state.stress = 98
 	status(state, { on_turn_effects: [money(10), money(2, "multiply"), stress(10), stress(-3)] })
 	const before = structuredClone(state)
-	assert.deepEqual(calculateForecast(state), { money: 920, stress: 7 })
+	assert.deepEqual(calculateTurnForecast(state), { money: 920, stress: 7 })
 	assert.deepEqual(state, before)
 	advanceTurn(state)
 	assert.equal(state.money - before.money, 920)
@@ -55,11 +55,11 @@ test("завершение временной работы, повторные �
 	Registry.job.job_cycles = { id: "job_cycles", name: "", description: "", tags: [], mode: "permanent", base_capacity: 10, production_required: 5, on_complete_effects: [money(4)] }
 	Registry.building.bld_cycles = { ...Registry.building.bld_cotton_field, id: "bld_cycles", job_ids: ["job_cycles"], modifiers: [], upkeep_effects: [] }
 	t.after(() => { delete Registry.job.job_cycles; delete Registry.building.bld_cycles })
-	addBuilding(state, "bld_cycles", 1)
+	Buildings.addCompletedBuildings(state, "bld_cycles", 1)
 	assignSlaves(state, state.jobs.at(-1).id, 1)
 	status(state, { turns_left: 1, on_turn_effects: [money(3)], on_expire_effects: [money(7), stress(-1)] })
 	const before = structuredClone(state)
-	assert.deepEqual(calculateForecast(state), { money: -257, stress: 1 })
+	assert.deepEqual(calculateTurnForecast(state), { money: -257, stress: 1 })
 	const sources = breakdown(state)
 	assert.equal(sources.find(source => source.definition_id === "job_forecast" && source.stage === "completion").money, 25)
 	assert.equal(sources.find(source => source.definition_id === "job_cycles" && source.stage === "completion").money, 8)
@@ -80,7 +80,7 @@ test("случайные ветви и каскады сущностей иск�
 		{ type: "effct_addStatus", status: newStatus },
 	] })
 	const before = structuredClone(state)
-	assert.deepEqual(calculateForecast(state), { money: -285, stress: 0 })
+	assert.deepEqual(calculateTurnForecast(state), { money: -285, stress: 0 })
 	assert.equal(breakdown(state).find(source => source.definition_id === "sts_forecast").money, 15)
 	assert.deepEqual(state, before)
 })
@@ -91,10 +91,10 @@ test("масштабирование месячных эффектов, бону
 	status(state, { modifiers: [{ type: "modf_stressGain", mode: "multiply", amount: 2 }] })
 	const temporary = job(state, { per_slave_effects: [money(10), stress(2)] })
 	assignSlaves(state, temporary.id, 3)
-	assert.deepEqual(calculateForecast(state), { money: -270, stress: 12 })
+	assert.deepEqual(calculateTurnForecast(state), { money: -270, stress: 12 })
 	assert.equal(breakdown(state).find(source => source.definition_id === "job_forecast").money, 30)
 	state.stress = 0
-	assert.deepEqual(calculateForecast(state), { money: -300, stress: 0 })
+	assert.deepEqual(calculateTurnForecast(state), { money: -300, stress: 0 })
 	assert.equal(breakdown(state).some(source => source.kind === "job"), false)
 })
 
@@ -115,7 +115,7 @@ test("эффекты и содержание типа здания агреги�
 		modifiers: [],
 	}
 	t.after(() => delete Registry.building.bld_forecast)
-	addBuilding(state, "bld_forecast", 3)
+	Buildings.addCompletedBuildings(state, "bld_forecast", 3)
 	status(state, { modifiers: [{ type: "modf_buildingUpkeep", tag: "all", mode: "multiply", amount: 2 }] })
 	assert.deepEqual(breakdown(state).filter(source => source.definition_id === "bld_forecast"), [
 		{ kind: "building", definition_id: "bld_forecast", stage: "monthly", money: 60 },

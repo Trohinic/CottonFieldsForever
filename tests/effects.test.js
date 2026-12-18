@@ -5,10 +5,10 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { ScenarioState as GameState } from "./fixtures.js"
-import { Registry } from "../src/core/registry.js"
-import { EffectHandlers, applyEffect, applyEffects } from "../src/systems/effects.js"
+import { Registry } from "../src/core/entities/registry.js"
+import { EffectHandlers, applyEffect, validateAndApplyEffects } from "../src/systems/effects/effects.js"
 import { validateEffect, validateEffectList } from "../src/validation/effects.js"
-import { scaleEffect } from "../src/systems/effect_scaling.js"
+import { scaleEffect } from "../src/systems/effects/scaling.js"
 import { describeEffect } from "../src/ui/tooltips/entity_descriptions.js"
 import { initializeRandom, nextRandom, rollChance, chooseWeighted } from "../src/utils/random.js"
 
@@ -43,7 +43,7 @@ test("effct_if выбирает ветви по текущему state, сохр
 	const state = createState()
 	state.money = 0
 	const read_state = structuredClone(state)
-	applyEffects(state, [money("add", 10), {
+	validateAndApplyEffects(state, [money("add", 10), {
 		type: "effct_if",
 		condition: [
 			{ type: "cond_moneyAtLeast", amount: 10 },
@@ -105,7 +105,7 @@ test("effct_if проверяет все условия и обе ветви д�
 	]) {
 		const state = createState()
 		const original = structuredClone(state)
-		assert.throws(() => applyEffects(state, [money("add", 1), { type: "effct_if", ...invalid }]), /effct_if/)
+		assert.throws(() => validateAndApplyEffects(state, [money("add", 1), { type: "effct_if", ...invalid }]), /effct_if/)
 		assert.deepEqual(state, original)
 	}
 })
@@ -113,17 +113,17 @@ test("effct_if проверяет все условия и обе ветви д�
 test("порядок эффектов меняет результат", () => {
 	const state = createState()
 	state.money = 100
-	applyEffects(state, [money("multiply", 2), money("add", 100)])
+	validateAndApplyEffects(state, [money("multiply", 2), money("add", 100)])
 	assert.equal(state.money, 300)
 	state.money = 100
-	applyEffects(state, [money("add", 100), money("multiply", 2)])
+	validateAndApplyEffects(state, [money("add", 100), money("multiply", 2)])
 	assert.equal(state.money, 400)
 })
 
 test("каждая операция округляется вниз; деньги могут уходить в долг", () => {
 	const state = createState()
 	state.money = 1
-	applyEffects(state, [money("multiply", 0.5), money("add", 0.9)])
+	validateAndApplyEffects(state, [money("multiply", 0.5), money("add", 0.9)])
 	assert.equal(state.money, 0)
 	applyEffect(state, money("add", -0.1))
 	assert.equal(state.money, -1)
@@ -133,7 +133,7 @@ test("стресс и благодать ограничиваются после
 	const state = createState()
 	state.stress = 90
 	state.grace = -90
-	applyEffects(state, [
+	validateAndApplyEffects(state, [
 		{ type: "effct_changeStress", mode: "add", amount: 30 },
 		{ type: "effct_changeStress", mode: "add", amount: -10 },
 		{ type: "effct_changeGrace", mode: "multiply", amount: 2 },
@@ -150,7 +150,7 @@ test("стресс и благодать ограничиваются после
 test("флаги уникальны, данные копируются и поддерживают ключ __proto__", () => {
 	const state = createState()
 	const value = { nested: [1, null, true] }
-	applyEffects(state, [
+	validateAndApplyEffects(state, [
 		{ type: "effct_setFlag", flag: "paid", value: true },
 		{ type: "effct_setFlag", flag: "paid", value: true },
 		{ type: "effct_setData", key: "__proto__", value },
@@ -179,7 +179,7 @@ test("вложенные ветви выполняются на месте об�
 		money("add", 1),
 	]
 	const original = structuredClone(effects)
-	applyEffects(state, effects)
+	validateAndApplyEffects(state, effects)
 	assert.equal(state.money, 501)
 	assert.deepEqual(effects, original)
 	applyEffect(state, { type: "effct_randomChance", chance: 0, success: [], failure: [money("add", 3)] })
@@ -194,10 +194,10 @@ test("effct_changeData меняет число по key последовател
 		{ type: "effct_changeData", key: "score", mode: "multiply", amount: -0.5 },
 	]
 	const original = structuredClone(effects)
-	applyEffects(state, effects)
+	validateAndApplyEffects(state, effects)
 	assert.deepEqual(state.data, { score: -1.125, other: { value: true } })
 	assert.deepEqual(effects, original)
-	applyEffects(state, [
+	validateAndApplyEffects(state, [
 		{ type: "effct_setData", key: "new", value: 5 },
 		{ type: "effct_changeData", key: "new", mode: "multiply", amount: 0 },
 		{ type: "effct_changeData", key: "new", mode: "add", amount: 2 },
@@ -239,7 +239,7 @@ test("effct_changeData отклоняет переполнение без зап
 		const state = createState()
 		state.data = { score: Number.MAX_VALUE }
 		const money_before = state.money
-		assert.throws(() => applyEffects(state, [money("add", 1), {
+		assert.throws(() => validateAndApplyEffects(state, [money("add", 1), {
 			type: "effct_changeData", key: "score", mode, amount: Number.MAX_VALUE,
 		}, money("add", 10)]), /effct_changeData.*бесконечный/)
 		assert.equal(state.data.score, Number.MAX_VALUE)
@@ -257,7 +257,7 @@ test("effct_changeData проверяет контракт даже в невы�
 	]) {
 		const state = createState()
 		const before = structuredClone(state)
-		assert.throws(() => applyEffects(state, [money("add", 1), {
+		assert.throws(() => validateAndApplyEffects(state, [money("add", 1), {
 			type: "effct_if", condition: [], then: [], else: invalid,
 		}]), /effct_changeData/)
 		assert.deepEqual(state, before)
@@ -275,7 +275,7 @@ test("effct_changeData масштабируется как числовой эф
 test("невалидная поздняя запись предотвращает все изменения и содержит источник", () => {
 	const state = createState()
 	const original = structuredClone(state)
-	assert.throws(() => applyEffects(state, [
+	assert.throws(() => validateAndApplyEffects(state, [
 		money("add", 10), { type: "unknown" },
 	], { source: { id: "sts_test" } }), /sts_test.*unknown/)
 	assert.deepEqual(state, original)
@@ -288,7 +288,7 @@ test("проверяются невыбранные ветви и ветви с 
 	]) {
 		const state = createState()
 		const original = structuredClone(state)
-		assert.throws(() => applyEffects(state, [money("add", 1), invalid]))
+		assert.throws(() => validateAndApplyEffects(state, [money("add", 1), invalid]))
 		assert.deepEqual(state, original)
 	}
 })
@@ -317,7 +317,7 @@ test("минимальная валидация отклоняет неверн�
 test("операции сущностей явно останавливают выполнение без отката", () => {
 	const state = createState()
 	state.money = 100
-	assert.throws(() => applyEffects(state, [
+	assert.throws(() => validateAndApplyEffects(state, [
 		money("add", 50),
 		{ type: "effct_removeDecision", tag: "all" },
 		money("multiply", 2),
@@ -351,7 +351,7 @@ test("изменение числа рабов ограничивает числ
 test("ошибка исполнения числовой операции не откатывает предыдущую", () => {
 	const state = createState()
 	state.money = 100
-	assert.throws(() => applyEffects(state, [
+	assert.throws(() => validateAndApplyEffects(state, [
 		money("add", 1), money("multiply", Number.MAX_VALUE), money("add", 10),
 	]), /effct_changeMoney.*бесконечный/)
 	assert.equal(state.money, 101)
@@ -384,10 +384,3 @@ test("генератор воспроизводим; отрицательные 
 	assert.throws(() => initializeRandom(random_state, 0.1))
 	assert.throws(() => nextRandom({ value: -1 }))
 })
-
-/**
- * Проверит все определения и ссылки, известные type и безусловные ответы событий через utils/validation; не запускается автоматически.
- * @param {Object} content_registry Registry с ключами building/job/active_status/decision/event.
- * @returns {void}
- */
-export function validateAllContent(content_registry) {}

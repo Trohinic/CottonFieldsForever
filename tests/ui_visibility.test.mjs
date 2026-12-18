@@ -4,7 +4,7 @@ import { withBrowser } from './browser.mjs'
 
 test('подсказки показывают скрытые примитивы только с debug и настройкой скрытого контента', { timeout: 45000 }, () => withBrowser(async ({ navigate, evaluate, click, key }) => {
     const install = () => evaluate(`(async () => {
-        const { Registry } = await import('/src/core/registry.js');
+        const { Registry } = await import('/src/core/entities/registry.js');
         const { refreshGame } = await import('/src/ui/actions.js');
         Registry.building.bld_cotton_field.on_turn_effects = [{ type: 'effct_setFlag', flag: 'SECRET_TOOLTIP', value: true }];
         refreshGame(document.querySelector('#App'));

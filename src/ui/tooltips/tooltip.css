@@ -1,10 +1,12 @@
 /* Подсказки старой разметки; новые окна используют .game-tooltip. */
-.has-tip {
+.has-tip
+{
 	position: relative;
 	display: inline-block;
 }
 
-.has-tip .tip {
+.has-tip .tip
+{
 	visibility: hidden;
 	align-items: stretch;
 	width: clamp(3.125rem, 260%, 9.375rem);
@@ -25,15 +27,18 @@
 }
 
 /* Show the tooltip text when you mouse over the tooltip container */
-.has-tip:hover .tip {
+.has-tip:hover .tip
+{
 	visibility: visible;
 }
 
-.tip h1 {
+.tip h1
+{
 	font-size: 0.9375rem;
 }
 
-.tip-sub-text {
+.tip-sub-text
+{
 	margin-left: 0.3125rem;
 	align-items: start;
 	margin-top: 0.1875rem;
@@ -41,17 +46,20 @@
 	gap: 0.625rem;
 }
 
-.tip-sub-text .icon {
+.tip-sub-text .icon
+{
 	height: 0.8125rem;
 	margin-left: 0.125rem;
 }
 
 /* Общие правила подсказок и текстовых вставок, включая страницы с flex-reset. */
 .game-tooltip,
-.game-tooltip * {
+.game-tooltip *
+{
 	box-sizing: content-box;
 }
-.game-tooltip {
+.game-tooltip
+{
 	box-sizing: border-box;
 	display: block;
 	position: fixed;
@@ -72,30 +80,35 @@
 	pointer-events: none;
 	user-select: text;
 }
-.game-tooltip.is-pinned {
+.game-tooltip.is-pinned
+{
 	pointer-events: auto;
 	border-color: #283f32;
 	box-shadow:
 		inset 0 0 0 0.0625rem #283f32,
 		0.1875rem 0.1875rem 0 #0005;
 }
-.game-tooltip .tooltip-heading {
+.game-tooltip .tooltip-heading
+{
 	display: block;
 	margin-bottom: 0.3rem;
 	font-size: 0.9rem;
 }
-.game-tooltip .tooltip-description {
+.game-tooltip .tooltip-description
+{
 	display: block;
 	white-space: pre-line;
 }
-.game-tooltip .tooltip-pin-progress {
+.game-tooltip .tooltip-pin-progress
+{
 	display: block;
 	height: 0.1875rem;
 	margin-top: 0.625rem;
 	background: #deded8;
 	overflow: hidden;
 }
-.game-tooltip .tooltip-pin-progress span {
+.game-tooltip .tooltip-pin-progress span
+{
 	display: block;
 	height: 100%;
 	background: #999b94;
@@ -103,17 +116,21 @@
 	transform-origin: left;
 	animation: tooltip-pin-fill var(--tooltip-pin-delay, 1000ms) linear forwards;
 }
-.game-tooltip.is-pinned .tooltip-pin-progress span {
+.game-tooltip.is-pinned .tooltip-pin-progress span
+{
 	animation: none;
 	transform: scaleX(1);
 }
-@keyframes tooltip-pin-fill {
-	to {
+@keyframes tooltip-pin-fill
+{
+	to
+	{
 		transform: scaleX(1);
 	}
 }
 .concept-link,
-.game-tooltip .concept-link {
+.game-tooltip .concept-link
+{
 	display: inline;
 	padding: 0;
 	margin: 0;
@@ -128,7 +145,8 @@
 	user-select: text;
 }
 .inline-icon,
-.game-tooltip .inline-icon {
+.game-tooltip .inline-icon
+{
 	display: inline-block;
 	width: 1.125rem;
 	height: 1.125rem;
@@ -136,53 +154,64 @@
 	vertical-align: -0.1875rem;
 	image-rendering: pixelated;
 }
-.text-icon {
+.text-icon
+{
 	margin-left: 5px;
 	margin-right: 5px;
 }
 .icon-group,
-.game-tooltip .icon-group {
+.game-tooltip .icon-group
+{
 	display: inline-flex;
 	align-items: center;
 	gap: 0.125rem;
 	vertical-align: -0.1875rem;
 	flex-shrink: 0;
 }
-[data-tooltip]:focus-visible {
+[data-tooltip]:focus-visible
+{
 	outline: 0.125rem solid #174bab;
 	outline-offset: 0.1875rem;
 }
-.game-tooltip .inline-icon {
+.game-tooltip .inline-icon
+{
 	width: 0.9rem;
 	height: 0.9rem;
 }
-.game-tooltip .tooltip-section {
+.game-tooltip .tooltip-section
+{
 	display: block;
 	margin-top: 0.4rem;
 	padding-top: 0.3rem;
 	border-top: 0.0625rem solid #d5d7ca;
 	font-size: 0.7rem;
 }
-.game-tooltip .tooltip-section strong {
+.game-tooltip .tooltip-section strong
+{
 	display: block;
 	color: #56664a;
 }
-.game-tooltip ul {
+.game-tooltip ul
+{
 	display: block;
 	margin: 0.2rem 0 0;
 	padding-left: 0.9rem;
 }
-.game-tooltip li {
+.game-tooltip li
+{
 	display: list-item;
 	margin: 0.1rem 0;
 }
-.game-tooltip .condition-met {
+.game-tooltip .condition-met
+{
 	color: #35613b;
 }
-.game-tooltip .condition-unmet {
+.game-tooltip .condition-unmet
+{
 	color: #974d3d;
 }
-.game-tooltip .tooltip-metadata {
+.game-tooltip .tooltip-metadata
+{
 	display: block;
 	white-space: pre-line;
 	overflow-wrap: anywhere;
@@ -194,9 +223,11 @@
 		0.6875rem/1.5 Consolas,
 		monospace;
 }
-.game-tooltip .tooltip-pin-progress {
+.game-tooltip .tooltip-pin-progress
+{
 	margin-bottom: 0.3125rem;
 }
-.inline-icon[alt="@cog"] {
+.inline-icon[alt="@cog"]
+{
 	zoom: 0.75;
 }

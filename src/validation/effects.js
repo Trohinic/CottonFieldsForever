@@ -1,17 +1,17 @@
-/** Минимальная проверка контрактов эффектов и всех вложенных ветвей до исполнения. */
+// Минимальная проверка контрактов эффектов и всех вложенных ветвей до исполнения.
 
-import { isTagSelector, validateEntitySelector } from "./selectors.js"
-import { getDefinition } from "../core/registry.js"
-import { isJsonValue } from "../utils/json.js"
-import { validateJobAddition, validateJobAssignment } from "./jobs.js"
-import { validateEntityIcons } from "./icons.js"
-import { validateBuildingDefinition, validateBuildingInteger } from "./buildings.js"
-import { validateStatusAddition } from "./statuses.js"
-import { validateConditionTree } from "./conditions.js"
-import { validateEventAddition } from "./events.js"
-import { validateVisibility } from "../utils/primitive_visibility.js"
+import * as SelectorValidation from "./selectors.js"
+import { getDefinition } from "../core/entities/registry.js"
+import * as Json from "../utils/json.js"
+import * as JobValidation from "./jobs.js"
+import * as IconValidation from "./icons.js"
+import * as BuildingValidation from "./buildings.js"
+import * as StatusValidation from "./statuses.js"
+import * as ConditionValidation from "./conditions.js"
+import * as EventValidation from "./events.js"
+import * as Visibility from "../utils/primitive_visibility.js"
 
-/** Обязательные поля известных типов; ссылки и вложенные списки проверяются отдельно. */
+// Обязательные поля известных типов; ссылки и вложенные списки проверяются отдельно.
 const EffectFields = {
 	effct_changeMoney: { mode: "mode", amount: "number" },
 	effct_changeStress: { mode: "mode", amount: "number" },
@@ -52,18 +52,36 @@ const EffectFields = {
  * @param {string} expected_type Ожидаемый тип.
  * @returns {boolean} Корректность.
  */
-function matchesType(value, expected_type) {
-	if (expected_type === "tag") return isTagSelector(value)
+function matchesType(value, expected_type)
+{
+	if (expected_type === "tag")
+	{
+		return SelectorValidation.isTagSelector(value)
+	}
 	if (expected_type === "number")
+	{
 		return typeof value === "number" && Number.isFinite(value)
-	if (expected_type === "integer") return Number.isSafeInteger(value)
-	if (expected_type === "mode") return value === "add" || value === "multiply"
-	if (expected_type === "array") return Array.isArray(value)
+	}
+	if (expected_type === "integer")
+	{
+		return Number.isSafeInteger(value)
+	}
+	if (expected_type === "mode")
+	{
+		return value === "add" || value === "multiply"
+	}
+	if (expected_type === "array")
+	{
+		return Array.isArray(value)
+	}
 	if (expected_type === "object")
-		return (
-			value !== null && typeof value === "object" && !Array.isArray(value)
-		)
-	if (expected_type === "json") return isJsonValue(value)
+	{
+		return value !== null && typeof value === "object" && !Array.isArray(value)
+	}
+	if (expected_type === "json")
+	{
+		return Json.isJsonValue(value)
+	}
 	return typeof value === expected_type
 }
 
@@ -72,17 +90,24 @@ function matchesType(value, expected_type) {
  * @param {Object} definition Определение сущности.
  * @returns {void}
  */
-function validateDynamic(definition) {
+function validateDynamicDefinition(definition)
+{
 	if (
 		!matchesType(definition, "object") ||
-		typeof definition.id !== "string" || !definition.id || definition.id === "self" ||
+		typeof definition.id !== "string" ||
+		!definition.id ||
+		definition.id === "self" ||
 		!Array.isArray(definition.tags) ||
-		!definition.tags.every((tag) => typeof tag === "string") ||
-		!isJsonValue(definition)
-	) {
+		!definition.tags.every(
+			// Проверяет строковый тип тега встроенного объекта.
+			(tag) => typeof tag === "string",
+		) ||
+		!Json.isJsonValue(definition)
+	)
+	{
 		throw new Error("Ожидалось JSON-определение сущности с id и tags")
 	}
-	validateEntityIcons(definition)
+	IconValidation.validateEntityIcons(definition)
 }
 
 /**
@@ -92,12 +117,185 @@ function validateDynamic(definition) {
  * @param {string} kind Вид каталога.
  * @returns {void}
  */
-function validateReference(effect, field, kind) {
-	if (Object.hasOwn(effect, "id")) throw new Error("Добавление принимает definition_id, а не runtime id")
+function validateReference(effect, field, kind)
+{
+	if (Object.hasOwn(effect, "id"))
+	{
+		throw new Error("Добавление принимает definition_id, а не runtime id")
+	}
 	if (Object.hasOwn(effect, "definition_id") === Object.hasOwn(effect, field))
+	{
 		throw new Error(`Необходимо ровно одно из definition_id и ${field}`)
-	if (Object.hasOwn(effect, "definition_id")) getDefinition(kind, effect.definition_id)
-	else validateDynamic(effect[field])
+	}
+	if (Object.hasOwn(effect, "definition_id"))
+	{
+		getDefinition(kind, effect.definition_id)
+	}
+	else
+	{
+		validateDynamicDefinition(effect[field])
+	}
+}
+
+// Проверяет тип эффекта и его обязательные поля.
+function validateEffectFields(effect)
+{
+	if (!matchesType(effect, "object"))
+	{
+		throw new Error("Ожидался объект эффекта")
+	}
+	Visibility.validateVisibility(effect)
+	if (typeof effect.type !== "string" || !Object.hasOwn(EffectFields, effect.type))
+	{
+		throw new Error("Неизвестный тип эффекта")
+	}
+	for (const [field, expected_type] of Object.entries(EffectFields[effect.type]))
+	{
+		if (!Object.hasOwn(effect, field) || !matchesType(effect[field], expected_type))
+		{
+			throw new Error(`Некорректное поле ${field}, ожидалось ${expected_type}`)
+		}
+	}
+}
+
+// Проверяет селекторы и параметры операций со зданиями.
+function validateEffectTargets(effect)
+{
+	if (
+		[
+			"effct_changeJobProgress",
+			"effct_changeStatusDuration",
+			"effct_changeDecisionCooldown",
+		].includes(effect.type)
+	)
+	{
+		SelectorValidation.validateEntitySelector(effect)
+	}
+	if (
+		[
+			"effct_setStatusDuration",
+			"effct_removeStatus",
+			"effct_changeStatusVisibility",
+			"effct_removeJob",
+			"effct_removeBuilding",
+			"effct_removeDecision",
+			"effct_setDecisionCooldown",
+		].includes(effect.type)
+	)
+	{
+		SelectorValidation.validateEntitySelector(effect)
+	}
+	if (effect.type === "effct_removeBuilding" && Object.hasOwn(effect, "amount"))
+	{
+		BuildingValidation.validateBuildingInteger(effect.amount, "amount")
+	}
+	if (effect.type === "effct_addBuilding")
+	{
+		BuildingValidation.validateBuildingDefinition(getDefinition("building", effect.definition_id))
+		if (effect.amount < 0)
+		{
+			throw new Error("amount не может быть отрицательным")
+		}
+	}
+	if (effect.type === "effct_startConctruction")
+	{
+		BuildingValidation.validateBuildingDefinition(getDefinition("building", effect.id))
+		if (
+			Object.hasOwn(effect, "production_cost") &&
+			(!Number.isSafeInteger(effect.production_cost) || effect.production_cost <= 0)
+		)
+		{
+			throw new Error("production_cost должен быть положительным безопасным целым")
+		}
+	}
+}
+
+// Проверяет ссылки, встроенные определения и таймеры.
+function validateEntityOperation(effect)
+{
+	if (effect.type === "effct_addJob")
+	{
+		validateReference(effect, "job", "job")
+		JobValidation.validateJobAddition(effect.job ?? { definition_id: effect.definition_id })
+	}
+	if (effect.type === "effct_assignFreeSlaves")
+	{
+		JobValidation.validateJobAssignment(effect, effect.amount)
+	}
+	if (effect.type === "effct_addStatus")
+	{
+		validateReference(effect, "status", "active_status")
+		StatusValidation.validateStatusAddition(
+			effect.status ?? { definition_id: effect.definition_id },
+			effect.turns,
+		)
+		if (
+			Object.hasOwn(effect, "turns") &&
+			(!Number.isSafeInteger(effect.turns) || effect.turns < -1 || effect.turns === 0)
+		)
+		{
+			throw new Error("Некорректный срок turns")
+		}
+	}
+	if (effect.type === "effct_addDecision")
+	{
+		validateReference(effect, "decision", "decision")
+	}
+	if (effect.type === "effct_addEventToQueue")
+	{
+		validateReference(effect, "event", "event")
+		EventValidation.validateEventAddition(
+			Object.hasOwn(effect, "event")
+				? { event: effect.event }
+				: { definition_id: effect.definition_id },
+		)
+	}
+	if (effect.type === "effct_setStatusDuration" && effect.turns_left < -1)
+	{
+		throw new Error("turns_left должен быть не меньше -1")
+	}
+	if (effect.type === "effct_setDecisionCooldown" && effect.cooldown < 0)
+	{
+		throw new Error("cooldown не может быть отрицательным")
+	}
+}
+
+// Проверяет все ветви, включая те, которые могут не выполниться.
+function validateEffectBranches(effect)
+{
+	if (effect.type === "effct_if")
+	{
+		const conditions = Array.isArray(effect.condition) ? effect.condition : [effect.condition]
+		for (const condition of conditions)
+		{
+			ConditionValidation.validateConditionTree(condition)
+		}
+		validateEffectList(Array.isArray(effect.then) ? effect.then : [effect.then])
+		if (Object.hasOwn(effect, "else"))
+		{
+			validateEffectList(Array.isArray(effect.else) ? effect.else : [effect.else])
+		}
+	}
+	if (effect.type === "effct_randomChance")
+	{
+		if (effect.chance < 0 || effect.chance > 100)
+		{
+			throw new Error("chance должен быть от 0 до 100")
+		}
+		validateEffectList(effect.success)
+		validateEffectList(effect.failure)
+	}
+	if (effect.type === "effct_randomList")
+	{
+		for (const option of effect.options)
+		{
+			if (!matchesType(option, "object") || !matchesType(option.weight, "number"))
+			{
+				throw new Error("Ожидалась ветвь с конечным числовым weight")
+			}
+			validateEffectList(option.effects)
+		}
+	}
 }
 
 /**
@@ -106,93 +304,17 @@ function validateReference(effect, field, kind) {
  * @param {Object} effect Эффект.
  * @returns {void}
  */
-export function validateEffect(effect) {
-	try {
-		if (!matchesType(effect, "object"))
-			throw new Error("Ожидался объект эффекта")
-		validateVisibility(effect)
-		if (
-			typeof effect.type !== "string" ||
-			!Object.hasOwn(EffectFields, effect.type)
-		)
-			throw new Error("Неизвестный тип эффекта")
-		for (const [field, expected_type] of Object.entries(
-			EffectFields[effect.type],
-		)) {
-			if (
-				!Object.hasOwn(effect, field) ||
-				!matchesType(effect[field], expected_type)
-			)
-				throw new Error(
-					`Некорректное поле ${field}, ожидалось ${expected_type}`,
-				)
-		}
-		if (["effct_changeJobProgress", "effct_changeStatusDuration", "effct_changeDecisionCooldown"].includes(effect.type)) validateEntitySelector(effect)
-		if (["effct_setStatusDuration", "effct_removeStatus", "effct_changeStatusVisibility", "effct_removeJob", "effct_removeBuilding", "effct_removeDecision", "effct_setDecisionCooldown"].includes(effect.type)) validateEntitySelector(effect)
-		if (effect.type === "effct_removeBuilding" && Object.hasOwn(effect, "amount"))
-			validateBuildingInteger(effect.amount, "amount")
-		if (effect.type === "effct_addBuilding") {
-			validateBuildingDefinition(getDefinition("building", effect.definition_id))
-			if (effect.amount < 0)
-				throw new Error("amount не может быть отрицательным")
-		}
-		if (effect.type === "effct_startConctruction") {
-			validateBuildingDefinition(getDefinition("building", effect.id))
-			if (Object.hasOwn(effect, "production_cost") &&
-				(!Number.isSafeInteger(effect.production_cost) || effect.production_cost <= 0))
-				throw new Error("production_cost должен быть положительным безопасным целым")
-		}
-		if (effect.type === "effct_addJob") {
-			validateReference(effect, "job", "job")
-			validateJobAddition(effect.job ?? { definition_id: effect.definition_id })
-		}
-		if (effect.type === "effct_assignFreeSlaves") validateJobAssignment(effect, effect.amount)
-		if (effect.type === "effct_addStatus") {
-			validateReference(effect, "status", "active_status")
-			validateStatusAddition(effect.status ?? { definition_id: effect.definition_id }, effect.turns)
-			if (
-				Object.hasOwn(effect, "turns") &&
-				(!Number.isSafeInteger(effect.turns) || effect.turns < -1 || effect.turns === 0)
-			)
-				throw new Error("Некорректный срок turns")
-		}
-		if (effect.type === "effct_addDecision")
-			validateReference(effect, "decision", "decision")
-		if (effect.type === "effct_addEventToQueue") {
-			validateReference(effect, "event", "event")
-			validateEventAddition(Object.hasOwn(effect, "event")
-				? { event: effect.event } : { definition_id: effect.definition_id })
-		}
-		if (effect.type === "effct_setStatusDuration" && effect.turns_left < -1)
-			throw new Error("turns_left должен быть не меньше -1")
-		if (effect.type === "effct_setDecisionCooldown" && effect.cooldown < 0)
-			throw new Error("cooldown не может быть отрицательным")
-		if (effect.type === "effct_if") {
-			const conditions = Array.isArray(effect.condition) ? effect.condition : [effect.condition]
-			for (const condition of conditions) validateConditionTree(condition)
-			validateEffectList(Array.isArray(effect.then) ? effect.then : [effect.then])
-			if (Object.hasOwn(effect, "else"))
-				validateEffectList(Array.isArray(effect.else) ? effect.else : [effect.else])
-		}
-		if (effect.type === "effct_randomChance") {
-			if (effect.chance < 0 || effect.chance > 100)
-				throw new Error("chance должен быть от 0 до 100")
-			validateEffectList(effect.success)
-			validateEffectList(effect.failure)
-		}
-		if (effect.type === "effct_randomList") {
-			for (const option of effect.options) {
-				if (
-					!matchesType(option, "object") ||
-					!matchesType(option.weight, "number")
-				)
-					throw new Error(
-						"Ожидалась ветвь с конечным числовым weight",
-					)
-				validateEffectList(option.effects)
-			}
-		}
-	} catch (error) {
+export function validateEffect(effect)
+{
+	try
+	{
+		validateEffectFields(effect)
+		validateEffectTargets(effect)
+		validateEntityOperation(effect)
+		validateEffectBranches(effect)
+	}
+	catch (error)
+	{
 		throw new Error(`${effect?.type ?? "effect"}: ${error.message}`, {
 			cause: error,
 		})
@@ -204,7 +326,14 @@ export function validateEffect(effect) {
  * @param {Object[]} effects Список эффектов.
  * @returns {void}
  */
-export function validateEffectList(effects) {
-	if (!Array.isArray(effects)) throw new Error("Ожидался массив эффектов")
-	for (const effect of effects) validateEffect(effect)
+export function validateEffectList(effects)
+{
+	if (!Array.isArray(effects))
+	{
+		throw new Error("Ожидался массив эффектов")
+	}
+	for (const effect of effects)
+	{
+		validateEffect(effect)
+	}
 }

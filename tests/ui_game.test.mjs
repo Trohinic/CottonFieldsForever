@@ -9,7 +9,7 @@ test("запуск загружает последнее локальное со
     await navigate("index.html?debug=1")
     await evaluate(`(async () => {
         const game = await import('/src/core/game.js');
-        const { saveToStorage } = await import('/src/utils/save_load.js');
+        const { saveToStorage } = await import('/src/core/saves/storage.js');
         const { GameRules } = await import('/src/core/constants.js');
         const state = game.getDebugState();
         const write = (name, money, saved_at) => {
@@ -105,7 +105,7 @@ test("игровой интерфейс: действия, файлы, пере�
     await command('DOM.setFileInputFiles',{nodeId:invalidInput,files:[invalidPath]})
     await ready("!document.querySelector('#Error-Overlay').hidden")
     assert.equal(await view("game.getGameError()"),null)
-    const importLog=await evaluate(`(async()=>{const {getUI}=await import('/src/ui/state.js');return getUI(document.querySelector('#App')).error_report;})()`)
+    const importLog=await evaluate(`(async()=>{const {getUiState}=await import('/src/ui/state.js');return getUiState(document.querySelector('#App')).error_report;})()`)
     assert.equal(importLog.command.name,'importSave')
     assert.equal(importLog.error.code,'SAVE_FAILED')
     assert.equal(importLog.command.arguments[0],'{invalid')
@@ -199,7 +199,7 @@ test("игровой интерфейс: действия, файлы, пере�
     await click('#Save-Slots [data-action="load"][data-id="Проверка UI"]')
 
     // Каталог решений пуст в авторском контенте; тест добавляет своё определение.
-    await evaluate(`(async () => { const { Registry } = await import('/src/core/registry.js'); Registry.decision.dcsn_browser = { id:'dcsn_browser', name:'Проверить поля', description:'Осмотреть [bld_cotton_field;поля].', tags:['inspection'], base_cooldown:3, max_uses:-1, take_conditions:[{type:'cond_moneyAtLeast',amount:100}], take_effects:[{type:'effct_changeMoney',mode:'add',amount:100}] }; })()`)
+    await evaluate(`(async () => { const { Registry } = await import('/src/core/entities/registry.js'); Registry.decision.dcsn_browser = { id:'dcsn_browser', name:'Проверить поля', description:'Осмотреть [bld_cotton_field;поля].', tags:['inspection'], base_cooldown:3, max_uses:-1, take_conditions:[{type:'cond_moneyAtLeast',amount:100}], take_effects:[{type:'effct_changeMoney',mode:'add',amount:100}] }; })()`)
     await refresh()
     await click('[data-action="decision"]')
     assert.equal(await view("game.getGameView().decisions[0].cooldown"), 3)
@@ -265,7 +265,7 @@ test("игровой интерфейс: действия, файлы, пере�
     await screenshot("cotton-game-event.png")
 
     // Только definition ID: runtime ID и HTML остаются обычным текстом.
-    const refs = await evaluate(`(async () => { const {createRichText}=await import('/src/ui/tooltips/rich_text.js'); const {getUI}=await import('/src/ui/state.js'); const ui=getUI(document.querySelector('#App')); const runtime=ui.view.hidden_statuses[0].id; const box=document.createElement('div'); box.append(createRichText('[sts_browser] [sts_browser;погода] ['+runtime+'] [missing] <img src=x onerror=alert(1)>', id=>ui.view.entities[id])); return {links:[...box.querySelectorAll('button')].map(n=>n.textContent),literal:box.textContent.includes('['+runtime+']') && box.textContent.includes('[missing]'),images:box.querySelectorAll('img').length}; })()`)
+    const refs = await evaluate(`(async () => { const {createRichText}=await import('/src/ui/tooltips/rich_text.js'); const {getUiState}=await import('/src/ui/state.js'); const ui=getUiState(document.querySelector('#App')); const runtime=ui.view.hidden_statuses[0].id; const box=document.createElement('div'); box.append(createRichText('[sts_browser] [sts_browser;погода] ['+runtime+'] [missing] <img src=x onerror=alert(1)>', id=>ui.view.entities[id])); return {links:[...box.querySelectorAll('button')].map(n=>n.textContent),literal:box.textContent.includes('['+runtime+']') && box.textContent.includes('[missing]'),images:box.querySelectorAll('img').length}; })()`)
     assert.deepEqual(refs, { links: ["Засуха", "погода"], literal: true, images: 0 })
     await click('[data-id="accept"]')
     assert.equal(await view("game.getGameView().phase"), "player")
